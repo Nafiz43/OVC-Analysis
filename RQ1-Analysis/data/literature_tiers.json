@@ -1,0 +1,50 @@
+{
+ "T0": [
+  "TP53",
+  "BRCA1",
+  "BRCA2",
+  "PIK3CA",
+  "KRAS",
+  "ARID1A",
+  "CCNE1",
+  "MYC",
+  "NF1",
+  "RB1"
+ ],
+ "T1": [
+  "BRAF",
+  "CDK12",
+  "BRIP1",
+  "PALB2",
+  "ATM",
+  "CSMD3",
+  "CTNNB1",
+  "CHEK2",
+  "ERBB2",
+  "NRAS"
+ ],
+ "T2": [
+  "FANCL",
+  "FANCG",
+  "FANCC",
+  "MLH3",
+  "RECQL",
+  "CDK1",
+  "MSH3",
+  "ERBB3",
+  "PAX8",
+  "ERCC5"
+ ],
+ "T3": [
+  "JAK2",
+  "CDC20",
+  "TOP2A",
+  "CCNA2",
+  "STAT1",
+  "PDIA4",
+  "STAT4",
+  "MMP2",
+  "COL14A1",
+  "CDC6"
+ ]
+}

@@ -6,4 +6,8 @@ code/actionable-articles-preprocessed
 ../data
 code/.env
 code/data
-.DS_Store
+.DS_StoreRQ1-Analysis/.venv/
+RQ1-Analysis/*.bak
+RQ1-Analysis/data/mrna_ov_tcga.csv
+RQ1-Analysis/data/cna_ov_tcga*.csv
+RQ1-Analysis/data/final_df_ov_tcga_mutations.csv
