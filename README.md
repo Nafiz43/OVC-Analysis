@@ -170,7 +170,19 @@ Gene tiers rank genes by how close they are to a set of seed genes in the co-men
 python build_gene_tiers.py --genes my_genes.csv --seeds TP53,BRCA1,BRCA2
 ```
 - Two genes are linked when they are named in the same sentence in at least 2 articles (`--min-articles`). `--unit paragraph` gives more links.
-- Each tier keeps the `--per-tier` genes (default 10) with the most article links to the tier before (`--rank strength`). `--rank random` draws them at random instead, which is useful as a control.
+- Each tier is a full distance ring of the network, which can hold hundreds of genes. The tier keeps only the `--per-tier` (default 10) **most important** genes of that ring, ranked by `--rank`. The co-mention network has no direction, but the tiers give it one: "in" means links to the tier before (toward the seeds), and "out" means links to the tier after.
+
+  | `--rank` | A gene ranks high when it ... |
+  |---|---|
+  | `strength` (default) | is linked to the tier before by many articles |
+  | `in-degree` | links to many different genes of the tier before |
+  | `out-degree` | links to many genes of the tier after (it leads further out) |
+  | `out-strength` | is linked to the tier after by many articles |
+  | `degree`, `weighted-degree` | has many links in the whole network (a hub) |
+  | `betweenness` | lies on many shortest paths between other genes (a bridge between gene groups) |
+  | `pagerank`, `eigenvector` | is linked to genes that are themselves well linked |
+  | `random` | is drawn at random (a control) |
+- `<name>_centrality.csv` lists **every** gene of the rings T0 to T`depth`, with all the metrics above, `within_degree` (links inside its own ring) and the tier it was kept in. Use it to choose your own cut-off, or to compare rankings. Betweenness uses a fixed sample of 500 genes when the network has more than 1,000 genes. Eigenvector centrality is computed on the largest connected part of the network, and genes outside it get 0.
 - `--depth` sets the number of tiers after T0 (default 3). Building stops early when the next ring has too few genes, and the script says so.
 - Choose the seeds (T0) in one of three ways:
 
@@ -181,7 +193,9 @@ python build_gene_tiers.py --genes my_genes.csv --seeds TP53,BRCA1,BRCA2
   | `--random-seeds 10 --rng-seed 1` | 10 genes drawn at random from the genes that have at least one link, so tiers can grow from them. The same `--rng-seed` gives the same seeds. Run several `--rng-seed` values to get a random baseline for comparison. |
 - `--context "surviv|prognos"` counts only text that matches the regex, both for the links and for `--top-seeds`.
 - `--exclude HRD,CRS,DSS` skips symbols that are clinical abbreviations in papers. Check the seeds and tiers for these when the gene list is broad.
-- Outputs in `code/data/HGSOCDATA/` (`--out`, `--name`): `gene_tiers.json` (`{"T0": [...], "T1": [...]}`) and `gene_tiers.csv` (tier, rank, gene, link_articles).
+- Outputs in `code/data/HGSOCDATA/` (`--out`, `--name`): `gene_tiers.json` (`{"T0": [...], "T1": [...]}`), `gene_tiers.csv` (the kept genes with all metrics) and `gene_tiers_centrality.csv` (all genes of the rings).
+
+**How far the tiers can grow.** Growth stops at `--depth`, or earlier when the next ring has fewer than `--per-tier` genes. The size of the rings depends mostly on `--min-articles` and `--unit`. For example, with 10 seeds and about 1,000 articles, sentence links in ≥ 2 articles gave rings of 104, 110, 87, 58, 25 and 6 genes, so 10 genes per tier is possible up to T5. A higher `--min-articles`, a `--context` filter or a shorter gene list makes the network smaller. `--unit paragraph` makes it larger.
 
 To test the tiers for survival, pass the JSON to `survival/tier_null_test.py --tiers` (see Part 2).
 
