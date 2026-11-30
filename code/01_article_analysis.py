@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """
-extract_actionables_from_markdowns_ollama_cli.py
+01_article_analysis.py  (was extract_actionables_from_markdowns_ollama_cli.py)
+
+    python 01_article_analysis.py [--md_dir DIR] [--model qwen3:32b] ...   (see --help)
+
+Needs a local Ollama install with the model pulled (ollama pull qwen3:32b).
+Resumable: finished files are listed in the progress log and skipped.
+The output CSV feeds build_findings_explorer.py.
 
 Process markdown (.md) files, extract structured findings/actionables using
 Ollama CLI (NOT the Ollama server API), and append results row-by-row into
@@ -42,8 +48,10 @@ from tqdm import tqdm
 # CONFIG
 # ============================================================
 
-DEFAULT_MD_DIR = Path("/data/Deep_Angiography/OVC-Analysis/code/data/actionable-articles-preprocessed")
-DEFAULT_OUTPUT_DIR = Path("/data/Deep_Angiography/OVC-Analysis/code/data/results")
+from ovc_common import MD_DIR, RESULTS_DIR
+
+DEFAULT_MD_DIR = MD_DIR
+DEFAULT_OUTPUT_DIR = RESULTS_DIR
 DEFAULT_OUTPUT_CSV = DEFAULT_OUTPUT_DIR / "actionable_findings_extracted.csv"
 DEFAULT_PROGRESS_LOG = DEFAULT_OUTPUT_DIR / "actionable_findings_progress.log"
 DEFAULT_NO_FINDINGS_LOG = DEFAULT_OUTPUT_DIR / "articles_with_no_actionables.csv"

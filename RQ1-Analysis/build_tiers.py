@@ -5,12 +5,13 @@ text unit (sentence or paragraph) in at least MIN_ART articles. Optionally only
 units that talk about survival/prognosis count. Tier 0 = seed genes. Tier k =
 genes at graph distance k from the seeds, ranked by how many articles link them
 to tier k-1 (or drawn at random); N genes per tier are kept.
-Run from RQ1-Analysis/:  .venv/bin/python build_tiers.py   (prints the default variant)
+Run:  python build_tiers.py          (prints the default variant; --save writes data/literature_tiers.json)
 """
-import glob, itertools, json, random, re
+import itertools, json, random, re, sys
 from collections import Counter, defaultdict
 from functools import lru_cache
 import pandas as pd
+from survival_cv import DATA, HERE, OMIC_FILES
 
 T0 = ["TP53", "BRCA1", "BRCA2", "PIK3CA", "KRAS", "ARID1A", "CCNE1", "MYC", "NF1", "RB1"]
 # Symbols that are also common acronyms or words in these papers.
@@ -21,11 +22,13 @@ STOP = {"HGS", "CAT", "SET", "MAX", "REST", "CAST", "IMPACT", "SHE", "WAS", "PIG
 PROG = re.compile(r"surviv|prognos|hazard ratio|mortality|recurrence|relapse|outcome", re.I)
 TOK = re.compile(r"\b[A-Z][A-Z0-9-]{2,}\b")
 SPLIT = {"sentence": r"(?<=[.;!?])\s+|\n+", "paragraph": r"\n\s*\n"}
-ARTS = sorted(glob.glob("../code/data/actionable-articles-preprocessed/*.md"))
+# Markdown articles from code/00_pdf_preprocessor.py
+ARTS = sorted((HERE.parent / "code/data/actionable-articles-preprocessed").glob("*.md"))
 
 
-def vocab(files=("data/mrna_ov_tcga.csv", "data/cna_ov_tcga (1).csv", "data/final_df_ov_tcga_mutations.csv")):
-    g = set.intersection(*[set(pd.read_csv(f, nrows=0).columns) for f in files]) | set(T0)
+def vocab(omics=("mRNA", "CNA", "MUT")):
+    """Gene symbols present in all given omics tables (plus T0), minus STOP words."""
+    g = set.intersection(*[set(pd.read_csv(DATA / OMIC_FILES[o][0], nrows=0).columns) for o in omics]) | set(T0)
     return frozenset(x for x in g if len(x) >= 3 and x.isupper() and x not in STOP)
 
 
@@ -76,4 +79,7 @@ def prognostic_seeds(genes, unit="sentence", n=10):
 if __name__ == "__main__":
     tiers = build(vocab())
     for k, g in tiers.items():
-        print(k, g)   # data/literature_tiers.json holds the committed run (older, hash-order tie-break)
+        print(k, g)
+    # The committed data/literature_tiers.json is an older run (hash-order tie-break); --save overwrites it.
+    if "--save" in sys.argv:
+        json.dump(tiers, open(DATA / "literature_tiers.json", "w"), indent=1)

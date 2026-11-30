@@ -1,0 +1,94 @@
+"""Shared survival-CV core for the RQ1 scripts (TCGA-OV overall survival).
+
+One place for: loading the three omics tables, building per-gene features,
+and the out-of-fold C-index (ridge Cox, penalty tuned by inner 3-fold CV,
+5-fold x REPEATS outer CV, identical folds for every gene panel).
+
+    from survival_cv import Cohort
+    c = Cohort(("mRNA", "CNA"))
+    c.cv_c(["TP53", "BRCA1"])      # out-of-fold C-index
+
+Paths are relative to this folder, so it works from any working directory.
+"""
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import KFold
+from sklearn.preprocessing import StandardScaler
+from sksurv.linear_model import CoxPHSurvivalAnalysis
+from sksurv.metrics import concordance_index_censored
+
+HERE = Path(__file__).resolve().parent
+DATA = HERE / "data"
+# (file, patient-id column). Clinical OS columns live in the mRNA table.
+OMIC_FILES = {
+    "mRNA": ("mrna_ov_tcga.csv", "PATIENT_ID"),
+    "CNA": ("cna_ov_tcga (1).csv", "PATIENT_ID"),
+    "MUT": ("final_df_ov_tcga_mutations.csv", "Unnamed: 0"),
+}
+CLIN = ["OS_MONTHS", "OS_STATUS"]
+ALPHAS = (1, 10, 100, 1000)   # ridge penalty grid
+# The original hand-picked 21-gene panel (RQ1 notebook).
+ORIGINAL_TIERS = {
+    "T0": ["TP53", "BRCA1", "BRCA2", "PIK3CA", "KRAS", "ARID1A", "CCNE1", "MYC", "NF1", "RB1"],
+    "T1": ["PARP1", "RAD51", "AKT2", "YAP1", "BRAF", "EZH2", "CDK2", "BRD4", "PVT1"],
+    "T2": ["PIK3IP1", "RAC1"],
+}
+
+
+def load_table(name):
+    fname, idx = OMIC_FILES[name]
+    d = pd.read_csv(DATA / fname).rename(columns={idx: "PATIENT_ID"}).set_index("PATIENT_ID")
+    d.index = d.index.astype(str).str.strip()
+    d = d[~d.index.duplicated()]
+    return d.loc[:, ~d.columns.duplicated()]
+
+
+class Cohort:
+    """Patients with all requested omics and known OS, plus fixed CV folds."""
+
+    def __init__(self, omics=("mRNA", "CNA", "MUT"), repeats=5):
+        self.omic_names = list(omics)
+        src = {k: load_table(k) for k in set(self.omic_names) | {"mRNA"}}
+        pts = src["mRNA"].index
+        for o in self.omic_names:
+            pts = pts.intersection(src[o].index)
+        y_df = src["mRNA"].loc[pts, CLIN].dropna()
+        self.pts = y_df.index
+        self.y = np.array(list(zip(y_df.OS_STATUS.astype(bool), y_df.OS_MONTHS.astype(float))),
+                          dtype=[("e", "?"), ("t", "<f8")])
+        self.omics = [(src[k].loc[self.pts].drop(columns=CLIN, errors="ignore").apply(pd.to_numeric, errors="coerce"), k)
+                      for k in self.omic_names]
+        self.folds = [list(KFold(5, shuffle=True, random_state=r).split(self.pts)) for r in range(repeats)]
+        print(f"patients {len(self.pts)}, events {self.y['e'].mean():.0%}")
+
+    def universe(self, exclude=()):
+        """Genes present in every omic, minus `exclude` and genes whose first-omic
+        values exceed |10| (not log-scale). Pool for random-gene null panels."""
+        first = self.omics[0][0]
+        wild = set(first.columns[(first.abs() > 10).any()])
+        return sorted(set.intersection(*[set(o.columns) for o, _ in self.omics]) - set(exclude) - wild)
+
+    def features(self, genes):
+        X = pd.concat([o[[g for g in genes if g in o.columns]].add_suffix("_" + s) for o, s in self.omics], axis=1)
+        X = X.fillna(0.0)
+        return X.loc[:, X.std() > 0].to_numpy()
+
+    def cv_c(self, genes):
+        """Mean out-of-fold C-index of a ridge Cox model on `genes`."""
+        X, y = self.features(genes), self.y
+        cs = []
+        for r, rep in enumerate(self.folds):
+            for tr, te in rep:
+                inner = list(KFold(3, shuffle=True, random_state=100 + r).split(tr))
+                a = max(ALPHAS, key=lambda a: np.mean([fit_c(X[tr[i]], y[tr[i]], X[tr[j]], y[tr[j]], a) for i, j in inner]))
+                cs.append(fit_c(X[tr], y[tr], X[te], y[te], a))
+        return np.mean(cs)
+
+
+def fit_c(Xtr, ytr, Xte, yte, a, model=None):
+    """Scale on train, fit ridge Cox (or `model`), return C-index on test."""
+    sc = StandardScaler().fit(Xtr)
+    m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+    return concordance_index_censored(yte["e"], yte["t"], m.predict(sc.transform(Xte)))[0]

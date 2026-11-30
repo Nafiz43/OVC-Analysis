@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-preprocess_articles.py
+00_pdf_preprocessor.py
 ======================
 Recursively converts ALL PDF articles under the papers/ folder into
 cleaned, numbered Markdown files (1.md, 2.md, 3.md …).
@@ -28,14 +28,14 @@ This script adds on top:
   - Encrypted / corrupted PDF handling (graceful skip)
   - OCR fallback via pymupdf4llm's built-in OCR support (optional)
 
-Input  : /Users/nafiz43/Documents/GitHub/OVC-Analysis/code/data/papers
+Input  : code/data/papers   (override with --papers)
            └── AI/
            └── biomarkers/
            └── epidemiology, prognosis, treatment/
            └── genomics, transcriptomics, proteomics/
            └── others/
 
-Output : /Users/nafiz43/Documents/GitHub/OVC-Analysis/code/data/actionable-articles-preprocessed
+Output : code/data/actionable-articles-preprocessed   (override with --out)
            └── 1.md, 2.md, 3.md …  (flat, no sub-dirs)
            └── _index.json          (maps number → original PDF path)
 
@@ -43,9 +43,9 @@ Dependencies:
     pip install pymupdf4llm pypdf
 
 Usage:
-    python preprocess_articles.py             # normal incremental run
-    python preprocess_articles.py --no-skip   # force reprocess everything
-    python preprocess_articles.py --debug     # verbose logging
+    python 00_pdf_preprocessor.py             # normal incremental run
+    python 00_pdf_preprocessor.py --no-skip   # force reprocess everything
+    python 00_pdf_preprocessor.py --debug     # verbose logging
 """
 
 import argparse
@@ -455,8 +455,10 @@ def pdf_to_markdown(pdf_path: Path) -> Optional[str]:
 # Paths
 # =========================================================================== #
 
-INPUT_DIR  = Path("/Users/nafiz43/Documents/GitHub/OVC-Analysis/code/data/papers")
-OUTPUT_DIR = Path("/Users/nafiz43/Documents/GitHub/OVC-Analysis/code/data/actionable-articles-preprocessed")
+from ovc_common import MD_DIR, PAPERS_DIR
+
+INPUT_DIR  = PAPERS_DIR
+OUTPUT_DIR = MD_DIR
 INDEX_FILE = OUTPUT_DIR / "_index.json"
 
 
@@ -559,7 +561,12 @@ def main() -> None:
         "--debug", action="store_true",
         help="Enable debug-level logging."
     )
+    parser.add_argument("--papers", type=Path, default=PAPERS_DIR, help="folder searched recursively for PDFs")
+    parser.add_argument("--out", type=Path, default=MD_DIR, help="folder for N.md files and _index.json")
     args = parser.parse_args()
+    global INPUT_DIR, OUTPUT_DIR, INDEX_FILE
+    INPUT_DIR, OUTPUT_DIR = args.papers, args.out
+    INDEX_FILE = OUTPUT_DIR / "_index.json"
 
     if args.debug:
         logging.getLogger().setLevel(logging.DEBUG)

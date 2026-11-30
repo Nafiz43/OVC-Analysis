@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Aggregates biomarker mentions from extracted data into an Excel summary file."""
+"""Count unique entities and mentions per category; write one Excel sheet per category.
+
+    python entity_stats.py [--csv results/biomarkers_extracted_entities.csv] [--case-insensitive]
+
+Output: entity_counts_all.xlsx next to the input CSV (sheets Proteins, Genes, DNA, RNA, Meth-RNA).
+"""
+import argparse
 
 import re
 from collections import Counter, defaultdict
@@ -8,21 +14,14 @@ from typing import Dict, Tuple
 
 import pandas as pd
 
+from ovc_common import RESULTS_DIR
+
 # ---------------- Configuration ----------------
-INPUT_NAME = "extracted_data.csv"
 CASE_INSENSITIVE = False  # set to True to merge capitalization variants
 
 CATEGORIES = ["Proteins", "Genes", "DNA", "RNA", "Meth-RNA"]
 EMPTY_LIKE = {"", "nan", "none", "null", "[]", "{}", "na", "n/a", "-", "--"}
 _SPLIT_RE = re.compile(r"[;,]")
-
-
-def find_input_file() -> Path:
-    candidates = [Path.cwd() / INPUT_NAME, Path("/mnt/data") / INPUT_NAME]
-    for p in candidates:
-        if p.exists():
-            return p
-    raise FileNotFoundError(f"Could not find '{INPUT_NAME}' in cwd or /mnt/data.")
 
 
 def clean_token(tok: str) -> str:
@@ -61,7 +60,13 @@ def extract_items(series: pd.Series) -> Tuple[Counter, Dict[str, str]]:
 
 
 def main() -> None:
-    inpath = find_input_file()
+    global CASE_INSENSITIVE
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--csv", type=Path, default=RESULTS_DIR / "biomarkers_extracted_entities.csv")
+    ap.add_argument("--case-insensitive", action="store_true", help="merge capitalisation variants")
+    a = ap.parse_args()
+    CASE_INSENSITIVE = a.case_insensitive
+    inpath = a.csv
     outpath = inpath.with_name("entity_counts_all.xlsx")
 
     df = pd.read_csv(inpath)

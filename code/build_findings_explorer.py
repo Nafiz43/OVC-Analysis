@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """
-gen_net_graph_all.py  (v7)
+build_findings_explorer.py  (was gen_net_graph_all.py, v7)
+
+Builds the searchable "Actionable / Dictionary Group" network page (repo index.html)
+from the CSV of 01_article_analysis.py. Copy the output to ../index.html to publish it.
 
 What changed from v6
 ────────────────────
@@ -17,9 +20,9 @@ What changed from v6
 Usage
 ─────
     pip install sentence-transformers tqdm networkx numpy
-    python gen_net_graph_all.py
-    python gen_net_graph_all.py --skip-embed   # keyword-only, much faster
-    python gen_net_graph_all.py --workers 4    # parallel embedding workers
+    python build_findings_explorer.py
+    python build_findings_explorer.py --skip-embed   # keyword-only, much faster
+    python build_findings_explorer.py --workers 4    # parallel embedding workers
 """
 
 from __future__ import annotations
@@ -66,11 +69,13 @@ except ImportError:
 
 # ── defaults ───────────────────────────────────────────────────────────────────
 
+from ovc_common import NETS_DIR, RESULTS_DIR
+
 DEFAULT_INPUT_CSV = Path(
-    "/data/Deep_Angiography/OVC-Analysis/code/data/results/actionable_findings_extracted.csv"
+    RESULTS_DIR / "actionable_findings_extracted.csv"
 )
 DEFAULT_OUTPUT_HTML = Path(
-    "/data/Deep_Angiography/OVC-Analysis/code/data/results/actionable_dictionary_group_network.html"
+    NETS_DIR / "actionable_dictionary_group_network.html"
 )
 
 REQUIRED_COLUMNS = [
@@ -118,13 +123,17 @@ def read_csv_rows(csv_path: Path) -> List[Dict[str, str]]:
         reader = csv.DictReader(f)
         if reader.fieldnames is None:
             raise ValueError("CSV appears empty or has no header row.")
-        missing = [c for c in REQUIRED_COLUMNS if c not in reader.fieldnames]
+        # 01_article_analysis.py names the column "Actionable/Findings"; accept both.
+        alias = "Actionable" not in reader.fieldnames and "Actionable/Findings" in reader.fieldnames
+        missing = [c for c in REQUIRED_COLUMNS if c not in reader.fieldnames and not (alias and c == "Actionable")]
         if missing:
             raise ValueError("Missing required column(s): " + ", ".join(missing))
 
         with tqdm(reader, total=total, desc="  Reading CSV", unit="row") as bar:
             for row in bar:
                 cleaned = {k: normalize_text(v or "") for k, v in row.items()}
+                if alias:
+                    cleaned["Actionable"] = cleaned.pop("Actionable/Findings")
                 if not cleaned["Actionable"] or not cleaned["Dictionary Group"]:
                     continue
                 rows.append(cleaned)

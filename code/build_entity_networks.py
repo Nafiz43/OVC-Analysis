@@ -1,16 +1,23 @@
-"""Creates interactive HTML network graphs linking articles to biomarker entities.
-Reads a CSV of extracted data and outputs visualizations using PyVis."""
+"""Interactive article -> entity networks (PyVis), one HTML per entity column.
+
+    python build_entity_networks.py [--csv results/biomarkers_extracted_entities.csv] [--out ../nets]
+
+Input: the biomarkers CSV from extract_entities.py --task biomarkers.
+Writes articles_to_{proteins,genes,dna,rna,meth_rna}.html. Blue box = article,
+green ellipse = entity (upper-cased, split on , ; | / newline).
+"""
+import argparse
 
 import pandas as pd
 from pyvis.network import Network
 import re
 from pathlib import Path
 
+from ovc_common import NETS_DIR, RESULTS_DIR
+
 # ----------------------------
 # Configuration
 # ----------------------------
-CSV_PATH = "ovc_data_biomarkers.csv"  # Update if needed
-OUTPUT_DIR = "nets"             # Directory where HTMLs will be written
 
 # Association: column name -> output filename
 ASSOCIATIONS = {
@@ -132,8 +139,12 @@ def build_graph(df: pd.DataFrame, entity_col: str, output_file: str) -> None:
 # Main
 # ----------------------------
 def main():
-    # Load CSV as strings
-    df = pd.read_csv(CSV_PATH, dtype=str, keep_default_na=True)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--csv", type=Path, default=RESULTS_DIR / "biomarkers_extracted_entities.csv")
+    ap.add_argument("--out", type=Path, default=NETS_DIR)
+    a = ap.parse_args()
+    OUTPUT_DIR = a.out
+    df = pd.read_csv(a.csv, dtype=str, keep_default_na=True)
     validate_columns(df)
 
     # Ensure output directory exists

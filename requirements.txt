@@ -1,0 +1,33 @@
+# One environment for everything:  uv venv --python 3.12 && uv pip install -r requirements.txt
+# (or python -m venv .venv && pip install -r requirements.txt)
+
+# shared
+numpy
+pandas
+matplotlib
+tqdm
+
+# literature mining (code/)
+pymupdf4llm          # 00 PDF -> Markdown
+pypdf
+pdfplumber           # PDF text for the OpenAI extractors
+openai               # extract_entities.py, article_findings_analysis.py
+python-dotenv
+pyvis                # network HTML pages
+networkx
+openpyxl             # entity_stats.py Excel output
+sentence-transformers  # build_findings_explorer.py semantic search (skip with --skip-embed)
+# 01_article_analysis.py also needs the Ollama app: https://ollama.com  (ollama pull qwen3:32b)
+
+# survival analysis (RQ1-Analysis/)
+scikit-learn
+scikit-survival
+scipy
+joblib
+
+# notebooks only
+jupyter
+lifelines
+shap
+torch
+wordcloud            # Pilot_Study_Analysis.ipynb
