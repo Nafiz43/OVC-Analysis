@@ -1,7 +1,7 @@
 """Pre-declared grid of 32 ways to build literature tiers, all tested on one shared null.
 
 Grid: text unit (sentence|paragraph) x edge threshold (2|4 articles) x context
-(any text | survival/prognosis text only) x seeds (original 10 | 10 genes most named
+(any text | survival/prognosis text only) x seeds (the 10 T0 genes in build_tiers.py | 10 genes most named
 in survival text) x ranking (link strength | random draw). Every tier has 10 genes,
 so all tiers share one null of 500 random 10-gene sets (mRNA+CNA, n=299).
 Per variant: C and null p for each tier, and a gradient test (slope of C over tier

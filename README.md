@@ -5,7 +5,7 @@ Literature mining and survival analysis for high-grade serous ovarian cancer (HG
 The project has two parts that share one gene vocabulary:
 
 1. **Literature mining** (`code/`). About 1,000 ovarian cancer papers go from PDF to Markdown. An LLM then extracts findings, biomarkers and gene-linked recommendations, and the results become interactive network pages.
-2. **Survival analysis** (`RQ1-Analysis/`). This part asks whether genes that the literature links to a seed gene set predict overall survival in TCGA-OV. Each gene panel is scored with an out-of-fold C-index and compared with random gene panels of the same size.
+2. **Survival panel testing** (`survival/`). Tools that score a gene panel for overall survival in TCGA-OV with an out-of-fold C-index, compare it with random gene panels of the same size, and build gene panels from literature co-mentions.
 
 The general-purpose engines come from the **[react-gpt](https://github.com/Nafiz43/react-gpt-package)** package (the ReACT-GPT project, where these ideas started). They are the LLM client for Ollama, OpenAI and Anthropic, PDF reading, text cleanup, mention counts and the explorer page. This repo holds only what is specific to OVC: prompts, dictionaries, gene lists, the survival analysis and the page wiring. `requirements.txt` installs react-gpt straight from GitHub. See [What comes from react-gpt](#what-comes-from-react-gpt).
 
@@ -14,10 +14,10 @@ Published pages (GitHub Pages): <https://nafiz43.github.io/OVC-Analysis/>
 | Page | What it shows | Made by |
 |---|---|---|
 | [`index.html`](https://nafiz43.github.io/OVC-Analysis/) | Searchable network of extracted findings and dictionary groups, with keyword and semantic search | `code/build_findings_explorer.py` |
-| [`ovc_research_plan.html`](https://nafiz43.github.io/OVC-Analysis/ovc_research_plan.html) | Research plan v2 (hypotheses, matched nulls, validation) | static page, edited directly |
 | [`ovarian_gene_impact_network.html`](https://nafiz43.github.io/OVC-Analysis/ovarian_gene_impact_network.html) | Gene impact network | static page (no generator script in the repo) |
 | [`nets/actionable_gene_network.html`](https://nafiz43.github.io/OVC-Analysis/nets/actionable_gene_network.html) | Recommendation to gene network (65 good-prognosis genes) | `code/build_gene_recommendation_network.py` |
 | `nets/articles_to_{genes,proteins,dna,rna,meth_rna}.html` | Article to entity networks | `code/build_entity_networks.py` |
+| `nets/gene_comention_network.html` | Gene co-mention network (once you build and push it) | `code/build_gene_comention_network.py` |
 | [`pilot_study.html`](https://nafiz43.github.io/OVC-Analysis/pilot_study.html), `pilot_study_net_graph.html` | Pilot study: article to topic graph | `Pilot_Study_Analysis.ipynb` |
 | `OLDindex.html`, `nets/actionable_gene_net_updated.html`, `nets/actionable_dictionary_group_network.html` | Older versions, kept for reference | |
 
@@ -39,15 +39,16 @@ OVC-Analysis/
 │   ├── build_findings_explorer.py     -> index.html
 │   ├── build_entity_networks.py       -> nets/articles_to_*.html
 │   ├── build_gene_recommendation_network.py  -> nets/actionable_gene_network.html
+│   ├── build_gene_comention_network.py       -> nets/gene_comention_network.html (no LLM)
 │   ├── entity_stats.py           entity counts -> Excel
 │   └── data/                     NOT in git (papers, Markdown, results, .env)
-├── RQ1-Analysis/                 survival analysis
+├── survival/                     survival panel testing
 │   ├── survival_cv.py            shared: load omics, features, out-of-fold C-index
 │   ├── build_tiers.py            literature co-mention graph -> gene tiers
 │   ├── tier_null_test.py         tier panels vs random-gene null
 │   ├── tier_variants.py          32 pre-declared ways to build tiers, one shared null
 │   ├── check_training.py         sanity checks of the CV (permuted labels, planted signal ...)
-│   ├── RQ1_metrics.ipynb         first RQ1 analysis (Cox, KM, SHAP, model benchmark)
+│   ├── panel_survival_metrics.ipynb   Cox, KM, SHAP, model benchmark
 │   └── data/                     result CSVs/JSON in git; TCGA tables NOT in git
 ├── Pilot_Study_Analysis.ipynb    pilot: word cloud + article/topic graph
 ├── nets/                         generated network pages
@@ -64,7 +65,7 @@ uv pip install -r requirements.txt                       # or: pip install -r re
 
 Every script has `--help`, and every script finds its data from its own location, so you can run it from any folder.
 
-**Models.** All LLM steps take `--model` in react-gpt form. A bare name (`qwen3:32b`) runs on Ollama, at `localhost:11434` or at `OLLAMA_HOST`. `openai:<model>` and `anthropic:<model>` use those APIs. Every reply is cached in an `llm-cache/` folder next to the outputs, so a rerun does not pay for the same call twice. Failed attempts are logged in `llm-cache/errors/`. Defaults point at `code/data/` and `RQ1-Analysis/data/`. To keep the literature data somewhere else, set `OVC_DATA_DIR=/path/to/data`.
+**Models.** All LLM steps take `--model` in react-gpt form. A bare name (`qwen3:32b`) runs on Ollama, at `localhost:11434` or at `OLLAMA_HOST`. `openai:<model>` and `anthropic:<model>` use those APIs. Every reply is cached in an `llm-cache/` folder next to the outputs, so a rerun does not pay for the same call twice. Failed attempts are logged in `llm-cache/errors/`. Defaults point at `code/data/` and `survival/data/`. To keep the literature data somewhere else, set `OVC_DATA_DIR=/path/to/data`.
 
 ### Data you must supply
 
@@ -76,11 +77,93 @@ The repo does not hold the raw data (paper copyright, size and the TCGA terms). 
 | API key (hosted models only) | `code/data/.env` | `OPENAI_API_KEY=sk-...` or `ANTHROPIC_API_KEY=...`. With no key set, react-gpt asks for one in the terminal and does not save it. |
 | Ollama + model (local models only) | local install, or a server named in `OLLAMA_HOST` | `ollama pull qwen3:32b` (the default for `01_article_analysis.py`; it needs a large GPU) |
 | Gene lists | `code/data/HGSOCDATA/top prognostic mrna biomarkers.csv`, `top 5000 mrna.csv` | CSV with a `gene` column |
-| TCGA-OV mRNA + clinical | `RQ1-Analysis/data/mrna_ov_tcga.csv` | one row per patient: `PATIENT_ID`, one column per gene (z-scores), `OS_MONTHS`, `OS_STATUS` (1 = died) |
-| TCGA-OV copy number | `RQ1-Analysis/data/cna_ov_tcga (1).csv` | `PATIENT_ID` + one column per gene |
-| TCGA-OV mutations | `RQ1-Analysis/data/final_df_ov_tcga_mutations.csv` | first column = patient ID, one 0/1 column per gene |
+| TCGA-OV mRNA + clinical | `survival/data/mrna_ov_tcga.csv` | one row per patient: `PATIENT_ID`, one column per gene (z-scores), `OS_MONTHS`, `OS_STATUS` (1 = died) |
+| TCGA-OV copy number | `survival/data/cna_ov_tcga (1).csv` | `PATIENT_ID` + one column per gene |
+| TCGA-OV mutations | `survival/data/final_df_ov_tcga_mutations.csv` | first column = patient ID, one 0/1 column per gene |
 
 The TCGA tables come from the TCGA ovarian serous cystadenocarcinoma study (cBioPortal `ov_tcga`), reshaped to patients by genes.
+
+---
+
+## How To
+
+### Generate gene networks from papers
+
+Every network starts from the same two steps. Run all commands from `code/`.
+
+**Step 1. Put the PDFs in place.** Copy them to `code/data/papers/`. Sub-folders are fine.
+
+**Step 2. Convert them to Markdown.**
+```bash
+python 00_pdf_preprocessor.py          # -> code/data/actionable-articles-preprocessed/1.md, 2.md, ...
+```
+
+Then build the network you need. Each network is one interactive HTML file. Open it in any browser: drag nodes to move them, scroll to zoom, and hover a node or edge for details.
+
+| Network | Nodes and edges | LLM needed? |
+|---|---|---|
+| [A. Gene co-mention](#a-gene-co-mention-network-no-llm) | gene ↔ gene, when two genes are named in the same sentence | No |
+| [B. Article to gene (and protein, DNA, RNA)](#b-article-to-gene-network) | article → each gene it names | Yes |
+| [C. Recommendation to gene](#c-recommendation-to-gene-network) | recommendation → the genes it targets | Yes |
+| [D. Findings explorer](#d-findings-explorer) | finding → its dictionary group, with search | Yes |
+
+**A gene list** is a CSV with a `gene` column, one symbol per row:
+```
+gene
+TP53
+BRCA1
+KRAS
+```
+
+#### A. Gene co-mention network (no LLM)
+
+```bash
+python build_gene_comention_network.py --genes my_genes.csv
+```
+- Two genes get an edge when they are named in the same sentence in at least 2 articles (`--min-articles`). The edge weight is the number of such articles.
+- `--unit paragraph` links genes in the same paragraph, which gives more edges.
+- `--context "surviv|prognos|hazard ratio"` counts only sentences that match the regex. Use it for a topic-specific network.
+- `--max-edges 1500` sets how many of the strongest edges the page draws. The CSV keeps all edges.
+- `--name` sets the output file names, so you can keep several networks.
+- Outputs in `nets/`: `gene_comention_network.html`, `..._edges.csv` (gene_a, gene_b, articles) and `..._nodes.csv` (gene, articles, degree). You can open the CSVs in Cytoscape or Gephi.
+- About 5 seconds for 1,000 articles and 5,000 genes. Symbols that are mostly abbreviations in papers (HGS, CAT, SET, ...) and one-letter symbols are skipped.
+
+#### B. Article to gene network
+
+```bash
+python extract_entities.py --task biomarkers --model openai:gpt-5-nano      # or a local model: --model qwen3:32b
+python build_entity_networks.py
+```
+- The model reads each PDF and lists the genes, proteins, DNA, RNA and methylated RNA it names.
+- Outputs in `nets/`: `articles_to_genes.html`, plus `articles_to_proteins.html`, `articles_to_dna.html`, `articles_to_rna.html` and `articles_to_meth_rna.html`. Blue boxes are articles and green ellipses are entities.
+- `python entity_stats.py` counts the entities and writes an Excel file with one sheet per type.
+
+#### C. Recommendation to gene network
+
+```bash
+python article_findings_analysis.py --papers data/papers/biomarkers --genes-file my_genes.txt
+python build_gene_recommendation_network.py
+```
+- `my_genes.txt` has one symbol per line. Without it, the script uses the built-in list of 65 genes.
+- The model extracts concrete recommendations (for example, targeting or monitoring a gene) that name genes from the list. Genes that are not in the list are removed.
+- Outputs in `code/data/actionable-results/`: `actionable_gene_network.html` (hover a red node to read the recommendation) and `actionable_gene_network.png`.
+
+#### D. Findings explorer
+
+```bash
+python 01_article_analysis.py --model qwen3:32b          # or openai:gpt-5-nano
+python build_findings_explorer.py
+```
+- The model extracts findings with their evidence, and tags each finding with a dictionary group. To change the groups, edit `DICTIONARY_GROUPS` in `01_article_analysis.py`.
+- Output: `nets/actionable_dictionary_group_network.html`, with keyword search and semantic search. `--skip-embed` gives keyword search only and runs much faster.
+
+#### Publish a network
+
+Copy the HTML file into `nets/` (most scripts already write it there), commit it and push. GitHub Pages then serves it at `https://nafiz43.github.io/OVC-Analysis/nets/<file>.html`.
+
+### Reuse the pipeline on another topic
+
+See [Do the same analysis on another topic](#do-the-same-analysis-on-another-topic).
 
 ---
 
@@ -91,7 +174,8 @@ flowchart LR
   P[papers/*.pdf] --> A00[00_pdf_preprocessor] --> MD[actionable-articles-preprocessed/N.md]
   MD --> A01[01_article_analysis<br/>Qwen via Ollama] --> F[results/actionable_findings_extracted.csv] --> EX[build_findings_explorer] --> IDX[index.html]
   MD --> A02[02_gene_occurrence_finder] --> OCC[HGSOCDATA/gene_occurrences_*.csv] --> A03[03_gene_eda] --> FIG[eda_figures/*.png]
-  MD --> BT[RQ1-Analysis/build_tiers]
+  MD --> CM[build_gene_comention_network] --> N3[nets/gene_comention_network.html]
+  MD --> BT[survival/build_tiers]
   P --> EE[extract_entities --task biomarkers] --> BIO[results/biomarkers_extracted_entities.csv] --> NET[build_entity_networks] --> N1[nets/articles_to_*.html]
   BIO --> ST[entity_stats] --> XL[entity_counts_all.xlsx]
   P --> AF[article_findings_analysis] --> REC[actionable-results/actionable_recommendations_by_article.csv] --> GN[build_gene_recommendation_network] --> N2[nets/actionable_gene_network.html]
@@ -157,7 +241,9 @@ python build_findings_explorer.py [--input_csv ...] [--output_html ...] [--skip-
 python build_entity_networks.py   [--csv results/biomarkers_extracted_entities.csv] [--out ../nets]
 python build_gene_recommendation_network.py [--csv actionable-results/actionable_recommendations_by_article.csv]
 python entity_stats.py            [--csv results/biomarkers_extracted_entities.csv] [--case-insensitive]
+python build_gene_comention_network.py [--genes my_genes.csv] [--unit sentence|paragraph] [--min-articles 2] [--context REGEX]
 ```
+- `build_gene_comention_network.py` (engine: `react_gpt.text.co_mentions`) links two genes named in the same sentence or paragraph in enough articles. It needs no LLM. See [How To, part A](#a-gene-co-mention-network-no-llm).
 - `build_findings_explorer.py` (engine: `react_gpt.explorer`) writes a single self-contained HTML page. It contains a vis-network graph of findings and dictionary groups, a keyword search, and a semantic search. The semantic search uses `all-MiniLM-L6-v2` embeddings stored in the page, and Transformers.js embeds the query in the browser. To publish the page, copy it to `../index.html`.
 - `build_entity_networks.py` writes one PyVis page per entity type. Blue boxes are articles and green ellipses are entities.
 - `build_gene_recommendation_network.py` makes a bipartite graph of recommendations (AR_n) and genes, as interactive HTML and a static PNG.
@@ -165,11 +251,11 @@ python entity_stats.py            [--csv results/biomarkers_extracted_entities.c
 
 ---
 
-## Part 2: Survival analysis (`RQ1-Analysis/`)
+## Part 2: Survival panel testing (`survival/`)
 
-**Question (RQ1).** Do genes that the literature links to well-known HGSOC driver genes predict overall survival in TCGA-OV? Do genes closer to the seed genes carry more signal (T0 > T1 > T2)?
+Tools that score any gene panel for overall survival, build gene panels (tiers) from the literature, and compare each panel with random gene panels of the same size.
 
-**Method.** All scripts use the same scoring in `survival_cv.py`:
+**Scoring.** All scripts use `survival_cv.py`:
 - For a gene panel, there is one feature per gene per omic (mRNA, CNA, MUT). Features with zero variance are dropped and missing values become 0.
 - The model is a ridge Cox model (scikit-survival). The penalty α is chosen from {1, 10, 100, 1000} by an inner 3-fold CV in each training fold.
 - The score is the mean **out-of-fold C-index** over 5-fold CV × 5 repeats. Every panel uses the same folds.
@@ -177,42 +263,28 @@ python entity_stats.py            [--csv results/biomarkers_extracted_entities.c
 
 | Script | Does | Output |
 |---|---|---|
-| `build_tiers.py` | Builds a gene co-mention graph from the Markdown articles: there is an edge when two genes are in the same sentence or paragraph in ≥ 2 articles. Tier 0 = 10 seed genes. Tier k = the genes at graph distance k, ranked by link strength (10 per tier). Options: text unit, edge threshold, survival-text-only, seed set, random ranking. | prints tiers; `--save` writes `data/literature_tiers.json` |
-| `tier_null_test.py` | Scores each tier and each cumulative tier set (T0+T1, ..., T0..Tk, for whatever tiers the JSON has) against the random-gene null | `data/rq1_tier_null_test[_lit]_<omics>.csv` |
-| `tier_variants.py` | Runs a grid of 32 tier-building variants (2 units × 2 thresholds × 2 contexts × 2 seed sets × 2 rankings). Every tier is tested against one shared null of 10-gene panels. Also runs a gradient test (slope of C over tier index). Benjamini-Hochberg q-values are computed over the variants for the gradient, and over the distinct seed panels (2) for T0. | `data/tier_variants.json`, `data/tier_variants_results.csv` |
+| `build_tiers.py` | Builds a gene co-mention graph from the Markdown articles: there is an edge when two genes are in the same sentence or paragraph in ≥ 2 articles. Tier 0 = 10 seed genes. Tier k = the genes at graph distance k, ranked by link strength (10 per tier). Options: text unit, edge threshold, context filter, seed set, random ranking. | prints tiers; `--save` writes `data/literature_tiers.json` |
+| `tier_null_test.py` | Scores each tier and each cumulative tier set (T0+T1, ..., T0..Tk) against the random-gene null | `data/tier_null_test[_lit]_<omics>.csv` |
+| `tier_variants.py` | Runs a grid of 32 tier-building variants (2 units × 2 thresholds × 2 contexts × 2 seed sets × 2 rankings). Every tier is tested against one shared null of 10-gene panels, plus a gradient test (slope of C over tier index). Benjamini-Hochberg q-values are computed over the variants for the gradient, and over the distinct seed panels for T0. | `data/tier_variants.json`, `data/tier_variants_results.csv` |
 | `check_training.py` | Checks that the CV can find signal: permuted labels (should be ≈ 0.5), planted signal (should rise with effect size), penalty sweep, elastic net | prints |
-| `RQ1_metrics.ipynb` | The first analysis of the original 21-gene panel: KM curves, Cox HRs, time-dependent AUC, SHAP, and an out-of-fold benchmark of tier combinations × 3 architectures | `data/rq1_tier_combinations_filled.csv`, `data/rq1_tier_architecture_benchmark.csv` |
+| `panel_survival_metrics.ipynb` | Kaplan-Meier curves, Cox hazard ratios, time-dependent AUC, SHAP, and an out-of-fold benchmark of panel combinations × 3 model types | `data/tier_combinations_filled.csv`, `data/tier_architecture_benchmark.csv` |
 
 ```bash
-cd RQ1-Analysis
+cd survival
 python build_tiers.py                                          # look at the default tiers
 python tier_null_test.py --n-null 500 --tiers data/literature_tiers.json --omics mRNA,CNA
-python tier_null_test.py --n-null 500                          # original 21-gene panel, all 3 omics
+python tier_null_test.py --n-null 500                          # the built-in example panel, all 3 omics
 python tier_variants.py 500                                    # 32-variant grid (caches the null in data/*.npz; reused only for the same gene pool and settings)
 python check_training.py
 ```
 Run time: with `--n-null 3` a run takes about 45 s on a laptop. With 500 null panels per size it takes much longer, because the scripts use all CPU cores (joblib).
 
-The notebook runs on Colab (it mounts Drive) and also locally (it reads `data/`). To run it locally, start Jupyter from `RQ1-Analysis/`.
+The notebook runs on Colab (it mounts Drive) and also locally (it reads `data/`). To run it locally, start Jupyter from `survival/`.
 
-### Current results (committed CSVs)
-
-The result is **null**. No tier panel beats random gene panels of the same size:
-
-| Panel (literature tiers) | C (mRNA+CNA, n=299) | p vs null | C (mRNA+CNA+MUT, n=181) | p vs null |
-|---|---|---|---|---|
-| T0 | 0.554 | 0.13 | 0.544 | 0.38 |
-| T1 | 0.512 | 0.62 | 0.543 | 0.39 |
-| T2 | 0.532 | 0.33 | 0.588 | 0.054 |
-| T3 | 0.532 | 0.34 | 0.535 | 0.50 |
-| T0..T3 | 0.548 | 0.27 | 0.567 | 0.27 |
-
-500 null panels per size. In the 32-variant grid, the smallest BH-corrected q is 0.62 for the tier gradient and 0.21 for T0.
-
-When you read or extend these results, keep these points in mind:
-- Report only out-of-fold numbers. The notebook's in-sample Cox C-index (0.685) and AUROC (~0.77) are fit and scored on the same patients, so they are not valid.
-- Use the C-index. The AUROC, AUPRC and F1 columns in the notebook treat `OS_STATUS` as a plain binary label and ignore censoring.
-- Compare every panel with a matched random-gene null, and not only with 0.5. Random panels score about 0.52 to 0.55.
+**Good practice for these tools**
+- Report only out-of-fold numbers. A model that is fit and scored on the same patients gives an optimistic C-index.
+- Use the C-index. AUROC, AUPRC and F1 on `OS_STATUS` treat it as a plain binary label and ignore censoring.
+- Compare every panel with a matched random-gene null, and not only with 0.5. Random panels often score above 0.5.
 - LLM extraction is not deterministic. A rerun will give slightly different findings.
 
 ---
@@ -222,7 +294,7 @@ When you read or extend these results, keep these points in mind:
 1. Put your PDFs in `code/data/papers/` and run `00_pdf_preprocessor.py`.
 2. Change the vocabulary: the `DICTIONARY_GROUPS` dictionary in `01_article_analysis.py`, the `TASKS` prompts in `extract_entities.py` and `--genes-file` for `article_findings_analysis.py`.
 3. Run the extractors, then the network builders.
-4. For survival, put your cohort tables in `RQ1-Analysis/data/` in the format above. Then change `OMIC_FILES` in `survival_cv.py` and the seed genes `T0` in `build_tiers.py`.
+4. For survival, put your cohort tables in `survival/data/` in the format above. Then change `OMIC_FILES` in `survival_cv.py` and the seed genes `T0` in `build_tiers.py`.
 
 ## What comes from react-gpt
 
@@ -234,9 +306,10 @@ These ideas started in the ReACT-GPT research code. The OVC scripts were copies 
 | `01_article_analysis.py` | `01_run_llm.py` (Ollama extraction with a resume log) | `react_gpt.models.ModelClient.ask(..., "json", schema=...)` |
 | `extract_entities.py`, `article_findings_analysis.py` | own OpenAI calls | `ModelClient` (any provider) + `react_gpt.corpus.read_pdf` + `react_gpt.text` |
 | `02_gene_occurrence_finder.py` | n/a | `react_gpt.text.count_mentions` |
+| `build_gene_comention_network.py` | n/a | `react_gpt.text.co_mentions`, `AMBIGUOUS_SYMBOLS` |
 | `build_findings_explorer.py` | `08_gen_react_network.py` (baked embeddings + Transformers.js) | `react_gpt.explorer.build_explorer` |
 
-These parts stay in OVC because they are specific to this project: the prompts and dictionary groups, the gene lists, the survival analysis in `RQ1-Analysis/`, and the PyVis pages (`build_entity_networks.py`, `build_gene_recommendation_network.py`, `entity_stats.py`).
+These parts stay in OVC because they are specific to this project: the prompts and dictionary groups, the gene lists, the survival tools in `survival/`, and the PyVis pages (`build_entity_networks.py`, `build_gene_recommendation_network.py`, `entity_stats.py`).
 
 react-gpt also has a full pipeline of its own: multi-model extraction, reconciliation, SOUND/PRECISE voting, categories, an optional judge and an offline report. It has a medical domain mode (`react-gpt run --domain medicine`). The OVC steps above use only its building blocks.
 

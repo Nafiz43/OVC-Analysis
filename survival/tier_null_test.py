@@ -1,14 +1,13 @@
-"""Tier hypothesis test with a random-gene null (TCGA-OV, OS).
+"""Score gene tiers and their combinations against a random-gene null (TCGA-OV, OS).
 
-H_tier: genes closer to the seed carry more prognostic signal (T0 > T1 > T2),
-and adding tiers adds information. Each panel is scored as out-of-fold C-index
+Each panel (every tier, and every cumulative tier set) is scored as out-of-fold C-index
 (survival_cv.Cohort.cv_c) and compared with N random gene sets of the same size,
 built the same way (one feature per gene per omic).
 
     python tier_null_test.py [--n-null 1000] [--tiers data/literature_tiers.json] [--omics mRNA,CNA]
 
-Without --tiers it tests the original 21-gene panel. Writes
-data/rq1_tier_null_test[_lit]_<omics>.csv.
+Without --tiers it tests the built-in example panel. Writes
+data/tier_null_test[_lit]_<omics>.csv.
 """
 import argparse
 import json
@@ -36,7 +35,7 @@ def panels_for(T, literature):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--n-null", type=int, default=1000, help="random gene sets per panel size")
-    ap.add_argument("--tiers", help="tiers JSON from build_tiers.py (default: original panel)")
+    ap.add_argument("--tiers", help="tiers JSON from build_tiers.py (default: built-in example panel)")
     ap.add_argument("--omics", default="mRNA,CNA,MUT")
     ap.add_argument("--repeats", type=int, default=5, help="outer 5-fold CV repeats")
     a = ap.parse_args()
@@ -65,7 +64,7 @@ def main():
                      "null_pctile": (nd < real[k]).mean() * 100,
                      "p_one_sided": ((nd >= real[k]).sum() + 1) / (len(nd) + 1)})
     res = pd.DataFrame(rows)
-    res.to_csv(DATA / ("rq1_tier_null_test" + ("_lit" if a.tiers else "") + "_" + "-".join(omics) + ".csv"), index=False)
+    res.to_csv(DATA / ("tier_null_test" + ("_lit" if a.tiers else "") + "_" + "-".join(omics) + ".csv"), index=False)
     pd.set_option("display.width", 140)
     print(res.round(3).to_string(index=False))
     print(f"\nnull sets per size: {a.n_null}; folds: 5 x {a.repeats} repeats; ridge Cox, alpha tuned in inner CV; "

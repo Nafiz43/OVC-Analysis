@@ -1,4 +1,4 @@
-"""Shared survival-CV core for the RQ1 scripts (TCGA-OV overall survival).
+"""Shared survival-CV core for the panel scripts (TCGA-OV overall survival).
 
 One place for: loading the three omics tables, building per-gene features,
 and the out-of-fold C-index (ridge Cox, penalty tuned by inner 3-fold CV,
@@ -29,7 +29,7 @@ OMIC_FILES = {
 }
 CLIN = ["OS_MONTHS", "OS_STATUS"]
 ALPHAS = (1, 10, 100, 1000)   # ridge penalty grid
-# The original hand-picked 21-gene panel (RQ1 notebook).
+# Built-in example panel (21 genes in three tiers), used when no tiers file is given.
 ORIGINAL_TIERS = {
     "T0": ["TP53", "BRCA1", "BRCA2", "PIK3CA", "KRAS", "ARID1A", "CCNE1", "MYC", "NF1", "RB1"],
     "T1": ["PARP1", "RAD51", "AKT2", "YAP1", "BRAF", "EZH2", "CDK2", "BRD4", "PVT1"],
