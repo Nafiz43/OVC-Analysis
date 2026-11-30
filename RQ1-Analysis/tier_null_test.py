@@ -21,9 +21,13 @@ from survival_cv import DATA, ORIGINAL_TIERS, Cohort
 
 
 def panels_for(T, literature):
-    if literature:
-        return {**T, "T0+T1": T["T0"] + T["T1"], "T0+T1+T2": T["T0"] + T["T1"] + T["T2"],
-                "T0..T3": sum(T.values(), [])}
+    if literature:   # each tier, then cumulative sets from whatever tiers exist (T0..Tk)
+        keys = sorted(T, key=lambda k: int(k[1:]))
+        panels = {k: T[k] for k in keys}
+        for i in range(1, len(keys)):
+            name = "+".join(keys[:i + 1]) if i < 3 else f"T0..{keys[i]}"
+            panels[name] = sum((T[k] for k in keys[:i + 1]), [])
+        return panels
     T0, T1, T2 = T["T0"], T["T1"], T["T2"]
     return {"T0": T0, "T1": T1, "T2": T2, "T0+T1": T0 + T1, "T0+T2": T0 + T2,
             "T1+T2": T1 + T2, "T0+T1+T2": T0 + T1 + T2}
@@ -42,6 +46,10 @@ def main():
     omics = a.omics.split(",")
     co = Cohort(omics, a.repeats)
     universe = co.universe(exclude=sum(T.values(), []))
+    dropped = sorted({g for g in sum(T.values(), []) if g not in co.eligible([g])})
+    if dropped:   # real and null panels must be built by the same rule
+        print("not in the null-pool rule, left out of the panels:", dropped)
+    panels = {k: co.eligible(g) for k, g in panels.items()}
 
     rng = np.random.default_rng(0)
     real = {k: co.cv_c(g) for k, g in panels.items()}

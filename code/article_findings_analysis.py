@@ -84,6 +84,14 @@ def append_row(path: Path, row, header):
         w.writerow(row)
 
 
+def read_rows(path: Path):
+    """Data rows of a CSV written by append_row (no header), or [] if it does not exist."""
+    if not path.exists():
+        return []
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.reader(f))[1:]
+
+
 def done(json_path: Path) -> bool:
     try:
         return isinstance(json.loads(json_path.read_text(encoding="utf-8")), dict)
@@ -110,6 +118,8 @@ def main():
 
     client = llm_client(a.out / "llm-cache")
     client.preflight([a.model])
+    seen_recs = {tuple(r) for r in read_rows(rec_csv)}      # reruns after a crash must not duplicate rows
+    seen_articles = {r[-1] for r in read_rows(sum_csv)}     # keyed by JSON path
     todo = [p for p in sorted(a.papers.glob("*.pdf")) if not done(a.out / f"{p.stem}.json")]
     print(f"{len(todo)} PDFs to process, {len(genes)} target genes")
     for pdf in todo[: a.limit]:
@@ -124,7 +134,6 @@ def main():
             parsed = client.ask(a.model, "You extract biomedical recommendations.\n" + make_prompt(capped, genes),
                                 "json", schema=None)   # plain JSON mode; the prompt gives the shape
             json_path = a.out / f"{pdf.stem}.json"
-            json_path.write_text(json.dumps(parsed, ensure_ascii=False, indent=2), encoding="utf-8")
 
             recs = parsed.get("recommendations") if isinstance(parsed.get("recommendations"), list) else []
             kept, art_genes = 0, set()
@@ -136,11 +145,16 @@ def main():
                 if text_r and hit:
                     kept += 1
                     art_genes.update(hit)
-                    append_row(rec_csv, [title, year, text_r, ", ".join(hit)],
-                               ["Article Title", "Publication Year", "Actionable Recommendation", "Impacted Genes"])
-            append_row(sum_csv, [title, year, kept, ", ".join(sorted(art_genes)), str(json_path)],
-                       ["Article Title", "Publication Year", "Valid Recommendation Count",
-                        "Impacted Genes", "JSON Path"])
+                    row = [title, year, text_r, ", ".join(hit)]
+                    if tuple(row) not in seen_recs:
+                        append_row(rec_csv, row, ["Article Title", "Publication Year", "Actionable Recommendation", "Impacted Genes"])
+                        seen_recs.add(tuple(row))
+            if str(json_path) not in seen_articles:
+                append_row(sum_csv, [title, year, kept, ", ".join(sorted(art_genes)), str(json_path)],
+                           ["Article Title", "Publication Year", "Valid Recommendation Count",
+                            "Impacted Genes", "JSON Path"])
+            # The JSON marks the PDF as done, so it is written only after its rows.
+            json_path.write_text(json.dumps(parsed, ensure_ascii=False, indent=2), encoding="utf-8")
         except Exception as e:
             print(f"Error processing {pdf.name}: {e}")
 

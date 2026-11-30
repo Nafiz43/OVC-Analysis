@@ -15,5 +15,5 @@ RQ1-Analysis/data/final_df_ov_tcga_mutations.csv
 __pycache__/
 .venv/
 code/.venv/
-RQ1-Analysis/data/null_size10_*.npy
+RQ1-Analysis/data/null_size10_*.np[yz]
 lib/

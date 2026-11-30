@@ -388,6 +388,23 @@ def guess_title_and_year_from_markdown(md_text: str, fallback_stem: str) -> Tupl
 # JSON / VALIDATION
 # ============================================================
 
+CHARS_PER_TOKEN = 3   # conservative for scientific text (dense symbols, numbers)
+
+
+def extract_rows(client, model, text, title, year, depth=0):
+    """Findings for `text`. If the reply hits the output cap (num_predict), split the
+    text in half and extract each half, up to 2 levels deep."""
+    try:
+        return client.ask(model, build_extraction_prompt(text, title, year), "json", schema=FINDINGS_SCHEMA)["findings"]
+    except RuntimeError as exc:
+        if "truncated" not in str(exc) or depth >= 2:
+            raise
+        mid = text.rfind("\n\n", 0, len(text) // 2) + 1 or len(text) // 2
+        tqdm.write(f"[INFO] output cap reached; extracting the article in two halves (level {depth + 1})")
+        return (extract_rows(client, model, text[:mid], title, year, depth + 1)
+                + extract_rows(client, model, text[mid:], title, year, depth + 1))
+
+
 ROW_KEYS = ["Actionable/Findings", "Evidence", "Article Title", "Article Year", "Dictionary Group"]
 # Strict schema: Ollama constrains decoding to it; OpenAI strict mode accepts it as is.
 FINDINGS_SCHEMA = {
@@ -484,13 +501,17 @@ def process_single_markdown(
             "rows": [], "parse_mode": "not_applicable", "validation_status": "empty_markdown",
         }
 
-    if len(text) > max_chars_per_article:
-        tqdm.write(f"[WARN] {md_path.name} is long ({len(text)} chars). Truncating to {max_chars_per_article}.")
-        text = text[:max_chars_per_article]
-
     title_guess, year_guess = guess_title_and_year_from_markdown(text, md_path.stem)
-    prompt = build_extraction_prompt(text, title_guess, year_guess)
-    raw_rows = client.ask(model, prompt, "json", schema=FINDINGS_SCHEMA)["findings"]   # cached + retried
+    # Ollama silently drops the START of a prompt that overflows num_ctx, and the instructions
+    # are at the start. So cap the article so that instructions + article + output fit.
+    cfg = client.config
+    room = (cfg.num_ctx - cfg.num_predict) * CHARS_PER_TOKEN - len(build_extraction_prompt("", title_guess, year_guess)) - 512   # margin
+    limit = min(max_chars_per_article, max(room, 1000))
+    if len(text) > limit:
+        tqdm.write(f"[WARN] {md_path.name} is long ({len(text)} chars). Truncating to {limit} "
+                   f"(--max_chars_per_article {max_chars_per_article}, context {cfg.num_ctx} tokens).")
+        text = text[:limit]
+    raw_rows = extract_rows(client, model, text, title_guess, year_guess)
     parse_mode = "schema"
     valid_rows, validation_status = filter_and_validate_rows(raw_rows, title_guess, year_guess)
 
@@ -668,8 +689,10 @@ def parse_args():
     parser.add_argument("--sleep",                 type=float, default=DEFAULT_SLEEP_BETWEEN_FILES)
     parser.add_argument("--max_chars_per_article", type=int,   default=DEFAULT_MAX_CHARS_PER_ARTICLE)
     parser.add_argument("--timeout_sec",           type=int,   default=DEFAULT_OLLAMA_TIMEOUT_SEC)
+    parser.add_argument("--num_predict",           type=int,   default=8192,
+                        help="output token cap; a longer reply is retried on two halves of the article")
     parser.add_argument("--num_ctx",               type=int,   default=40960,
-                        help="Ollama context window in tokens (120k chars is about 30k tokens)")
+                        help="model context window in tokens; articles are cut to fit (num_ctx - num_predict) x 3 chars with the instructions")
     parser.add_argument(
         "--reprocess",
         action="store_true",
@@ -690,7 +713,7 @@ def main():
         return
 
     client = llm_client(args.output_csv.parent / "llm-cache", timeout=args.timeout_sec,
-                        retries=max(args.max_retries - 1, 0), num_ctx=args.num_ctx, num_predict=8192)
+                        retries=max(args.max_retries - 1, 0), num_ctx=args.num_ctx, num_predict=args.num_predict)
     client.preflight([args.model])   # fails fast if the Ollama model is missing or a key/SDK is absent
     ensure_output_csv_exists(args.output_csv)
     ensure_no_findings_csv_exists(args.no_findings_log)

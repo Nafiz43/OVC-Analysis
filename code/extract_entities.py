@@ -11,8 +11,8 @@ columns because they read the biomarker JSON keys).
 Per PDF: Markdown text (react-gpt read_pdf) -> cut at "References" -> first --word-cap words
 -> LLM through react-gpt ModelClient with a strict JSON schema (cached in results/llm-cache/).
 Outputs in code/data/results/:
-    <task>_extracted_entities.csv   File Name, Article Name, <task columns>, word counts
-    raw/<task>/<pdf stem>.txt       parsed model reply (also the resume marker: done PDFs are skipped)
+    <task>_extracted_entities.csv   File Name (path under --papers), Article Name, <task columns>, word counts
+    raw/<task>/<path with / as __>.txt   parsed model reply; written last, so it marks a finished PDF
 The biomarkers CSV feeds build_entity_networks.py and entity_stats.py.
 To add a task: add an entry to TASKS with its prompt and JSON keys.
 """
@@ -149,20 +149,27 @@ def main():
 
     client = llm_client(a.out / "llm-cache")
     client.preflight([a.model])
-    todo = [p for p in sorted(a.papers.rglob("*.pdf")) if not (raw_dir / f"{p.stem}.txt").exists()]
+    # Key every PDF by its path under --papers: the same file name can occur in two sub-folders.
+    key = lambda p: str(p.relative_to(a.papers))
+    marker = lambda p: raw_dir / (key(p).replace("/", "__") + ".txt")
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        in_csv = {row["File Name"] for row in csv.DictReader(f)}
+    todo = [p for p in sorted(a.papers.rglob("*.pdf")) if not marker(p).exists()]
     print(f"{len(todo)} PDFs to process -> {csv_path}")
     for pdf in todo[: a.limit]:
         try:
-            print(f"=== {pdf.name}")
+            print(f"=== {key(pdf)}")
             raw, title = pdf_text(pdf)
             text = truncate_at_references(raw)
             capped = cap_words(text, a.word_cap)
             parsed = client.ask(a.model, SYSTEM + "\n\n" + task["prompt"] + "\n\n### Article Content (verbatim):\n" + capped,
                                 "json", schema=schema_for(task["keys"]))
-            with open(csv_path, "a", newline="", encoding="utf-8") as f:
-                csv.writer(f).writerow([pdf.name, title, *[", ".join(map(str, parsed[k])) for k in task["keys"]],
-                                        word_count(text), word_count(capped)])
-            (raw_dir / f"{pdf.stem}.txt").write_text(json.dumps(parsed, ensure_ascii=False, indent=2), encoding="utf-8")
+            if key(pdf) not in in_csv:   # a crash after this row but before the marker must not duplicate it
+                with open(csv_path, "a", newline="", encoding="utf-8") as f:
+                    csv.writer(f).writerow([key(pdf), title, *[", ".join(map(str, parsed[k])) for k in task["keys"]],
+                                            word_count(text), word_count(capped)])
+                in_csv.add(key(pdf))
+            marker(pdf).write_text(json.dumps(parsed, ensure_ascii=False, indent=2), encoding="utf-8")   # written last
         except Exception as e:
             print(f"Error on {pdf.name}: {e}")
 

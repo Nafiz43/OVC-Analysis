@@ -112,7 +112,7 @@ python 00_pdf_preprocessor.py [--papers DIR] [--out DIR] [--no-skip] [--debug]
 ```bash
 python 01_article_analysis.py [--md_dir DIR] [--model qwen3:32b] [--max_retries 3] [--timeout_sec 1800] ...
 ```
-- Sends each Markdown article (up to 120,000 characters) to the model through the react-gpt client. A JSON schema constrains the reply to `{"findings": [...]}`. The default model is `qwen3:32b` on Ollama, with `--num_ctx 40960`.
+- Sends each Markdown article to the model through the react-gpt client. The article is cut so that the instructions, the article and the reply fit in `--num_ctx` (default 40960 tokens, so about 91,000 characters), and never above `--max_chars_per_article` (120,000). Ollama would otherwise drop the start of the prompt, where the instructions are, without an error. If a reply reaches `--num_predict` (default 8192 tokens), the article is split in two and each half is extracted, down to quarters. A JSON schema constrains the reply to `{"findings": [...]}`. The default model is `qwen3:32b` on Ollama, with `--num_ctx 40960`.
 - Extracts findings with evidence. It tags each finding with one of three controlled dictionaries: **A** Chemotherapy & Resistance, **B** Survival & Clinical Outcome, **C** Molecular Subtypes & Therapy. It also records which dictionary phrases matched. The phrase lists are in `DICTIONARY_GROUPS`, so edit them to change the vocabulary.
 - A reply that breaks the schema is retried (`--max_retries`). A row is dropped when it has no finding, no evidence, no dictionary phrase, or a group that is not A, B or C.
 - Outputs in `code/data/results/`: `actionable_findings_extracted.csv`, `articles_with_no_actionables.csv`, a progress log (so you can resume) and `actionable_extraction_stats.txt` (counts per group, year and phrase).
@@ -140,7 +140,7 @@ python extract_entities.py --task environment
 ```
 - Reads each PDF with react-gpt (`read_pdf`), cuts the text at "References" and keeps the first 10,000 words (`--word-cap`). The model (default `openai:gpt-5-nano`) must answer with a strict JSON schema built from the task's keys.
 - Each task has a different output. `biomarkers` gives Proteins, Genes, DNA, RNA and Meth-RNA. `actionables` gives actionable recommendations. `environment` gives environmental and lifestyle exposures.
-- Writes `results/<task>_extracted_entities.csv` (one row per article) and keeps each parsed reply in `results/raw/<task>/`. These files also let the script resume.
+- Writes `results/<task>_extracted_entities.csv` (one row per article, keyed by the path under `--papers`, so two PDFs with the same name in different folders are both processed). Each parsed reply goes to `results/raw/<task>/`. That file is written last and marks the PDF as done, and a rerun after a crash does not add duplicate rows.
 - To add a task, add one entry (a prompt and its JSON keys) to `TASKS`.
 
 ### Gene-targeted recommendations: `article_findings_analysis.py`
@@ -149,7 +149,7 @@ python article_findings_analysis.py [--papers code/data/papers/biomarkers] [--ge
 ```
 - For each PDF, the model extracts actionable recommendations that name genes from a fixed list. The default list is 65 good-prognosis genes. With `--genes-file` you give your own list, one symbol per line.
 - Gene names that are not in the list are removed. A recommendation with no list genes left is dropped.
-- Outputs in `actionable-results/`: one JSON file per article, `actionable_recommendations_by_article.csv` and `article_actionable_recommendations_summary.csv`. Articles that already have a JSON file are skipped.
+- Outputs in `actionable-results/`: one JSON file per article, `actionable_recommendations_by_article.csv` and `article_actionable_recommendations_summary.csv`. The JSON file is written after the CSV rows and marks the article as done. A rerun skips finished articles and does not add duplicate rows.
 
 ### Network pages
 ```bash
@@ -173,13 +173,13 @@ python entity_stats.py            [--csv results/biomarkers_extracted_entities.c
 - For a gene panel, there is one feature per gene per omic (mRNA, CNA, MUT). Features with zero variance are dropped and missing values become 0.
 - The model is a ridge Cox model (scikit-survival). The penalty α is chosen from {1, 10, 100, 1000} by an inner 3-fold CV in each training fold.
 - The score is the mean **out-of-fold C-index** over 5-fold CV × 5 repeats. Every panel uses the same folds.
-- The **null** is random gene panels of the same size, built the same way. Genes come from those present in all omics, minus the panel genes. One-sided p = (#null ≥ real + 1) / (N + 1).
+- The **null** is random gene panels of the same size, built the same way. Null genes and real panel genes pass the same rule: present in mRNA and CNA, and no mRNA value above |10|. MUT is optional for both, so a gene with no recorded mutation adds no MUT feature. A panel gene that fails the rule is left out and reported. One-sided p = (#null ≥ real + 1) / (N + 1).
 
 | Script | Does | Output |
 |---|---|---|
 | `build_tiers.py` | Builds a gene co-mention graph from the Markdown articles: there is an edge when two genes are in the same sentence or paragraph in ≥ 2 articles. Tier 0 = 10 seed genes. Tier k = the genes at graph distance k, ranked by link strength (10 per tier). Options: text unit, edge threshold, survival-text-only, seed set, random ranking. | prints tiers; `--save` writes `data/literature_tiers.json` |
-| `tier_null_test.py` | Scores each tier and tier combination against the random-gene null | `data/rq1_tier_null_test[_lit]_<omics>.csv` |
-| `tier_variants.py` | Runs a grid of 32 tier-building variants (2 units × 2 thresholds × 2 contexts × 2 seed sets × 2 rankings). Every tier is tested against one shared null of 10-gene panels. Also runs a gradient test (slope of C over tier index) with Benjamini-Hochberg correction. | `data/tier_variants.json`, `data/tier_variants_results.csv` |
+| `tier_null_test.py` | Scores each tier and each cumulative tier set (T0+T1, ..., T0..Tk, for whatever tiers the JSON has) against the random-gene null | `data/rq1_tier_null_test[_lit]_<omics>.csv` |
+| `tier_variants.py` | Runs a grid of 32 tier-building variants (2 units × 2 thresholds × 2 contexts × 2 seed sets × 2 rankings). Every tier is tested against one shared null of 10-gene panels. Also runs a gradient test (slope of C over tier index). Benjamini-Hochberg q-values are computed over the variants for the gradient, and over the distinct seed panels (2) for T0. | `data/tier_variants.json`, `data/tier_variants_results.csv` |
 | `check_training.py` | Checks that the CV can find signal: permuted labels (should be ≈ 0.5), planted signal (should rise with effect size), penalty sweep, elastic net | prints |
 | `RQ1_metrics.ipynb` | The first analysis of the original 21-gene panel: KM curves, Cox HRs, time-dependent AUC, SHAP, and an out-of-fold benchmark of tier combinations × 3 architectures | `data/rq1_tier_combinations_filled.csv`, `data/rq1_tier_architecture_benchmark.csv` |
 
@@ -188,7 +188,7 @@ cd RQ1-Analysis
 python build_tiers.py                                          # look at the default tiers
 python tier_null_test.py --n-null 500 --tiers data/literature_tiers.json --omics mRNA,CNA
 python tier_null_test.py --n-null 500                          # original 21-gene panel, all 3 omics
-python tier_variants.py 500                                    # 32-variant grid (caches the null in data/*.npy)
+python tier_variants.py 500                                    # 32-variant grid (caches the null in data/*.npz; reused only for the same gene pool and settings)
 python check_training.py
 ```
 Run time: with `--n-null 3` a run takes about 45 s on a laptop. With 500 null panels per size it takes much longer, because the scripts use all CPU cores (joblib).

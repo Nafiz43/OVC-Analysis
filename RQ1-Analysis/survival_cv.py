@@ -64,11 +64,21 @@ class Cohort:
         print(f"patients {len(self.pts)}, events {self.y['e'].mean():.0%}")
 
     def universe(self, exclude=()):
-        """Genes present in every omic, minus `exclude` and genes whose first-omic
-        values exceed |10| (not log-scale). Pool for random-gene null panels."""
+        """Pool for random-gene null panels, built by the same rule a real panel gene
+        must meet (see eligible): present in every continuous omic (mRNA, CNA) and no
+        first-omic value above |10|. MUT is optional for both: a gene with no MUT
+        column has no recorded mutation, so it simply adds no MUT feature."""
+        return sorted(self._eligible() - set(exclude))
+
+    def eligible(self, genes):
+        """The genes of a panel that meet the null-pool rule, in panel order."""
+        ok = self._eligible()
+        return [g for g in genes if g in ok]
+
+    def _eligible(self):
         first = self.omics[0][0]
         wild = set(first.columns[(first.abs() > 10).any()])
-        return sorted(set.intersection(*[set(o.columns) for o, _ in self.omics]) - set(exclude) - wild)
+        return set.intersection(*[set(o.columns) for o, s in self.omics if s != "MUT"]) - wild
 
     def features(self, genes):
         X = pd.concat([o[[g for g in genes if g in o.columns]].add_suffix("_" + s) for o, s in self.omics], axis=1)

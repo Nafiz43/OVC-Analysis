@@ -7,7 +7,8 @@ genes at graph distance k from the seeds, ranked by how many articles link them
 to tier k-1 (or drawn at random); N genes per tier are kept.
 Run:  python build_tiers.py          (prints the default variant; --save writes data/literature_tiers.json)
 """
-import itertools, json, random, re, sys
+import itertools, json, os, random, re, sys
+from pathlib import Path
 from collections import Counter, defaultdict
 from functools import lru_cache
 import pandas as pd
@@ -22,8 +23,9 @@ STOP = {"HGS", "CAT", "SET", "MAX", "REST", "CAST", "IMPACT", "SHE", "WAS", "PIG
 PROG = re.compile(r"surviv|prognos|hazard ratio|mortality|recurrence|relapse|outcome", re.I)
 TOK = re.compile(r"\b[A-Z][A-Z0-9-]{2,}\b")
 SPLIT = {"sentence": r"(?<=[.;!?])\s+|\n+", "paragraph": r"\n\s*\n"}
-# Markdown articles from code/00_pdf_preprocessor.py
-ARTS = sorted((HERE.parent / "code/data/actionable-articles-preprocessed").glob("*.md"))
+# Markdown articles from code/00_pdf_preprocessor.py (OVC_DATA_DIR overrides code/data, as in code/ovc_common.py)
+MD_DIR = Path(os.getenv("OVC_DATA_DIR", HERE.parent / "code" / "data")) / "actionable-articles-preprocessed"
+ARTS = sorted(MD_DIR.glob("*.md"))
 
 
 def vocab(omics=("mRNA", "CNA", "MUT")):
@@ -35,6 +37,8 @@ def vocab(omics=("mRNA", "CNA", "MUT")):
 @lru_cache(None)
 def units(unit, genes):
     """Per article: list of (gene set, mentions survival?) for each text unit."""
+    if not ARTS:
+        raise FileNotFoundError(f"No Markdown articles in {MD_DIR}; run code/00_pdf_preprocessor.py or set OVC_DATA_DIR")
     out = []
     for a in ARTS:
         txt = open(a, encoding="utf-8", errors="ignore").read()

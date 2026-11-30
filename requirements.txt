@@ -9,8 +9,9 @@ tqdm
 
 # literature mining (code/): the engines live in the react-gpt package
 # (model calls for Ollama/OpenAI/Anthropic, PDF reading, text cleanup, explorer page).
-# Pinned to the branch that adds the library modules; switch @generic-json-kind to @main once it is merged.
-react-gpt[pdf,semantic,openai,anthropic] @ git+https://github.com/Nafiz43/react-gpt-package@generic-json-kind
+# Pinned to an exact commit (react-gpt-package PR #1, library modules) so installs are reproducible.
+# After that PR is merged, pin to the merge commit or a release tag, never to a branch name.
+react-gpt[pdf,semantic,openai,anthropic] @ git+https://github.com/Nafiz43/react-gpt-package@feadbf63974c4e9008ced3568c68038eacfd4d01
 python-dotenv        # reads code/data/.env
 pyvis                # network HTML pages
 networkx
