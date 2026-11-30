@@ -240,7 +240,7 @@ These parts stay in OVC because they are specific to this project: the prompts a
 
 react-gpt also has a full pipeline of its own: multi-model extraction, reconciliation, SOUND/PRECISE voting, categories, an optional judge and an offline report. It has a medical domain mode (`react-gpt run --domain medicine`). The OVC steps above use only its building blocks.
 
-react-gpt is under a UC Davis noncommercial license, and it requires a citation. OVC installs it as a dependency and does not copy its code.
+react-gpt is under a UC Davis noncommercial license, and it requires a citation. Its method is patent pending (UC Case No. 2025-425; U.S. Provisional Nos. 63/841,126 and 64/107,343), and the license grants no patent rights. OVC installs it as a dependency and does not copy its code. For any commercial use, contact the UC Davis Technology Transfer Office.
 
 ## Old script names
 
