@@ -7,6 +7,8 @@ The project has two parts that share one gene vocabulary:
 1. **Literature mining** (`code/`). About 1,000 ovarian cancer papers go from PDF to Markdown. An LLM then extracts findings, biomarkers and gene-linked recommendations, and the results become interactive network pages.
 2. **Survival analysis** (`RQ1-Analysis/`). This part asks whether genes that the literature links to a seed gene set predict overall survival in TCGA-OV. Each gene panel is scored with an out-of-fold C-index and compared with random gene panels of the same size.
 
+The general-purpose engines come from the **[react-gpt](https://github.com/Nafiz43/react-gpt-package)** package (the ReACT-GPT project, where these ideas started). They are the LLM client for Ollama, OpenAI and Anthropic, PDF reading, text cleanup, mention counts and the explorer page. This repo holds only what is specific to OVC: prompts, dictionaries, gene lists, the survival analysis and the page wiring. `requirements.txt` installs react-gpt straight from GitHub. See [What comes from react-gpt](#what-comes-from-react-gpt).
+
 Published pages (GitHub Pages): <https://nafiz43.github.io/OVC-Analysis/>
 
 | Page | What it shows | Made by |
@@ -27,7 +29,7 @@ Published pages (GitHub Pages): <https://nafiz43.github.io/OVC-Analysis/>
 OVC-Analysis/
 ├── requirements.txt              one environment for everything
 ├── code/                         literature mining
-│   ├── ovc_common.py             shared paths, PDF text, JSON parsing, OpenAI call
+│   ├── ovc_common.py             OVC paths + glue to react-gpt (LLM client, PDF text)
 │   ├── 00_pdf_preprocessor.py    PDFs -> numbered Markdown
 │   ├── 01_article_analysis.py    findings + dictionary groups (local Qwen via Ollama)
 │   ├── 02_gene_occurrence_finder.py   gene mention counts across the Markdown corpus
@@ -60,7 +62,9 @@ uv venv --python 3.12 && source .venv/bin/activate     # or: python3.12 -m venv 
 uv pip install -r requirements.txt                       # or: pip install -r requirements.txt
 ```
 
-Every script has `--help`, and every script finds its data from its own location, so you can run it from any folder. Defaults point at `code/data/` and `RQ1-Analysis/data/`. To keep the literature data somewhere else, set `OVC_DATA_DIR=/path/to/data`.
+Every script has `--help`, and every script finds its data from its own location, so you can run it from any folder.
+
+**Models.** All LLM steps take `--model` in react-gpt form. A bare name (`qwen3:32b`) runs on Ollama, at `localhost:11434` or at `OLLAMA_HOST`. `openai:<model>` and `anthropic:<model>` use those APIs. Every reply is cached in an `llm-cache/` folder next to the outputs, so a rerun does not pay for the same call twice. Failed attempts are logged in `llm-cache/errors/`. Defaults point at `code/data/` and `RQ1-Analysis/data/`. To keep the literature data somewhere else, set `OVC_DATA_DIR=/path/to/data`.
 
 ### Data you must supply
 
@@ -69,8 +73,8 @@ The repo does not hold the raw data (paper copyright, size and the TCGA terms). 
 | What | Where | Format |
 |---|---|---|
 | Paper PDFs | `code/data/papers/<any sub-folders>/*.pdf` | We used 5 topic folders: `AI`, `biomarkers`, `epidemiology ,prognosis, treatment`, `genomics, transcriptomics, proteomics`, `others` (1,017 PDFs) |
-| OpenAI key | `code/data/.env` | `OPENAI_API_KEY=sk-...` (only for `extract_entities.py` and `article_findings_analysis.py`) |
-| Ollama + model | local install | `ollama pull qwen3:32b` (only for `01_article_analysis.py`; it needs a large GPU) |
+| API key (hosted models only) | `code/data/.env` | `OPENAI_API_KEY=sk-...` or `ANTHROPIC_API_KEY=...`. With no key set, react-gpt asks for one in the terminal and does not save it. |
+| Ollama + model (local models only) | local install, or a server named in `OLLAMA_HOST` | `ollama pull qwen3:32b` (the default for `01_article_analysis.py`; it needs a large GPU) |
 | Gene lists | `code/data/HGSOCDATA/top prognostic mrna biomarkers.csv`, `top 5000 mrna.csv` | CSV with a `gene` column |
 | TCGA-OV mRNA + clinical | `RQ1-Analysis/data/mrna_ov_tcga.csv` | one row per patient: `PATIENT_ID`, one column per gene (z-scores), `OS_MONTHS`, `OS_STATUS` (1 = died) |
 | TCGA-OV copy number | `RQ1-Analysis/data/cna_ov_tcga (1).csv` | `PATIENT_ID` + one column per gene |
@@ -99,18 +103,18 @@ Run the steps from `code/` in this order. Each step reads the output of the step
 ```bash
 python 00_pdf_preprocessor.py [--papers DIR] [--out DIR] [--no-skip] [--debug]
 ```
-- Finds PDFs in all sub-folders and writes `1.md, 2.md, ...` with stable numbers. `_index.json` maps each number to its PDF.
+- Engine: `react_gpt.preprocess`. Finds PDFs in all sub-folders and writes `1.md, 2.md, ...` with stable numbers. `_index.json` maps each number to its PDF.
 - Uses `pymupdf4llm`, which handles multi-column layout and tables. Then it cleans the text: it removes `(cid:N)` font garbage, page numbers, journal headers and footers, spaced-out running headers and false table rows. It also cuts the text at References, Acknowledgments, Funding and similar sections.
-- Each file starts with a header: title, publication year (from metadata, else the most frequent year in the first 50 lines) and the source file.
-- It is incremental: files that are done are skipped. It skips encrypted or broken PDFs and logs them.
+- Each file starts with a header: title (from metadata, else the largest-font line on page 1), publication year (from metadata, else the most frequent year in the first 50 lines) and the source file.
+- It is incremental: files that are done are skipped. It skips encrypted or broken PDFs and logs them. Scanned PDFs go through OCR on macOS.
 
 ### 01. Findings + dictionary groups: `01_article_analysis.py`
 ```bash
 python 01_article_analysis.py [--md_dir DIR] [--model qwen3:32b] [--max_retries 3] [--timeout_sec 1800] ...
 ```
-- Sends each Markdown article (up to 120,000 characters) to a local model through the `ollama run` CLI.
+- Sends each Markdown article (up to 120,000 characters) to the model through the react-gpt client. A JSON schema constrains the reply to `{"findings": [...]}`. The default model is `qwen3:32b` on Ollama, with `--num_ctx 40960`.
 - Extracts findings with evidence. It tags each finding with one of three controlled dictionaries: **A** Chemotherapy & Resistance, **B** Survival & Clinical Outcome, **C** Molecular Subtypes & Therapy. It also records which dictionary phrases matched. The phrase lists are in `DICTIONARY_GROUPS`, so edit them to change the vocabulary.
-- If the model reply is not valid JSON, the script asks the model to repair it. A row is dropped when it has no finding, no evidence, no dictionary phrase, or a group that is not A, B or C.
+- A reply that breaks the schema is retried (`--max_retries`). A row is dropped when it has no finding, no evidence, no dictionary phrase, or a group that is not A, B or C.
 - Outputs in `code/data/results/`: `actionable_findings_extracted.csv`, `articles_with_no_actionables.csv`, a progress log (so you can resume) and `actionable_extraction_stats.txt` (counts per group, year and phrase).
 
 ### 02. Gene mention counts: `02_gene_occurrence_finder.py`
@@ -130,18 +134,18 @@ Prints summary statistics and the top 5 and bottom 5 genes. It saves a histogram
 
 ### Entity extraction: `extract_entities.py`
 ```bash
-python extract_entities.py --task biomarkers  [--papers DIR] [--model gpt-5-nano] [--limit 5]
+python extract_entities.py --task biomarkers  [--papers DIR] [--model openai:gpt-5-nano] [--limit 5]
 python extract_entities.py --task actionables
 python extract_entities.py --task environment
 ```
-- Reads each PDF with `pdfplumber`, cuts the text at "References" and keeps the first 10,000 words (`--word-cap`). Then it asks an OpenAI model for JSON output.
+- Reads each PDF with react-gpt (`read_pdf`), cuts the text at "References" and keeps the first 10,000 words (`--word-cap`). The model (default `openai:gpt-5-nano`) must answer with a strict JSON schema built from the task's keys.
 - Each task has a different output. `biomarkers` gives Proteins, Genes, DNA, RNA and Meth-RNA. `actionables` gives actionable recommendations. `environment` gives environmental and lifestyle exposures.
-- Writes `results/<task>_extracted_entities.csv` (one row per article) and keeps the raw model replies in `results/raw/<task>/`. The raw replies also let the script resume.
+- Writes `results/<task>_extracted_entities.csv` (one row per article) and keeps each parsed reply in `results/raw/<task>/`. These files also let the script resume.
 - To add a task, add one entry (a prompt and its JSON keys) to `TASKS`.
 
 ### Gene-targeted recommendations: `article_findings_analysis.py`
 ```bash
-python article_findings_analysis.py [--papers code/data/papers/biomarkers] [--genes-file genes.txt] [--model gpt-4.1-mini]
+python article_findings_analysis.py [--papers code/data/papers/biomarkers] [--genes-file genes.txt] [--model openai:gpt-4.1-mini]
 ```
 - For each PDF, the model extracts actionable recommendations that name genes from a fixed list. The default list is 65 good-prognosis genes. With `--genes-file` you give your own list, one symbol per line.
 - Gene names that are not in the list are removed. A recommendation with no list genes left is dropped.
@@ -154,7 +158,7 @@ python build_entity_networks.py   [--csv results/biomarkers_extracted_entities.c
 python build_gene_recommendation_network.py [--csv actionable-results/actionable_recommendations_by_article.csv]
 python entity_stats.py            [--csv results/biomarkers_extracted_entities.csv] [--case-insensitive]
 ```
-- `build_findings_explorer.py` writes a single self-contained HTML page. It contains a vis-network graph of findings and dictionary groups, a keyword search, and a semantic search. The semantic search uses `all-MiniLM-L6-v2` embeddings stored in the page, and Transformers.js embeds the query in the browser. To publish the page, copy it to `../index.html`.
+- `build_findings_explorer.py` (engine: `react_gpt.explorer`) writes a single self-contained HTML page. It contains a vis-network graph of findings and dictionary groups, a keyword search, and a semantic search. The semantic search uses `all-MiniLM-L6-v2` embeddings stored in the page, and Transformers.js embeds the query in the browser. To publish the page, copy it to `../index.html`.
 - `build_entity_networks.py` writes one PyVis page per entity type. Blue boxes are articles and green ellipses are entities.
 - `build_gene_recommendation_network.py` makes a bipartite graph of recommendations (AR_n) and genes, as interactive HTML and a static PNG.
 - `entity_stats.py` counts unique entities and total mentions per category and writes one Excel sheet per category.
@@ -219,6 +223,24 @@ When you read or extend these results, keep these points in mind:
 2. Change the vocabulary: the `DICTIONARY_GROUPS` dictionary in `01_article_analysis.py`, the `TASKS` prompts in `extract_entities.py` and `--genes-file` for `article_findings_analysis.py`.
 3. Run the extractors, then the network builders.
 4. For survival, put your cohort tables in `RQ1-Analysis/data/` in the format above. Then change `OMIC_FILES` in `survival_cv.py` and the seed genes `T0` in `build_tiers.py`.
+
+## What comes from react-gpt
+
+These ideas started in the ReACT-GPT research code. The OVC scripts were copies or extensions of it. Now each shared part lives once, in the package:
+
+| OVC step | Came from (ReACT-GPT research repo) | Now imports from react-gpt |
+|---|---|---|
+| `00_pdf_preprocessor.py` | `00_preprocess_articles.py` (pymupdf4llm). OVC added the text cleanup | `react_gpt.preprocess.convert_folder`, `react_gpt.text.postprocess` |
+| `01_article_analysis.py` | `01_run_llm.py` (Ollama extraction with a resume log) | `react_gpt.models.ModelClient.ask(..., "json", schema=...)` |
+| `extract_entities.py`, `article_findings_analysis.py` | own OpenAI calls | `ModelClient` (any provider) + `react_gpt.corpus.read_pdf` + `react_gpt.text` |
+| `02_gene_occurrence_finder.py` | n/a | `react_gpt.text.count_mentions` |
+| `build_findings_explorer.py` | `08_gen_react_network.py` (baked embeddings + Transformers.js) | `react_gpt.explorer.build_explorer` |
+
+These parts stay in OVC because they are specific to this project: the prompts and dictionary groups, the gene lists, the survival analysis in `RQ1-Analysis/`, and the PyVis pages (`build_entity_networks.py`, `build_gene_recommendation_network.py`, `entity_stats.py`).
+
+react-gpt also has a full pipeline of its own: multi-model extraction, reconciliation, SOUND/PRECISE voting, categories, an optional judge and an offline report. It has a medical domain mode (`react-gpt run --domain medicine`). The OVC steps above use only its building blocks.
+
+react-gpt is under a UC Davis noncommercial license, and it requires a citation. OVC installs it as a dependency and does not copy its code.
 
 ## Old script names
 

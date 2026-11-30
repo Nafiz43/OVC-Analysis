@@ -3,7 +3,8 @@
 
     python article_findings_analysis.py [--papers DIR] [--genes-file genes.txt] [--model gpt-4.1-mini] [--limit N]
 
-Per PDF: text -> cut at "References" -> first --word-cap words -> LLM (JSON mode).
+Per PDF: Markdown text (react-gpt read_pdf) -> cut at "References" -> first --word-cap words
+-> LLM through react-gpt ModelClient in JSON mode (replies cached in llm-cache/).
 Only recommendations whose impacted genes are in the gene list are kept.
 Outputs in code/data/actionable-results/ (written row by row; reruns skip PDFs
 that already have a valid JSON):
@@ -19,8 +20,9 @@ import csv
 import json
 from pathlib import Path
 
-from ovc_common import (GENE_RESULTS_DIR, PAPERS_DIR, cap_words, openai_chat, parse_json_object, pdf_title,
-                        pdf_to_text, pdf_year, truncate_at_references)
+from react_gpt.text import cap_words, extract_year_from_text, truncate_at_references
+
+from ovc_common import GENE_RESULTS_DIR, PAPERS_DIR, llm_client, pdf_text
 
 GOOD_PROGNOSIS_GENES = [
     "FXR2", "EIF4A1", "HSP90B3P", "TUBBP6", "NACA2", "EIF5AL1", "NPIP", "RACGAP1P",
@@ -94,7 +96,8 @@ def main():
     ap.add_argument("--papers", type=Path, default=PAPERS_DIR / "biomarkers")
     ap.add_argument("--out", type=Path, default=GENE_RESULTS_DIR)
     ap.add_argument("--genes-file", type=Path, help="one gene symbol per line (default: built-in 65 genes)")
-    ap.add_argument("--model", default="gpt-4.1-mini")
+    ap.add_argument("--model", default="openai:gpt-4.1-mini",
+                    help="openai:<m>, anthropic:<m>, or a bare Ollama model name")
     ap.add_argument("--word-cap", type=int, default=10_000)
     ap.add_argument("--limit", type=int, help="process at most N new PDFs")
     a = ap.parse_args()
@@ -105,18 +108,21 @@ def main():
     rec_csv = a.out / "actionable_recommendations_by_article.csv"
     sum_csv = a.out / "article_actionable_recommendations_summary.csv"
 
+    client = llm_client(a.out / "llm-cache")
+    client.preflight([a.model])
     todo = [p for p in sorted(a.papers.glob("*.pdf")) if not done(a.out / f"{p.stem}.json")]
     print(f"{len(todo)} PDFs to process, {len(genes)} target genes")
     for pdf in todo[: a.limit]:
         try:
             print(f"Processing: {pdf.name}")
-            text = truncate_at_references(pdf_to_text(pdf))
+            raw, title = pdf_text(pdf)
+            text = truncate_at_references(raw)
             capped = cap_words(text, a.word_cap)
-            title, year = pdf_title(pdf, text), pdf_year(pdf, text)
+            year = extract_year_from_text(text)
             (a.out / "md" / f"{pdf.stem}.md").write_text(f"# {title}\n\n{capped}", encoding="utf-8")
 
-            parsed = parse_json_object(openai_chat(make_prompt(capped, genes), a.model,
-                                                   "You extract biomedical recommendations.", 0, json_mode=True))
+            parsed = client.ask(a.model, "You extract biomedical recommendations.\n" + make_prompt(capped, genes),
+                                "json", schema=None)   # plain JSON mode; the prompt gives the shape
             json_path = a.out / f"{pdf.stem}.json"
             json_path.write_text(json.dumps(parsed, ensure_ascii=False, indent=2), encoding="utf-8")
 

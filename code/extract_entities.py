@@ -8,19 +8,22 @@ columns because they read the biomarker JSON keys).
     python extract_entities.py --task actionables
     python extract_entities.py --task environment
 
-Per PDF: text (pdfplumber) -> cut at "References" -> first --word-cap words -> LLM -> JSON.
+Per PDF: Markdown text (react-gpt read_pdf) -> cut at "References" -> first --word-cap words
+-> LLM through react-gpt ModelClient with a strict JSON schema (cached in results/llm-cache/).
 Outputs in code/data/results/:
     <task>_extracted_entities.csv   File Name, Article Name, <task columns>, word counts
-    raw/<task>/<pdf stem>.txt       raw model reply (also the resume marker: done PDFs are skipped)
+    raw/<task>/<pdf stem>.txt       parsed model reply (also the resume marker: done PDFs are skipped)
 The biomarkers CSV feeds build_entity_networks.py and entity_stats.py.
 To add a task: add an entry to TASKS with its prompt and JSON keys.
 """
 import argparse
 import csv
+import json
 from pathlib import Path
 
-from ovc_common import (PAPERS_DIR, RESULTS_DIR, as_list, cap_words, openai_chat, parse_json_object,
-                        pdf_title, pdf_to_text, truncate_at_references, word_count)
+from react_gpt.text import cap_words, truncate_at_references, word_count
+
+from ovc_common import PAPERS_DIR, RESULTS_DIR, llm_client, pdf_text
 
 TASKS = {
     "biomarkers": {"keys": ["Proteins", "Genes", "DNA", "RNA", "Meth-RNA"], "prompt": """You are an expert biomedical text-mining system.
@@ -118,13 +121,19 @@ Your task is to carefully read a given scientific article and extract all *envir
 SYSTEM = "You are a careful, rigorous biomedical information extractor."
 
 
+def schema_for(keys):
+    """Strict JSON schema: every key is a list of strings."""
+    return {"type": "object", "additionalProperties": False, "required": keys,
+            "properties": {k: {"type": "array", "items": {"type": "string"}} for k in keys}}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--task", choices=TASKS, required=True)
     ap.add_argument("--papers", type=Path, default=PAPERS_DIR, help="folder searched recursively for PDFs")
     ap.add_argument("--out", type=Path, default=RESULTS_DIR)
-    ap.add_argument("--model", default="gpt-5-nano")
-    ap.add_argument("--temperature", type=float, default=1, help="gpt-5-nano only accepts 1")
+    ap.add_argument("--model", default="openai:gpt-5-nano",
+                    help="openai:<m>, anthropic:<m>, or a bare Ollama model name")
     ap.add_argument("--word-cap", type=int, default=10_000)
     ap.add_argument("--limit", type=int, help="process at most N new PDFs (for a trial run)")
     a = ap.parse_args()
@@ -138,21 +147,22 @@ def main():
             csv.writer(f).writerow(["File Name", "Article Name", *task["keys"],
                                     "Word Count (no-refs)", "Word Count (processed_cap)"])
 
+    client = llm_client(a.out / "llm-cache")
+    client.preflight([a.model])
     todo = [p for p in sorted(a.papers.rglob("*.pdf")) if not (raw_dir / f"{p.stem}.txt").exists()]
     print(f"{len(todo)} PDFs to process -> {csv_path}")
     for pdf in todo[: a.limit]:
         try:
             print(f"=== {pdf.name}")
-            text = truncate_at_references(pdf_to_text(pdf))
+            raw, title = pdf_text(pdf)
+            text = truncate_at_references(raw)
             capped = cap_words(text, a.word_cap)
-            reply = openai_chat(task["prompt"] + "\n\n### Article Content (verbatim):\n" + capped,
-                                a.model, SYSTEM, a.temperature)
-            parsed = parse_json_object(reply)
+            parsed = client.ask(a.model, SYSTEM + "\n\n" + task["prompt"] + "\n\n### Article Content (verbatim):\n" + capped,
+                                "json", schema=schema_for(task["keys"]))
             with open(csv_path, "a", newline="", encoding="utf-8") as f:
-                csv.writer(f).writerow([pdf.name, pdf_title(pdf, text),
-                                        *[", ".join(as_list(parsed.get(k))) for k in task["keys"]],
+                csv.writer(f).writerow([pdf.name, title, *[", ".join(map(str, parsed[k])) for k in task["keys"]],
                                         word_count(text), word_count(capped)])
-            (raw_dir / f"{pdf.stem}.txt").write_text(reply or "", encoding="utf-8")
+            (raw_dir / f"{pdf.stem}.txt").write_text(json.dumps(parsed, ensure_ascii=False, indent=2), encoding="utf-8")
         except Exception as e:
             print(f"Error on {pdf.name}: {e}")
 

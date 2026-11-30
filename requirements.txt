@@ -7,17 +7,15 @@ pandas
 matplotlib
 tqdm
 
-# literature mining (code/)
-pymupdf4llm          # 00 PDF -> Markdown
-pypdf
-pdfplumber           # PDF text for the OpenAI extractors
-openai               # extract_entities.py, article_findings_analysis.py
-python-dotenv
+# literature mining (code/): the engines live in the react-gpt package
+# (model calls for Ollama/OpenAI/Anthropic, PDF reading, text cleanup, explorer page).
+# Pinned to the branch that adds the library modules; switch @generic-json-kind to @main once it is merged.
+react-gpt[pdf,semantic,openai,anthropic] @ git+https://github.com/Nafiz43/react-gpt-package@generic-json-kind
+python-dotenv        # reads code/data/.env
 pyvis                # network HTML pages
 networkx
 openpyxl             # entity_stats.py Excel output
-sentence-transformers  # build_findings_explorer.py semantic search (skip with --skip-embed)
-# 01_article_analysis.py also needs the Ollama app: https://ollama.com  (ollama pull qwen3:32b)
+# 01_article_analysis.py with a local model needs the Ollama app: https://ollama.com  (ollama pull qwen3:32b)
 
 # survival analysis (RQ1-Analysis/)
 scikit-learn

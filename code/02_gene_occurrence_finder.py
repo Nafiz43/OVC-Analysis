@@ -14,11 +14,10 @@ Defaults (code/data/HGSOCDATA/):
     "top 5000 mrna.csv"                  -> gene_occurrences_top5000.csv
 """
 import argparse
-import re
-from collections import Counter
 from pathlib import Path
 
 import pandas as pd
+from react_gpt.text import count_mentions
 
 from ovc_common import HGSOC_DIR, MD_DIR
 
@@ -27,15 +26,9 @@ DEFAULTS = [("top prognostic mrna biomarkers.csv", "gene_occurrences_prognostic.
 
 
 def count(genes, md_dir: Path) -> pd.DataFrame:
-    pats = {g: re.compile(r"(?<![A-Za-z0-9])" + re.escape(g) + r"(?![A-Za-z0-9])") for g in dict.fromkeys(genes)}
-    c = Counter()
-    for md in md_dir.glob("*.md"):
-        text = md.read_text(encoding="utf-8", errors="ignore")
-        for g, pat in pats.items():
-            if g in text:   # cheap pre-check before the regex
-                c[g] += len(pat.findall(text))
-    df = pd.DataFrame({"gene": list(dict.fromkeys(genes))})
-    df["occurrence"] = df.gene.map(c).fillna(0).astype(int)
+    genes = list(dict.fromkeys(genes))
+    c = count_mentions(genes, (md.read_text(encoding="utf-8", errors="ignore") for md in md_dir.glob("*.md")))
+    df = pd.DataFrame({"gene": genes, "occurrence": [c[g] for g in genes]})
     return df.sort_values("occurrence", ascending=False, kind="stable")
 
 
