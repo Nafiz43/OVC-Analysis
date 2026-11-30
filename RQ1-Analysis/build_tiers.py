@@ -1,55 +1,79 @@
-"""Build equal-size literature tiers from the 1,005 preprocessed articles.
+"""Build equal-size literature tiers from the 1,004 preprocessed articles.
 
 Graph: genes are nodes; an edge joins two genes when they are named in the same
-sentence in at least MIN_ART articles. Tier 0 = the original 10 seed genes.
-Tier k = genes at graph distance k from the seeds, ranked by how many articles
-link them to tier k-1; the top N of each tier are kept.
-Run from RQ1-Analysis/:  .venv/bin/python build_tiers.py
+text unit (sentence or paragraph) in at least MIN_ART articles. Optionally only
+units that talk about survival/prognosis count. Tier 0 = seed genes. Tier k =
+genes at graph distance k from the seeds, ranked by how many articles link them
+to tier k-1 (or drawn at random); N genes per tier are kept.
+Run from RQ1-Analysis/:  .venv/bin/python build_tiers.py   (prints the default variant)
 """
-import glob, itertools, json, re
+import glob, itertools, json, random, re
 from collections import Counter, defaultdict
+from functools import lru_cache
 import pandas as pd
 
-N, MIN_ART = 10, 2
 T0 = ["TP53", "BRCA1", "BRCA2", "PIK3CA", "KRAS", "ARID1A", "CCNE1", "MYC", "NF1", "RB1"]
 # Symbols that are also common acronyms or words in these papers.
 STOP = {"HGS", "CAT", "SET", "MAX", "REST", "CAST", "IMPACT", "SHE", "WAS", "PIGS", "CEL", "GAN",
         "CAN", "ACE", "TAT", "SCD", "ARC", "ATP", "COX", "MRI", "PET", "CT", "AIM", "CAP", "MAL",
         "STAR", "TEC", "SRI", "ROC", "CLOCK", "MARS", "SPR", "PAH", "CRP", "BMI", "HR", "DAP",
-        "NHS", "FAS", "PDF", "TIME", "MET1", "ICE", "SDS", "VIP", "SI", "GC", "CS", "MS"}
+        "NHS", "FAS", "PDF", "TIME", "MET1", "IDS", "ICE", "SDS", "VIP", "SI", "GC", "CS", "MS"}
+PROG = re.compile(r"surviv|prognos|hazard ratio|mortality|recurrence|relapse|outcome", re.I)
+TOK = re.compile(r"\b[A-Z][A-Z0-9-]{2,}\b")
+SPLIT = {"sentence": r"(?<=[.;!?])\s+|\n+", "paragraph": r"\n\s*\n"}
+ARTS = sorted(glob.glob("../code/data/actionable-articles-preprocessed/*.md"))
 
-cols = lambda f: set(pd.read_csv(f, nrows=0).columns)
-genes = (cols("data/mrna_ov_tcga.csv") & cols("data/cna_ov_tcga (1).csv")
-         & cols("data/final_df_ov_tcga_mutations.csv")) | set(T0)
-genes = {g for g in genes if len(g) >= 3 and g.isupper() and g not in STOP}
-tok = re.compile(r"\b[A-Z][A-Z0-9-]{2,}\b")
 
-pair_arts, gene_arts = defaultdict(set), Counter()
-arts = sorted(glob.glob("../code/data/actionable-articles-preprocessed/*.md"))
-for a in arts:
-    seen = set()
-    for sent in re.split(r"(?<=[.;!?])\s+|\n+", open(a, encoding="utf-8", errors="ignore").read()):
-        hit = sorted(set(tok.findall(sent)) & genes)
-        seen.update(hit)
-        for p in itertools.combinations(hit, 2):
-            pair_arts[p].add(a)
-    gene_arts.update(seen)
+def vocab(files=("data/mrna_ov_tcga.csv", "data/cna_ov_tcga (1).csv", "data/final_df_ov_tcga_mutations.csv")):
+    g = set.intersection(*[set(pd.read_csv(f, nrows=0).columns) for f in files]) | set(T0)
+    return frozenset(x for x in g if len(x) >= 3 and x.isupper() and x not in STOP)
 
-adj = defaultdict(Counter)
-for (u, v), s in pair_arts.items():
-    if len(s) >= MIN_ART:
-        adj[u][v] = adj[v][u] = len(s)
 
-tiers, placed, frontier = {"T0": T0}, set(T0), set(T0)
-for k in (1, 2, 3):
-    ring = {v for u in frontier for v in adj[u]} - placed       # all genes at distance k
-    score = Counter({v: sum(adj[v][u] for u in frontier) for v in ring})
-    tiers[f"T{k}"] = [g for g, _ in score.most_common(N)]
-    placed |= ring
-    frontier = ring
-    print(f"T{k}: {len(ring)} genes at distance {k}; kept {tiers[f'T{k}']}")
+@lru_cache(None)
+def units(unit, genes):
+    """Per article: list of (gene set, mentions survival?) for each text unit."""
+    out = []
+    for a in ARTS:
+        txt = open(a, encoding="utf-8", errors="ignore").read()
+        out.append([(frozenset(TOK.findall(u)) & genes, bool(PROG.search(u))) for u in re.split(SPLIT[unit], txt)])
+    return out
 
-print(f"articles {len(arts)}; T0 article counts:", {g: gene_arts[g] for g in T0})
-for k, g in tiers.items():
-    print(k, "article mentions:", [gene_arts[x] for x in g])
-json.dump(tiers, open("data/literature_tiers.json", "w"), indent=1)
+
+def build(genes, unit="sentence", min_art=2, prog_only=False, seeds=T0, rank="strength", n=10, depth=3):
+    pair_arts = defaultdict(set)
+    for i, art in enumerate(units(unit, genes)):
+        for hit, p in art:
+            if p or not prog_only:
+                for pr in itertools.combinations(sorted(hit), 2):
+                    pair_arts[pr].add(i)
+    adj = defaultdict(Counter)
+    for (u, v), s in pair_arts.items():
+        if len(s) >= min_art:
+            adj[u][v] = adj[v][u] = len(s)
+    tiers, placed, frontier = {"T0": list(seeds)}, set(seeds), set(seeds)
+    for k in range(1, depth + 1):
+        ring = {v for u in frontier for v in adj[u]} - placed
+        if len(ring) < n:
+            break
+        if rank == "strength":
+            score = {v: sum(adj[v][u] for u in frontier) for v in ring}
+            tiers[f"T{k}"] = sorted(ring, key=lambda v: (-score[v], v))[:n]   # ties broken by name
+        else:
+            tiers[f"T{k}"] = random.Random(k).sample(sorted(ring), n)
+        placed |= ring
+        frontier = ring
+    return tiers
+
+
+def prognostic_seeds(genes, unit="sentence", n=10):
+    """Literature-only seeds: genes named in survival/prognosis text in the most articles."""
+    c = Counter()
+    for art in units(unit, genes):
+        c.update(set().union(*[h for h, p in art if p] or [set()]))
+    return sorted(c, key=lambda g: (-c[g], g))[:n]
+
+
+if __name__ == "__main__":
+    tiers = build(vocab())
+    for k, g in tiers.items():
+        print(k, g)   # data/literature_tiers.json holds the committed run (older, hash-order tie-break)

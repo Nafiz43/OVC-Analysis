@@ -1,0 +1,1170 @@
+{
+ "sent|min2|any|orig|stre": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ],
+  "T1": [
+   "BRAF",
+   "RAD51C",
+   "BRIP1",
+   "CDK12",
+   "PALB2",
+   "ATM",
+   "CSMD3",
+   "CTNNB1",
+   "RAD51D",
+   "CHEK2"
+  ],
+  "T2": [
+   "MRE11A",
+   "FANCL",
+   "FANCF",
+   "FANCG",
+   "EPCAM",
+   "XRCC2",
+   "FANCC",
+   "PAX8",
+   "CDK1",
+   "MLH3"
+  ],
+  "T3": [
+   "CCNA2",
+   "IL6",
+   "DNMT3A",
+   "JAK2",
+   "ALDH1A1",
+   "PLK1",
+   "FOLR1",
+   "ABCG2",
+   "CXCR1",
+   "HOXA11"
+  ]
+ },
+ "sent|min2|any|orig|rand": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ],
+  "T1": [
+   "CDH1",
+   "PIK3AP1",
+   "TTN",
+   "BCL2",
+   "ERCC2",
+   "CCNB2",
+   "NF2",
+   "MLH1",
+   "MUC16",
+   "RAD51D"
+  ],
+  "T2": [
+   "BRDT",
+   "CD44",
+   "CD36",
+   "FOXO3",
+   "XRCC2",
+   "CYP19A1",
+   "STAT3",
+   "VEGFC",
+   "ROS1",
+   "FASN"
+  ],
+  "T3": [
+   "DNMT1",
+   "TET3",
+   "SOCS3",
+   "CD47",
+   "KRT19",
+   "NANOG",
+   "TDG",
+   "ARNTL",
+   "ACAN",
+   "UBE2C"
+  ]
+ },
+ "sent|min2|any|lit|stre": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ],
+  "T1": [
+   "PIK3CA",
+   "RAD51C",
+   "BRIP1",
+   "PALB2",
+   "ATM",
+   "NF1",
+   "RB1",
+   "NRAS",
+   "RAD51D",
+   "CTNNB1"
+  ],
+  "T2": [
+   "RAD50",
+   "MRE11A",
+   "RAD51B",
+   "CDK1",
+   "FANCL",
+   "FANCF",
+   "EPCAM",
+   "FANCG",
+   "XRCC2",
+   "AKT3"
+  ],
+  "T3": [
+   "CD9",
+   "CD81",
+   "DNMT3A",
+   "TSG101",
+   "CXCL12",
+   "CXCL13",
+   "DNMT1",
+   "FOLR1",
+   "SOX2",
+   "ABCC1"
+  ]
+ },
+ "sent|min2|any|lit|rand": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ],
+  "T1": [
+   "CDC20",
+   "PIK3AP1",
+   "TTN",
+   "BCL2",
+   "EGF",
+   "CCND1",
+   "NF1",
+   "MSH6",
+   "MUS81",
+   "RIF1"
+  ],
+  "T2": [
+   "XPC",
+   "STAT2",
+   "WFDC2",
+   "SOCS3",
+   "BAX",
+   "CCNA2",
+   "BUB1",
+   "FASN",
+   "SFTPC",
+   "CDKN2B"
+  ],
+  "T3": [
+   "CRABP2",
+   "PRDX2",
+   "NR4A1",
+   "CAMK2N1",
+   "FOSL1",
+   "RRM1",
+   "LMX1A",
+   "SFRP5",
+   "PPP2R2C",
+   "ALDH1A3"
+  ]
+ },
+ "sent|min2|prog|orig|stre": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ]
+ },
+ "sent|min2|prog|orig|rand": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ]
+ },
+ "sent|min2|prog|lit|stre": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ]
+ },
+ "sent|min2|prog|lit|rand": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ]
+ },
+ "sent|min4|any|orig|stre": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ],
+  "T1": [
+   "BRAF",
+   "RAD51C",
+   "BRIP1",
+   "CDK12",
+   "PALB2",
+   "ATM",
+   "CSMD3",
+   "CTNNB1",
+   "RAD51D",
+   "CHEK2"
+  ],
+  "T2": [
+   "MRE11A",
+   "RAD50",
+   "PARP2",
+   "EGF",
+   "RAD51B",
+   "AKT3",
+   "MUS81",
+   "AKT2",
+   "ERBB3",
+   "WEE1"
+  ]
+ },
+ "sent|min4|any|orig|rand": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ],
+  "T1": [
+   "CHEK2",
+   "BLM",
+   "GABRA6",
+   "BARD1",
+   "FOXM1",
+   "PARP1",
+   "FAT3",
+   "RIF1",
+   "MSH6",
+   "ERBB2"
+  ],
+  "T2": [
+   "WEE1",
+   "AKT2",
+   "AKT3",
+   "RAD50",
+   "FANCI",
+   "CHEK1",
+   "ERBB3",
+   "MRE11A",
+   "MLH3",
+   "PARP2"
+  ]
+ },
+ "sent|min4|any|lit|stre": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ],
+  "T1": [
+   "PIK3CA",
+   "RAD51C",
+   "BRIP1",
+   "PALB2",
+   "ATM",
+   "NF1",
+   "RB1",
+   "RAD51D",
+   "NRAS",
+   "CTNNB1"
+  ],
+  "T2": [
+   "MRE11A",
+   "GABRA6",
+   "RAD50",
+   "PARP2",
+   "RAD51B",
+   "AKT1",
+   "MUS81",
+   "ERBB3",
+   "WEE1",
+   "CHEK1"
+  ]
+ },
+ "sent|min4|any|lit|rand": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ],
+  "T1": [
+   "CTNNB1",
+   "BRIP1",
+   "MSH6",
+   "BLM",
+   "MSH2",
+   "PMS2",
+   "MLH1",
+   "RIF1",
+   "NRAS",
+   "FAT3"
+  ],
+  "T2": [
+   "AKT1",
+   "CHEK1",
+   "RAD51B",
+   "GABRA6",
+   "ERBB3",
+   "FANCM",
+   "MUS81",
+   "MRE11A",
+   "RAD50",
+   "WEE1"
+  ]
+ },
+ "sent|min4|prog|orig|stre": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ]
+ },
+ "sent|min4|prog|orig|rand": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ]
+ },
+ "sent|min4|prog|lit|stre": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ]
+ },
+ "sent|min4|prog|lit|rand": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ]
+ },
+ "para|min2|any|orig|stre": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ],
+  "T1": [
+   "BRAF",
+   "RAD51C",
+   "ATM",
+   "PALB2",
+   "BRIP1",
+   "CDK12",
+   "RAD51",
+   "RAD51D",
+   "MSH6",
+   "NRAS"
+  ],
+  "T2": [
+   "ABCC1",
+   "XRCC1",
+   "ZC3H13",
+   "ABCC2",
+   "ALDH1A1",
+   "DHFR",
+   "MTHFD1",
+   "CYP17A1",
+   "CYP19A1",
+   "CYP1B1"
+  ],
+  "T3": [
+   "AGA",
+   "CD70",
+   "CD80",
+   "TIGIT",
+   "POLD1",
+   "CD274",
+   "CD40",
+   "CDH5",
+   "ICOSLG",
+   "VCAN"
+  ]
+ },
+ "para|min2|any|orig|rand": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ],
+  "T1": [
+   "E2F1",
+   "WT1",
+   "CCNB1",
+   "ITGB4",
+   "CTCF",
+   "SOX2",
+   "RIF1",
+   "SGK2",
+   "PDGFRA",
+   "FTO"
+  ],
+  "T2": [
+   "BAX",
+   "CD27",
+   "CD14",
+   "IL6",
+   "COL6A3",
+   "ZNF630",
+   "GNA13",
+   "ERCC5",
+   "TBP",
+   "DFFB"
+  ],
+  "T3": [
+   "GZMB",
+   "CD8B",
+   "POLD4",
+   "TNFRSF14",
+   "ATP1B3",
+   "AEBP1",
+   "TIGIT",
+   "IL6R",
+   "GYPC",
+   "ENTPD1"
+  ]
+ },
+ "para|min2|any|lit|stre": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ],
+  "T1": [
+   "PIK3CA",
+   "RAD51C",
+   "ATM",
+   "PALB2",
+   "NRAS",
+   "RAD51",
+   "BRIP1",
+   "RB1",
+   "NF1",
+   "RAD51D"
+  ],
+  "T2": [
+   "ZC3H13",
+   "KIAA1429",
+   "YTHDF2",
+   "PLK1",
+   "TSG101",
+   "ALDH1A1",
+   "NANOG",
+   "HNRNPC",
+   "MMP9",
+   "HDAC2"
+  ],
+  "T3": [
+   "AGA",
+   "POLD1",
+   "VCAN",
+   "GADD45A",
+   "SFRP2",
+   "COL5A2",
+   "POLD4",
+   "POU2F1",
+   "GAA",
+   "HOTAIR"
+  ]
+ },
+ "para|min2|any|lit|rand": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ],
+  "T1": [
+   "CHEK1",
+   "SMAD4",
+   "CCL22",
+   "FGFR3",
+   "CDK4",
+   "PIK3R1",
+   "NLRP1",
+   "PAX8",
+   "WT1",
+   "MAP2K1"
+  ],
+  "T2": [
+   "BAG3",
+   "CD14",
+   "CCND2",
+   "LRP1",
+   "CROT",
+   "IL6",
+   "GAS6",
+   "TSEN54",
+   "EBAG9",
+   "APOC1"
+  ],
+  "T3": [
+   "EMILIN3",
+   "POLD1",
+   "NR4A3",
+   "CCL14",
+   "HOTAIR",
+   "POU2F1",
+   "MCM6",
+   "PSMD14",
+   "PDK4",
+   "ATP1A1"
+  ]
+ },
+ "para|min2|prog|orig|stre": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ],
+  "T1": [
+   "BRAF",
+   "CTNNB1",
+   "CDK12",
+   "EGFR",
+   "ATM",
+   "ERBB2",
+   "BRIP1",
+   "ATR",
+   "RAD51",
+   "RAD51C"
+  ],
+  "T2": [
+   "CD44",
+   "CHD4",
+   "RIF1",
+   "SMARCAL1",
+   "CLDN3",
+   "PCNA",
+   "ABCG2",
+   "BMP2",
+   "PAX8",
+   "ALDH1A1"
+  ],
+  "T3": [
+   "CD9",
+   "BNIP3L",
+   "CXCL12",
+   "LRP1",
+   "POU2F1",
+   "SIK2",
+   "SRF",
+   "VCAN",
+   "FTO",
+   "POSTN"
+  ]
+ },
+ "para|min2|prog|orig|rand": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ],
+  "T1": [
+   "CSMD3",
+   "BRD4",
+   "HOXA10",
+   "CEP55",
+   "WISP1",
+   "SOX2",
+   "TIGD1",
+   "PF4",
+   "FMR1",
+   "CDK1"
+  ],
+  "T2": [
+   "ANGPT2",
+   "BIRC5",
+   "BGN",
+   "FGF7",
+   "ZEB1",
+   "CD47",
+   "TET1",
+   "YTHDF2",
+   "SHH",
+   "DMD"
+  ],
+  "T3": [
+   "CDC42",
+   "NFATC4",
+   "MYB",
+   "BUB1",
+   "COL1A2",
+   "POSTN",
+   "LRP1",
+   "POU2F1",
+   "ZEB2",
+   "ALDH1A3"
+  ]
+ },
+ "para|min2|prog|lit|stre": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ],
+  "T1": [
+   "PIK3CA",
+   "RB1",
+   "CTNNB1",
+   "ATM",
+   "ERBB2",
+   "BRIP1",
+   "NF1",
+   "RAD51",
+   "RAD51C",
+   "CDK12"
+  ],
+  "T2": [
+   "CHD4",
+   "RIF1",
+   "SMARCAL1",
+   "TOP2A",
+   "ABCG2",
+   "PAX8",
+   "ALDH1A1",
+   "BRD4",
+   "AKT3",
+   "CCNA2"
+  ],
+  "T3": [
+   "LRP1",
+   "POU2F1",
+   "SIK2",
+   "SRF",
+   "VCAN",
+   "FTO",
+   "ALDH1A2",
+   "ALDH1A3",
+   "ANGPT2",
+   "BUB1"
+  ]
+ },
+ "para|min2|prog|lit|rand": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ],
+  "T1": [
+   "CLDN3",
+   "YTHDF1",
+   "CAMK2N1",
+   "FOXO3",
+   "CDK6",
+   "REV1",
+   "PMS2",
+   "RAD51",
+   "MTHFR",
+   "EZH2"
+  ],
+  "T2": [
+   "ALDH1A1",
+   "BAX",
+   "APAF1",
+   "ICAM1",
+   "CD36",
+   "ZEB1",
+   "TOP2A",
+   "GNA13",
+   "CR2",
+   "SRC"
+  ],
+  "T3": [
+   "COL1A2",
+   "PIK3AP1",
+   "NOTCH1",
+   "CD34",
+   "FTO",
+   "POU2F1",
+   "LRP1",
+   "SIK2",
+   "VCAN",
+   "ANGPT2"
+  ]
+ },
+ "para|min4|any|orig|stre": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ],
+  "T1": [
+   "BRAF",
+   "RAD51C",
+   "ATM",
+   "PALB2",
+   "BRIP1",
+   "CDK12",
+   "RAD51",
+   "NRAS",
+   "CTNNB1",
+   "MSH6"
+  ],
+  "T2": [
+   "EPCAM",
+   "EGF",
+   "MUC1",
+   "CHD4",
+   "ABCG2",
+   "CDK1",
+   "FANCL",
+   "MLH3",
+   "CD44",
+   "ERCC1"
+  ],
+  "T3": [
+   "CD9",
+   "ATP7B",
+   "CD81",
+   "CXCR2",
+   "TAZ",
+   "DNMT3A",
+   "JAK2",
+   "IL6",
+   "DNMT3B",
+   "TSG101"
+  ]
+ },
+ "para|min4|any|orig|rand": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ],
+  "T1": [
+   "CDK6",
+   "TTN",
+   "BLM",
+   "FANCM",
+   "CDK2",
+   "RAD51B",
+   "PAX8",
+   "PPP2R1A",
+   "MUC16",
+   "ESR1"
+  ],
+  "T2": [
+   "ATP7A",
+   "ALK",
+   "XRCC1",
+   "EGF",
+   "SIRT1",
+   "CD63",
+   "PCNA",
+   "MUC1",
+   "CXCR4",
+   "CXCR1"
+  ],
+  "T3": [
+   "CXCL12",
+   "MTHFR",
+   "JAK2",
+   "CD81",
+   "F12",
+   "NANOG",
+   "HCG18",
+   "TOP2A",
+   "ATP7B",
+   "ABCC2"
+  ]
+ },
+ "para|min4|any|lit|stre": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ],
+  "T1": [
+   "PIK3CA",
+   "RAD51C",
+   "ATM",
+   "NRAS",
+   "PALB2",
+   "BRIP1",
+   "RB1",
+   "NF1",
+   "RAD51",
+   "RAD51D"
+  ],
+  "T2": [
+   "EPCAM",
+   "CD9",
+   "CHD4",
+   "CDK1",
+   "GABRA6",
+   "ABCC1",
+   "FANCL",
+   "MLH3",
+   "CD81",
+   "JAK2"
+  ],
+  "T3": [
+   "CXCR2",
+   "TAZ",
+   "DNMT3A",
+   "FAP",
+   "DNMT3B",
+   "ACTB",
+   "CDC20",
+   "FOLR1",
+   "ABCC2",
+   "COL4A3"
+  ]
+ },
+ "para|min4|any|lit|rand": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ],
+  "T1": [
+   "CDK2",
+   "RB1",
+   "ATR",
+   "FANCF",
+   "CDH1",
+   "PIK3CA",
+   "NRAS",
+   "PARP2",
+   "MSH6",
+   "EGF"
+  ],
+  "T2": [
+   "ATP7B",
+   "CD81",
+   "XRCC1",
+   "MLH3",
+   "CXCR1",
+   "GABRA6",
+   "CHD4",
+   "SMARCAL1",
+   "CD9",
+   "RUNX3"
+  ],
+  "T3": [
+   "COL4A3",
+   "HCG18",
+   "FOLR1",
+   "CDC20",
+   "DNMT3A",
+   "TAZ",
+   "FAP",
+   "ACTB",
+   "CXCR2",
+   "ABCC2"
+  ]
+ },
+ "para|min4|prog|orig|stre": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ],
+  "T1": [
+   "BRAF",
+   "CTNNB1",
+   "ATM",
+   "CDK12",
+   "EGFR",
+   "ERBB2",
+   "RAD51",
+   "RAD51C",
+   "BRIP1",
+   "FOXM1"
+  ]
+ },
+ "para|min4|prog|orig|rand": {
+  "T0": [
+   "TP53",
+   "BRCA1",
+   "BRCA2",
+   "PIK3CA",
+   "KRAS",
+   "ARID1A",
+   "CCNE1",
+   "MYC",
+   "NF1",
+   "RB1"
+  ],
+  "T1": [
+   "CDK12",
+   "PARP2",
+   "BRAF",
+   "ERBB2",
+   "BRIP1",
+   "NRAS",
+   "NBN",
+   "PARP1",
+   "HDAC6",
+   "CTNNB1"
+  ]
+ },
+ "para|min4|prog|lit|stre": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ],
+  "T1": [
+   "PIK3CA",
+   "CTNNB1",
+   "RB1",
+   "ATM",
+   "ERBB2",
+   "RAD51",
+   "RAD51C",
+   "BRIP1",
+   "NF1",
+   "CDK12"
+  ]
+ },
+ "para|min4|prog|lit|rand": {
+  "T0": [
+   "BRCA1",
+   "TP53",
+   "BRCA2",
+   "CCNE1",
+   "EGFR",
+   "KRAS",
+   "ARID1A",
+   "CD4",
+   "FOXM1",
+   "BRAF"
+  ],
+  "T1": [
+   "CDK12",
+   "PARP1",
+   "RAD51D",
+   "RAD51C",
+   "BRIP1",
+   "ERBB2",
+   "CD44",
+   "NF1",
+   "NBN",
+   "PCNA"
+  ]
+ }
+}
