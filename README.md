@@ -40,6 +40,7 @@ OVC-Analysis/
 │   ├── build_entity_networks.py       -> nets/articles_to_*.html
 │   ├── build_gene_recommendation_network.py  -> nets/actionable_gene_network.html
 │   ├── build_gene_comention_network.py       -> nets/gene_comention_network.html (no LLM)
+│   ├── build_gene_tiers.py                   seed genes -> T1, T2, ... tiers from co-mentions (no LLM)
 │   ├── entity_stats.py           entity counts -> Excel
 │   └── data/                     NOT in git (papers, Markdown, results, .env)
 ├── survival/                     survival panel testing
@@ -161,6 +162,22 @@ python build_findings_explorer.py
 
 Copy the HTML file into `nets/` (most scripts already write it there), commit it and push. GitHub Pages then serves it at `https://nafiz43.github.io/OVC-Analysis/nets/<file>.html`.
 
+### Get gene tiers from papers
+
+Gene tiers rank genes by how close they are to a set of seed genes in the co-mention network (section A above). T0 is the seeds, T1 is the genes linked directly to them, T2 is the genes one more step away, and so on. No LLM is needed, and no cohort data either.
+
+```bash
+python build_gene_tiers.py --genes my_genes.csv --seeds TP53,BRCA1,BRCA2
+```
+- Two genes are linked when they are named in the same sentence in at least 2 articles (`--min-articles`). `--unit paragraph` gives more links.
+- Each tier keeps the `--per-tier` genes (default 10) with the most article links to the tier before (`--rank strength`). `--rank random` draws them at random instead, which is useful as a control.
+- `--depth` sets the number of tiers after T0 (default 3). Building stops early when the next ring has too few genes, and the script says so.
+- `--auto-seeds 10` uses the 10 genes named in the most articles as seeds, in place of `--seeds`. With `--context "surviv|prognos"`, only text that matches counts, both for the seeds and for the links.
+- `--exclude HRD,CRS,DSS` skips symbols that are clinical abbreviations in papers. Check auto seeds for these when the gene list is broad.
+- Outputs in `code/data/HGSOCDATA/` (`--out`, `--name`): `gene_tiers.json` (`{"T0": [...], "T1": [...]}`) and `gene_tiers.csv` (tier, rank, gene, link_articles).
+
+To test the tiers for survival, pass the JSON to `survival/tier_null_test.py --tiers` (see Part 2).
+
 ### Reuse the pipeline on another topic
 
 See [Do the same analysis on another topic](#do-the-same-analysis-on-another-topic).
@@ -244,6 +261,7 @@ python entity_stats.py            [--csv results/biomarkers_extracted_entities.c
 python build_gene_comention_network.py [--genes my_genes.csv] [--unit sentence|paragraph] [--min-articles 2] [--context REGEX]
 ```
 - `build_gene_comention_network.py` (engine: `react_gpt.text.co_mentions`) links two genes named in the same sentence or paragraph in enough articles. It needs no LLM. See [How To, part A](#a-gene-co-mention-network-no-llm).
+- `build_gene_tiers.py` turns that network into tiers around seed genes. See [Get gene tiers](#get-gene-tiers-from-papers).
 - `build_findings_explorer.py` (engine: `react_gpt.explorer`) writes a single self-contained HTML page. It contains a vis-network graph of findings and dictionary groups, a keyword search, and a semantic search. The semantic search uses `all-MiniLM-L6-v2` embeddings stored in the page, and Transformers.js embeds the query in the browser. To publish the page, copy it to `../index.html`.
 - `build_entity_networks.py` writes one PyVis page per entity type. Blue boxes are articles and green ellipses are entities.
 - `build_gene_recommendation_network.py` makes a bipartite graph of recommendations (AR_n) and genes, as interactive HTML and a static PNG.
@@ -263,7 +281,7 @@ Tools that score any gene panel for overall survival, build gene panels (tiers) 
 
 | Script | Does | Output |
 |---|---|---|
-| `build_tiers.py` | Builds a gene co-mention graph from the Markdown articles: there is an edge when two genes are in the same sentence or paragraph in ≥ 2 articles. Tier 0 = 10 seed genes. Tier k = the genes at graph distance k, ranked by link strength (10 per tier). Options: text unit, edge threshold, context filter, seed set, random ranking. | prints tiers; `--save` writes `data/literature_tiers.json` |
+| `build_tiers.py` | Gene tiers from `code/build_gene_tiers.py` (see [Get gene tiers](#get-gene-tiers-from-papers)), with the candidate genes taken from the omics tables. Default: 10 seeds, sentence links in ≥ 2 articles, 10 genes per tier, T1 to T3. The co-mention network is cached per setting, so the 32-variant grid builds in about 10 s. | prints tiers; `--save` writes `data/literature_tiers.json` |
 | `tier_null_test.py` | Scores each tier and each cumulative tier set (T0+T1, ..., T0..Tk) against the random-gene null | `data/tier_null_test[_lit]_<omics>.csv` |
 | `tier_variants.py` | Runs a grid of 32 tier-building variants (2 units × 2 thresholds × 2 contexts × 2 seed sets × 2 rankings). Every tier is tested against one shared null of 10-gene panels, plus a gradient test (slope of C over tier index). Benjamini-Hochberg q-values are computed over the variants for the gradient, and over the distinct seed panels for T0. | `data/tier_variants.json`, `data/tier_variants_results.csv` |
 | `check_training.py` | Checks that the CV can find signal: permuted labels (should be ≈ 0.5), planted signal (should rise with effect size), penalty sweep, elastic net | prints |
@@ -306,7 +324,7 @@ These ideas started in the ReACT-GPT research code. The OVC scripts were copies 
 | `01_article_analysis.py` | `01_run_llm.py` (Ollama extraction with a resume log) | `react_gpt.models.ModelClient.ask(..., "json", schema=...)` |
 | `extract_entities.py`, `article_findings_analysis.py` | own OpenAI calls | `ModelClient` (any provider) + `react_gpt.corpus.read_pdf` + `react_gpt.text` |
 | `02_gene_occurrence_finder.py` | n/a | `react_gpt.text.count_mentions` |
-| `build_gene_comention_network.py` | n/a | `react_gpt.text.co_mentions`, `AMBIGUOUS_SYMBOLS` |
+| `build_gene_comention_network.py`, `build_gene_tiers.py` | n/a | `react_gpt.text.co_mentions`, `AMBIGUOUS_SYMBOLS` |
 | `build_findings_explorer.py` | `08_gen_react_network.py` (baked embeddings + Transformers.js) | `react_gpt.explorer.build_explorer` |
 
 These parts stay in OVC because they are specific to this project: the prompts and dictionary groups, the gene lists, the survival tools in `survival/`, and the PyVis pages (`build_entity_networks.py`, `build_gene_recommendation_network.py`, `entity_stats.py`).
