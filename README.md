@@ -172,8 +172,15 @@ python build_gene_tiers.py --genes my_genes.csv --seeds TP53,BRCA1,BRCA2
 - Two genes are linked when they are named in the same sentence in at least 2 articles (`--min-articles`). `--unit paragraph` gives more links.
 - Each tier keeps the `--per-tier` genes (default 10) with the most article links to the tier before (`--rank strength`). `--rank random` draws them at random instead, which is useful as a control.
 - `--depth` sets the number of tiers after T0 (default 3). Building stops early when the next ring has too few genes, and the script says so.
-- `--auto-seeds 10` uses the 10 genes named in the most articles as seeds, in place of `--seeds`. With `--context "surviv|prognos"`, only text that matches counts, both for the seeds and for the links.
-- `--exclude HRD,CRS,DSS` skips symbols that are clinical abbreviations in papers. Check auto seeds for these when the gene list is broad.
+- Choose the seeds (T0) in one of three ways:
+
+  | Option | Seeds |
+  |---|---|
+  | `--seeds TP53,BRCA1,BRCA2` | A fixed list that you give |
+  | `--top-seeds 10` | The 10 genes named in the most parsed articles. With `--context`, only matching text counts. `--auto-seeds` is the old name. |
+  | `--random-seeds 10 --rng-seed 1` | 10 genes drawn at random from the genes that have at least one link, so tiers can grow from them. The same `--rng-seed` gives the same seeds. Run several `--rng-seed` values to get a random baseline for comparison. |
+- `--context "surviv|prognos"` counts only text that matches the regex, both for the links and for `--top-seeds`.
+- `--exclude HRD,CRS,DSS` skips symbols that are clinical abbreviations in papers. Check the seeds and tiers for these when the gene list is broad.
 - Outputs in `code/data/HGSOCDATA/` (`--out`, `--name`): `gene_tiers.json` (`{"T0": [...], "T1": [...]}`) and `gene_tiers.csv` (tier, rank, gene, link_articles).
 
 To test the tiers for survival, pass the JSON to `survival/tier_null_test.py --tiers` (see Part 2).

@@ -3,7 +3,8 @@
 
     python build_gene_tiers.py --genes my_genes.csv --seeds TP53,BRCA1,BRCA2
     python build_gene_tiers.py --genes my_genes.csv --seeds TP53,BRCA1 --unit paragraph --min-articles 3 --depth 2
-    python build_gene_tiers.py --genes my_genes.csv --auto-seeds 10 --context "surviv|prognos"
+    python build_gene_tiers.py --genes my_genes.csv --top-seeds 10 --context "surviv|prognos"
+    python build_gene_tiers.py --genes my_genes.csv --random-seeds 10 --rng-seed 1
 
 Two genes are linked when they are named in the same sentence (or paragraph) in at
 least --min-articles articles (the gene co-mention network). Then:
@@ -12,9 +13,15 @@ least --min-articles articles (the gene co-mention network). Then:
          them to tier k-1 (--rank strength) or drawn at random (--rank random),
          keeping --per-tier genes per tier, for --depth tiers.
 Building stops early when a ring has fewer than --per-tier genes.
---auto-seeds N picks the N genes named in the most articles (within --context text, if
-given) instead of --seeds. Check auto seeds: with a broad gene list, clinical abbreviations
-that are also gene symbols (HRD, CRS, DSS, ...) can win; drop them with --exclude.
+Seeds (T0), choose one:
+    --seeds A,B,C       a fixed list
+    --top-seeds N       the N genes named in the most articles (only in --context text, if
+                        given). Check them: with a broad gene list, clinical abbreviations
+                        that are also gene symbols (HRD, CRS, DSS, ...) can win; drop them
+                        with --exclude. (--auto-seeds is the old name.)
+    --random-seeds N    N genes drawn at random (--rng-seed) from the genes that have at
+                        least one link in the network, so tiers can grow from them. Repeat
+                        with other --rng-seed values to get a random baseline.
 Output (in --out, default code/data/HGSOCDATA/): <name>.json ({"T0": [...], "T1": [...]})
 and <name>.csv (tier, rank, gene, link_articles).
 """
@@ -69,6 +76,14 @@ def top_mentioned(texts, genes, n=10, unit="sentence", context=None):
     return sorted(c, key=lambda g: (-c[g], g))[:n]
 
 
+def random_seeds(pairs, min_articles, n, rng_seed=0):
+    """n genes drawn at random from those with at least one link of >= min_articles."""
+    pool = sorted({g for (u, v), arts in pairs.items() if len(arts) >= min_articles for g in (u, v)})
+    if len(pool) < n:
+        raise SystemExit(f"Only {len(pool)} genes have a link; ask for fewer random seeds or lower --min-articles.")
+    return random.Random(rng_seed).sample(pool, n)
+
+
 def read_genes(path):
     return {g for g in pd.read_csv(path)["gene"].dropna().astype(str).str.strip()
             if len(g) > 1 and g not in AMBIGUOUS_SYMBOLS}
@@ -79,7 +94,10 @@ def main():
     ap.add_argument("--genes", type=Path, required=True, help='CSV with a "gene" column (the candidate genes)')
     seeds = ap.add_mutually_exclusive_group(required=True)
     seeds.add_argument("--seeds", help="comma-separated seed genes (T0)")
-    seeds.add_argument("--auto-seeds", type=int, metavar="N", help="use the N most-named genes as seeds")
+    seeds.add_argument("--top-seeds", "--auto-seeds", dest="top_seeds", type=int, metavar="N",
+                       help="the N genes named in the most articles")
+    seeds.add_argument("--random-seeds", type=int, metavar="N", help="N random genes that have at least one link")
+    ap.add_argument("--rng-seed", type=int, default=0, help="random generator seed for --random-seeds")
     ap.add_argument("--exclude", default="", help="comma-separated symbols to skip, e.g. clinical abbreviations "
                     "that are also gene symbols (HRD,CRS,DSS)")
     ap.add_argument("--md-dir", type=Path, default=MD_DIR)
@@ -100,13 +118,16 @@ def main():
     texts = [f.read_text(encoding="utf-8", errors="ignore") for f in files]
     if a.seeds:
         seed_list = [g.strip() for g in a.seeds.split(",") if g.strip()]
-    else:
-        seed_list = top_mentioned(texts, genes, a.auto_seeds, a.unit, a.context)
-        print("auto seeds:", ", ".join(seed_list))
-    genes |= set(seed_list)   # seeds always count, even if they are not in the gene list
+        genes |= set(seed_list)   # fixed seeds always count, even if they are not in the gene list
+    elif a.top_seeds:
+        seed_list = top_mentioned(texts, genes, a.top_seeds, a.unit, a.context)
+        print("top seeds (most articles):", ", ".join(seed_list))
+    pairs = co_mentions(texts, genes, a.unit, a.context)
+    if a.random_seeds:
+        seed_list = random_seeds(pairs, a.min_articles, a.random_seeds, a.rng_seed)
+        print(f"random seeds (rng {a.rng_seed}):", ", ".join(seed_list))
 
-    tiers, strength = tiers_from_pairs(co_mentions(texts, genes, a.unit, a.context),
-                                       seed_list, a.min_articles, a.rank, a.per_tier, a.depth)
+    tiers, strength = tiers_from_pairs(pairs, seed_list, a.min_articles, a.rank, a.per_tier, a.depth)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / f"{a.name}.json").write_text(json.dumps(tiers, indent=1))
     with open(a.out / f"{a.name}.csv", "w", newline="") as f:
