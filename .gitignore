@@ -17,3 +17,4 @@ __pycache__/
 code/.venv/
 survival/data/null_size10_*.np[yz]
 lib/
+survival/data/clinical_ov_tcga.csv

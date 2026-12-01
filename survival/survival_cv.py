@@ -28,6 +28,9 @@ OMIC_FILES = {
     "MUT": ("final_df_ov_tcga_mutations.csv", "Unnamed: 0"),
 }
 CLIN = ["OS_MONTHS", "OS_STATUS"]
+# Clinical covariates for the baseline (from get_clinical.py); missing values -> training-fold median.
+CLINICAL_FILE = DATA / "clinical_ov_tcga.csv"
+CLINICAL_VARS = ["age", "stage", "grade", "residual"]
 ALPHAS = (1, 10, 100, 1000)   # ridge penalty grid
 # Built-in example panel (21 genes in three tiers), used when no tiers file is given.
 ORIGINAL_TIERS = {
@@ -48,7 +51,7 @@ def load_table(name):
 class Cohort:
     """Patients with all requested omics and known OS, plus fixed CV folds."""
 
-    def __init__(self, omics=("mRNA", "CNA", "MUT"), repeats=5):
+    def __init__(self, omics=("mRNA", "CNA", "MUT"), repeats=5, clinical=False):
         self.omic_names = list(omics)
         src = {k: load_table(k) for k in set(self.omic_names) | {"mRNA"}}
         pts = src["mRNA"].index
@@ -61,6 +64,14 @@ class Cohort:
         self.omics = [(src[k].loc[self.pts].drop(columns=CLIN, errors="ignore").apply(pd.to_numeric, errors="coerce"), k)
                       for k in self.omic_names]
         self.folds = [list(KFold(5, shuffle=True, random_state=r).split(self.pts)) for r in range(repeats)]
+        # Same patients with or without clinical data, so C-indices are comparable.
+        self.clin = None
+        if clinical:
+            if not CLINICAL_FILE.exists():
+                raise FileNotFoundError(f"{CLINICAL_FILE} missing; run python get_clinical.py")
+            c = pd.read_csv(CLINICAL_FILE).drop_duplicates("PATIENT_ID").set_index("PATIENT_ID")
+            self.clin = c.reindex(self.pts)[CLINICAL_VARS].astype(float)
+            print("clinical covariates present:", {v: int(self.clin[v].notna().sum()) for v in CLINICAL_VARS})
         print(f"patients {len(self.pts)}, events {self.y['e'].mean():.0%}")
 
     def universe(self, exclude=()):
@@ -80,14 +91,18 @@ class Cohort:
         wild = set(first.columns[(first.abs() > 10).any()])
         return set.intersection(*[set(o.columns) for o, s in self.omics if s != "MUT"]) - wild
 
-    def features(self, genes):
+    def features(self, genes, clinical=False):
+        """Gene features (missing -> 0); with clinical=True the clinical covariates are added
+        (missing kept as NaN and filled inside each training fold)."""
         X = pd.concat([o[[g for g in genes if g in o.columns]].add_suffix("_" + s) for o, s in self.omics], axis=1)
         X = X.fillna(0.0)
+        if clinical:
+            X = pd.concat([X, self.clin.add_prefix("clin_")], axis=1)
         return X.loc[:, X.std() > 0].to_numpy()
 
-    def cv_c(self, genes):
-        """Mean out-of-fold C-index of a ridge Cox model on `genes`."""
-        X, y = self.features(genes), self.y
+    def cv_c(self, genes, clinical=False):
+        """Mean out-of-fold C-index of a ridge Cox model on `genes` (plus the clinical covariates)."""
+        X, y = self.features(genes, clinical), self.y
         cs = []
         for r, rep in enumerate(self.folds):
             for tr, te in rep:
@@ -98,7 +113,11 @@ class Cohort:
 
 
 def fit_c(Xtr, ytr, Xte, yte, a, model=None):
-    """Scale on train, fit ridge Cox (or `model`), return C-index on test."""
+    """Fill missing values with training medians, scale on train, fit ridge Cox (or `model`),
+    return C-index on test."""
+    if np.isnan(Xtr).any() or np.isnan(Xte).any():
+        med = np.nanmedian(Xtr, axis=0)
+        Xtr, Xte = np.where(np.isnan(Xtr), med, Xtr), np.where(np.isnan(Xte), med, Xte)
     sc = StandardScaler().fit(Xtr)
     m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
     return concordance_index_censored(yte["e"], yte["t"], m.predict(sc.transform(Xte)))[0]

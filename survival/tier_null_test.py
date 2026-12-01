@@ -6,8 +6,9 @@ built the same way (one feature per gene per omic).
 
     python tier_null_test.py [--n-null 1000] [--tiers data/literature_tiers.json] [--omics mRNA,CNA]
 
-Without --tiers it tests the built-in example panel. Writes
-data/tier_null_test[_lit]_<omics>.csv.
+Without --tiers it tests the built-in example panel. With --clinical, every model (real and
+random) also gets age, stage, grade and residual disease, so p tells whether a panel adds more
+to the clinical model than random genes do. Writes data/tier_null_test[_lit][_clin]_<omics>.csv.
 """
 import argparse
 import json
@@ -38,12 +39,15 @@ def main():
     ap.add_argument("--tiers", help="tiers JSON from build_tiers.py (default: built-in example panel)")
     ap.add_argument("--omics", default="mRNA,CNA,MUT")
     ap.add_argument("--repeats", type=int, default=5, help="outer 5-fold CV repeats")
+    ap.add_argument("--clinical", action="store_true",
+                    help="add age, stage, grade and residual disease to every model (real and null), "
+                         "and report the clinical-only C-index and each panel's gain over it")
     a = ap.parse_args()
 
     T = json.load(open(a.tiers)) if a.tiers else ORIGINAL_TIERS
     panels = panels_for(T, bool(a.tiers))
     omics = a.omics.split(",")
-    co = Cohort(omics, a.repeats)
+    co = Cohort(omics, a.repeats, clinical=a.clinical)
     universe = co.universe(exclude=sum(T.values(), []))
     dropped = sorted({g for g in sum(T.values(), []) if g not in co.eligible([g])})
     if dropped:   # real and null panels must be built by the same rule
@@ -51,9 +55,10 @@ def main():
     panels = {k: co.eligible(g) for k, g in panels.items()}
 
     rng = np.random.default_rng(0)
-    real = {k: co.cv_c(g) for k, g in panels.items()}
+    real = {k: co.cv_c(g, a.clinical) for k, g in panels.items()}
+    base = co.cv_c([], True) if a.clinical else None
     sizes = sorted({len(g) for g in panels.values()})
-    null = {n: np.array(Parallel(n_jobs=-1)(delayed(co.cv_c)(list(rng.choice(universe, n, replace=False)))
+    null = {n: np.array(Parallel(n_jobs=-1)(delayed(co.cv_c)(list(rng.choice(universe, n, replace=False)), a.clinical)
                                             for _ in range(a.n_null))) for n in sizes}
 
     rows = []
@@ -62,9 +67,12 @@ def main():
         rows.append({"panel": k, "genes": len(g), "in_data": co.features(g).shape[1], "C_oof": real[k],
                      "null_median": np.median(nd), "dC_vs_null": real[k] - np.median(nd),
                      "null_pctile": (nd < real[k]).mean() * 100,
-                     "p_one_sided": ((nd >= real[k]).sum() + 1) / (len(nd) + 1)})
+                     "p_one_sided": ((nd >= real[k]).sum() + 1) / (len(nd) + 1),
+                     **({"dC_vs_clinical": real[k] - base} if a.clinical else {})})
     res = pd.DataFrame(rows)
-    res.to_csv(DATA / ("tier_null_test" + ("_lit" if a.tiers else "") + "_" + "-".join(omics) + ".csv"), index=False)
+    if a.clinical:
+        res = pd.concat([pd.DataFrame([{"panel": "clinical only", "genes": 0, "in_data": 4, "C_oof": base}]), res])
+    res.to_csv(DATA / ("tier_null_test" + ("_lit" if a.tiers else "") + ("_clin" if a.clinical else "") + "_" + "-".join(omics) + ".csv"), index=False)
     pd.set_option("display.width", 140)
     print(res.round(3).to_string(index=False))
     print(f"\nnull sets per size: {a.n_null}; folds: 5 x {a.repeats} repeats; ridge Cox, alpha tuned in inner CV; "
