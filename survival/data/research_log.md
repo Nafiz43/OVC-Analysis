@@ -1,0 +1,65 @@
+# Research log
+
+Each hypothesis is written here with its test and decision rule BEFORE it is run. Results are
+added after, pass or fail. Family-wise rule: the hypotheses in one round are Holm-corrected.
+
+## Earlier results (before this log)
+- Literature gene panels (tiers, modules, network-weighted model) do not add to the clinical
+  model for overall survival (corpus 1,004 and 4,011). All null.
+- Prediction over time, exploratory (one split each, no test): popularity + structure AUC 0.882
+  vs popularity 0.842 (split 2022); 0.896 vs 0.850 (split 2023).
+
+## Round 1 (written 2026-12-01, before running)
+Setup: code/temporal_link_validation.py, TCGA mRNA+CNA gene vocabulary minus codons, sentence
+links in >= 2 articles, corpus 4,011 (3,902 with a year).
+
+- **H1 (primary).** Network structure predicts future literature links beyond gene popularity.
+  Test: split 2022; AUC(popularity + structure, 5-fold CV logistic) minus AUC(popularity, same
+  model); paired bootstrap over GENES (pairs share genes, so a pair bootstrap would be too narrow):
+  resample genes with replacement, weight each pair by the product of its genes' counts; 2,000
+  resamples. (Amended before running: first draft said bootstrap over pairs.) Pass: one-sided p < 0.05 and
+  95% CI of the difference above 0.
+  Robustness (reported, not tested): the same difference at splits 2019, 2020, 2021, 2023, 2024.
+- **H2.** Among gene pairs not linked in the older network, structure predicts known interactions
+  (STRING experiments or databases, score >= 0.4, no text mining) beyond popularity.
+  Test: same models and bootstrap, label = pair in STRING. Pass: as H1.
+- **H3.** Literature gene panels beat random gene panels for at least one non-OS outcome
+  (PFS, DSS, platinum, subtype). Test: experiments.py Level 1 per target (500 null panels,
+  Holm over 3 families inside a target), then Holm over the 4 targets. Pass: any configuration
+  passes the plan's gate after both corrections. (Running on sugaree.)
+
+### Round 1 results (H1, H2; H3 still running)
+- H1 PASS. Split 2022: AUC popularity 0.842 -> popularity + structure 0.882; gain +0.0397
+  (95% CI +0.0115 to +0.0701), p = 0.0025. Robustness (gene bootstrap, 1,000): 2019 +0.038
+  (p 0.001), 2020 +0.067 (0.001), 2021 +0.038 (0.001), 2023 +0.046 (0.011), 2024 +0.060 (0.025).
+  The gain is positive at every split.
+- H2 PASS (small effect). 4,263 of 124,487 unlinked pairs (3.4%) are STRING interactions.
+  AUC popularity 0.646 -> + structure 0.655; gain +0.0097 (95% CI +0.0043 to +0.0155), p = 0.001.
+  Caveat: the STRING "databases" channel holds curated pathways, which are partly built from
+  the literature (but not from co-mention text mining).
+- Holm over H1, H2 (worst case x3): p 0.0075 and 0.003, both pass.
+
+## Round 2 (written before running)
+- **H4.** The H1 gain is not only "the pair was already named together once". Test: as H1 (split
+  2022, gene bootstrap 2,000), but both models also get the pair's number of older co-mention
+  articles (0 or 1; pairs with >= 2 are linked and not candidates). Pass: p < 0.05.
+- H4 PASS (half the effect). With the older co-mention count in both models: AUC 0.884 ->
+  0.903, gain +0.0195 (95% CI +0.0024 to +0.0386), p = 0.0145. Structure still adds beyond
+  "named together once before".
+- H3 partial: PFS Level 1, 0 of 3 families pass.
+
+## Round 3 (written before running)
+- **H5.** Co-mention links match tumour co-expression beyond what gene degree explains.
+  Data: TCGA-OV mRNA, network of corpus 4,011 (900 genes, sentence links in >= 2 articles).
+  Statistic: mean |Pearson r| over the network's links. Null: 1,000 degree-preserving rewirings
+  (double edge swaps, 5 x links each). Pass: empirical one-sided p < 0.05.
+  Secondary (reported): Spearman rho between link weight (articles) and |r| over the links.
+- H5 PASS. Mean |r| on 4,613 links 0.184 vs rewired 0.117 (sd 0.0013, max 0.121), z = 53,
+  p = 0.001 (all pairs: 0.132). Secondary: link weight vs |r| Spearman rho = -0.089: the most
+  co-mentioned pairs are not the most co-expressed.
+- **H6 (robustness of H5, written before running).** Gene families (same symbol stem, e.g.
+  COL1A1-COL1A2, MCM2-MCM4) are listed together and co-expressed. Repeat H5 with every link whose
+  two symbols share the first 3 characters removed (from the real and the rewired networks).
+  Pass: p < 0.05.
+- H6 PASS. Without the 292 same-family links: mean |r| 0.169 vs rewired 0.117, z = 42, p = 0.001.
+  Now built into code/validate_gene_modules.py (whole-network co-expression test).

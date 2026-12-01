@@ -13,7 +13,8 @@ Every test has a random baseline:
                      with the network genes as background, BH-corrected inside the module.
                      Baseline: --random random gene sets of the same size from the network genes;
                      p = share of random sets whose best q is as low or lower.
-    Co-expression    (with --expr) Per module: mean Pearson r over all gene pairs in the expression
+    Co-expression    (with --expr) Whole network: mean |r| over the links vs the rewired networks
+                     (also without same-family links such as COL1A1-COL1A2). Per module: mean Pearson r over all gene pairs in the expression
                      table. Baseline: --random random sets of the same size, matched on literature
                      frequency (same mix of weighted-degree quintiles); p = share with r as high.
 BH correction over modules is applied to the Reactome and co-expression p values.
@@ -115,11 +116,12 @@ def main():
     # 1. STRING: whole network vs degree-preserving rewirings, then per module (links inside it)
     known = string_links(genes, cache, a.string_score)
     real = edge_precision(G, known)
-    rew = []
+    rew, rewired = [], []
     for i in range(a.rewire):
         H = G.copy()
         nx.double_edge_swap(H, nswap=5 * H.number_of_edges(), max_tries=10**7, seed=i)
         rew.append(edge_precision(H, known))
+        rewired.append(list(H.edges()))
     rew = np.array(rew)
     print(f"STRING (experiments or databases, >= {a.string_score}): {real:.1%} of {G.number_of_edges()} links; "
           f"rewired {rew.mean():.1%} (max {rew.max():.1%}); {real / rew.mean():.1f}x; "
@@ -163,6 +165,14 @@ def main():
         cols = list(X.columns)
         C = np.nan_to_num(X.corr().to_numpy())
         ci = {g: i for i, g in enumerate(cols)}
+        # whole network: mean |r| over the links vs the same rewired networks (all links, and
+        # without same-family links, whose symbols share the first 3 characters)
+        A = np.abs(C)
+        for label, keep in (("all links", lambda u, v: True), ("no same-family links", lambda u, v: u[:3] != v[:3])):
+            mean_r = lambda E: np.mean([A[ci[u], ci[v]] for u, v in E if u in ci and v in ci and keep(u, v)])
+            real_r, null_r = mean_r(G.edges()), np.array([mean_r(E) for E in rewired])
+            print(f"Co-expression, {label}: mean |r| {real_r:.3f}; rewired {null_r.mean():.3f} (max {null_r.max():.3f}); "
+                  f"p = {((null_r >= real_r).sum() + 1) / (len(null_r) + 1):.3f}")
         wdeg = pd.Series(dict(G.degree(weight="weight")))[cols]
         quint = pd.qcut(wdeg.rank(method="first"), 5, labels=False).to_numpy()
         pools = [np.flatnonzero(quint == b) for b in range(5)]

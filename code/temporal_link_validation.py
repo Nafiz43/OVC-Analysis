@@ -19,6 +19,10 @@ The network is useful for prediction when structure beats popularity, or adds to
 (popularity + structure above a logistic model on popularity alone).
 Publication year: the "**Publication Year:**" line of the Markdown header, else a year in the
 source file name; articles with no year (or a year after this one) are left out.
+--bootstrap N: paired gene bootstrap (resample genes, weight each pair by the product of its genes'
+counts) of AUC(popularity + structure) - AUC(popularity): 95% CI and one-sided p.
+--string FILE (string_network.tsv from validate_gene_modules.py): the same comparison with
+"pair is a known STRING interaction (experiments or databases >= 0.4)" as the label.
 Output: <out>/temporal_links.csv (the scores table) and _top.csv (the 100 best candidates of the best score).
 """
 import argparse
@@ -57,6 +61,9 @@ def main():
     ap.add_argument("--min-articles", type=int, default=2)
     ap.add_argument("--split-year", type=int, default=2022, help="last year of the 'older' papers")
     ap.add_argument("--out", type=Path, default=HGSOC_DIR)
+    ap.add_argument("--bootstrap", type=int, default=0)
+    ap.add_argument("--strict", action="store_true", help="baseline also gets the pair's older co-mention count (0 or 1)")
+    ap.add_argument("--string", type=Path, help="string_network.tsv cached by validate_gene_modules.py")
     a = ap.parse_args()
 
     genes = read_genes(a.genes) - {g.strip() for g in a.exclude.split(",")}
@@ -98,12 +105,28 @@ def main():
     iu, ju, y = iu[keep], ju[keep], (later[keep] >= a.min_articles).astype(int)
     scores = {"common_neighbours": cn[iu, ju], "adamic_adar": aa[iu, ju], "resource_allocation": ra[iu, ju],
               "pref_attachment": deg[iu] * deg[ju], "popularity": pop[iu] * pop[ju]}
-    def cv_score(cols):
+    def cv_score(cols, lab=None):
+        lab = y if lab is None else lab
         X = np.log1p(np.column_stack(cols))
         model = LogisticRegression(max_iter=2000, class_weight="balanced")
-        return cross_val_predict(model, X, y, cv=StratifiedKFold(5, shuffle=True, random_state=0), method="predict_proba")[:, 1]
+        return cross_val_predict(model, X, lab, cv=StratifiedKFold(5, shuffle=True, random_state=0), method="predict_proba")[:, 1]
+
+    def gene_bootstrap(lab, s_new, s_old, n):
+        """AUC(s_new) - AUC(s_old), its 95% CI and one-sided p over n gene resamples."""
+        rng, diff = np.random.default_rng(0), []
+        for _ in range(n):
+            c = np.bincount(rng.integers(len(nodes), size=len(nodes)), minlength=len(nodes)).astype(float)
+            w = c[iu] * c[ju]
+            if lab[w > 0].min() == lab[w > 0].max():
+                continue
+            diff.append(roc_auc_score(lab, s_new, sample_weight=w) - roc_auc_score(lab, s_old, sample_weight=w))
+        diff = np.array(diff)
+        d = roc_auc_score(lab, s_new) - roc_auc_score(lab, s_old)
+        return d, np.percentile(diff, 2.5), np.percentile(diff, 97.5), ((diff <= 0).sum() + 1) / (len(diff) + 1)
     struct = [scores["common_neighbours"], scores["adamic_adar"], scores["resource_allocation"]]
     popcols = [pop[iu], pop[ju], deg[iu], deg[ju]]
+    if a.strict:   # stricter baseline: was the pair already named together once?
+        popcols.append(np.array([n_old.get((nodes[i], nodes[j]), 0) for i, j in zip(iu, ju)], float))
     scores["popularity (logistic, CV)"] = cv_score(popcols)
     scores["popularity + structure (logistic, CV)"] = cv_score(popcols + struct)
     base = y.mean()
@@ -126,6 +149,22 @@ def main():
                   best: scores[best][top], "later_articles": later[keep][top], "new_link": y[top]}
                  ).to_csv(a.out / "temporal_links_top.csv", index=False)
     print(f"-> {a.out / 'temporal_links.csv'}, temporal_links_top.csv (top 100 by {best})")
+    tests = []
+    if a.bootstrap:
+        tests.append(("future literature links", y, scores["popularity + structure (logistic, CV)"], scores["popularity (logistic, CV)"]))
+    if a.string:
+        net = pd.read_csv(a.string, sep="\t")
+        net = net[(net["escore"] >= 0.4) | (net["dscore"] >= 0.4)]
+        known = {frozenset(p) for p in zip(net["a"], net["b"])}
+        lab = np.array([frozenset((nodes[i], nodes[j])) in known for i, j in zip(iu, ju)], int)
+        print(f"STRING label: {lab.sum()} of {len(lab):,} candidate pairs are known interactions ({lab.mean():.3%})")
+        s_p, s_ps = cv_score(popcols, lab), cv_score(popcols + struct, lab)
+        print(f"  AUC popularity {roc_auc_score(lab, s_p):.4f}, popularity + structure {roc_auc_score(lab, s_ps):.4f}, "
+              f"resource allocation alone {roc_auc_score(lab, scores['resource_allocation']):.4f}")
+        tests.append(("known STRING interactions", lab, s_ps, s_p))
+    for name, lab, s1, s0 in tests:
+        d, lo, hi, p = gene_bootstrap(lab, s1, s0, a.bootstrap or 2000)
+        print(f"{name}: AUC gain from structure {d:+.4f} (95% CI {lo:+.4f} to {hi:+.4f}), one-sided p = {p:.4f}")
 
 
 if __name__ == "__main__":
