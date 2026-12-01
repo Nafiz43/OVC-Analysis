@@ -63,3 +63,20 @@ links in >= 2 articles, corpus 4,011 (3,902 with a year).
   Pass: p < 0.05.
 - H6 PASS. Without the 292 same-family links: mean |r| 0.169 vs rewired 0.117, z = 42, p = 0.001.
   Now built into code/validate_gene_modules.py (whole-network co-expression test).
+- H3 FAIL. Level 1, 500 null panels per target, plan gate:
+  PFS 0/3 (best betweenness +0.010, q 0.71); DSS 0/3 (all below random); platinum 0/3 (best
+  betweenness +0.012, q 0.56); subtype 0/3: hubs (PageRank) +0.082 over random genes (q 0.006)
+  and bridges +0.067 (q 0.016), but the random-ranking control also beat random genes (+0.067,
+  p 0.008), so the gate flags the level and nothing passes.
+  Secondary (not pre-registered): module scores vs random sets: 0/41 for PFS, DSS, platinum;
+  5/41 for subtype (M2 immune: AUC 0.791 vs random 0.627, q 0.04). Weighted model: no metric
+  beats uniform penalties by more than 0.012 for any target.
+
+## Round 4 (written before running; suggested by the H3 subtype control, so exploratory)
+- **H7.** Genes near the seeds (distance rings T1-T3, any ranking) predict TCGA subtype better
+  than random genes. Test: 200 random 30-gene panels drawn from the eligible genes of rings
+  T1-T3 vs 200 random 30-gene panels from all eligible genes; same CV (ridge logistic, clinical
+  unpenalized, macro AUC). Pass: Mann-Whitney one-sided p < 0.05.
+- **H7b.** H7 holds against random panels matched on mRNA standard deviation (same mix of SD
+  deciles as each ring panel), because well-studied genes may simply vary more. Pass: as H7.
+  Because H7 came from looking at the data, a pass is a lead for an independent cohort, not a finding.
