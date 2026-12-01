@@ -75,6 +75,21 @@ table.md tr.on td{background:var(--faint)}
 </style>
 
 <section class="band"><div class="wrap">
+  <h2>What the network is good for: tested hypotheses</h2>
+  <p class="lede">Each hypothesis was written in survival/data/research_log.md before it was run. Pass means p &lt; 0.05 after the stated correction.</p>
+  <div class="scroll" style="max-height:none"><table class="md"><thead><tr><th>#</th><th>Hypothesis</th><th>Result</th><th>Effect</th><th>p</th></tr></thead><tbody>
+  <tr><td>H1</td><td>Network structure predicts future literature links beyond gene popularity (network up to 2022, links after 2022)</td><td class="ok">Pass</td><td>AUC 0.842 → 0.882 (+0.040, 95% CI +0.012 to +0.070); positive at all 6 splits 2019–2024</td><td>0.0025</td></tr>
+  <tr><td>H4</td><td>H1 also holds when the baseline knows whether the pair was named together once before</td><td class="ok">Pass</td><td>AUC 0.884 → 0.903 (+0.020, CI +0.002 to +0.039)</td><td>0.015</td></tr>
+  <tr><td>H2</td><td>Structure predicts known STRING interactions among pairs not yet linked, beyond popularity</td><td class="ok">Pass (small)</td><td>AUC 0.646 → 0.655 (+0.010, CI +0.004 to +0.016)</td><td>0.001</td></tr>
+  <tr><td>H5</td><td>Co-mention links match tumour co-expression (TCGA-OV mRNA) beyond gene degree</td><td class="ok">Pass</td><td>mean |r| 0.184 vs 0.117 in 1,000 rewired networks (z = 53)</td><td>0.001</td></tr>
+  <tr><td>H6</td><td>H5 without same-family links (e.g. COL1A1–COL1A2)</td><td class="ok">Pass</td><td>0.169 vs 0.117 (z = 42)</td><td>0.001</td></tr>
+  <tr><td>H3</td><td>Literature gene panels beat random panels for PFS, DSS, platinum response or subtype (Level 1 gate)</td><td class="no">Fail</td><td>PFS, DSS, platinum: best +0.012. Subtype: +0.082, but the random-ranking control also won</td><td>q ≥ 0.56 (survival, platinum)</td></tr>
+  <tr><td>H7</td><td>Genes near the seeds (rings T1–T3) predict TCGA subtype better than random genes (exploratory, from H3)</td><td class="ok">Pass, lead</td><td>macro AUC 0.902 vs 0.846 (random) and 0.852 (variance-matched)</td><td>&lt;1e-47</td></tr>
+  <tr><td>–</td><td>Earlier: tiers, modules or network weights add to the clinical model for overall survival</td><td class="no">Fail</td><td>best +0.004 C over clinical 0.622</td><td>q = 1</td></tr>
+  </tbody></table></div>
+  <p class="note">H1, H2 and H4 use a bootstrap over genes (2,000 resamples), because pairs share genes. Popularity = articles naming each gene and its degree. Structure = common neighbours, Adamic-Adar and resource allocation; models are 5-fold cross-validated logistic regressions. Caveats: STRING's curated-database channel is partly built from the literature; the most co-mentioned pairs are slightly less co-expressed (Spearman ρ = −0.09); H7 needs an independent cohort before it counts as a finding. Made with code/temporal_link_validation.py, code/validate_gene_modules.py, survival/experiments.py and survival/ring_vs_random.py.</p>
+</div></section>
+<section class="band"><div class="wrap">
 <h1>The ranking decides which genes each tier keeps</h1>
 <p class="lede" id="lede"></p>
 <div class="first">
