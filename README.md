@@ -43,6 +43,7 @@ OVC-Analysis/
 │   ├── build_gene_tiers.py                   seed genes -> T1, T2, ... tiers from co-mentions (no LLM)
 │   ├── build_gene_modules.py                 co-mention network -> gene modules + bootstrap stability (no LLM)
 │   ├── validate_gene_modules.py              modules vs STRING, Reactome and co-expression, with random baselines
+│   ├── temporal_link_validation.py           do links from older papers predict links in newer papers?
 │   ├── entity_stats.py           entity counts -> Excel
 │   └── data/                     NOT in git (papers, Markdown, results, .env)
 ├── survival/                     survival panel testing
@@ -225,6 +226,13 @@ python validate_gene_modules.py --modules data/HGSOCDATA/gene_modules.json --exp
 - Check the modules for symbols that are not genes in the text. For example, codons such as GCA or AGA are gene symbols too; drop them with `--exclude`.
 - Modules made of one gene family (for example MCM2 to MCM5) pass the tests easily, because papers list family members together and they are co-regulated. Give more weight to larger modules that pass.
 
+### Test whether older papers predict newer links
+
+```bash
+python temporal_link_validation.py --genes my_genes.csv --split-year 2022
+```
+The network is built only from the articles published up to `--split-year`. Each gene pair that is not linked there is a candidate, and it is a "new link" when later articles name both genes in one sentence in at least `--min-articles` articles. Each score ranks the candidates, and the script reports ROC AUC, average precision and precision of the top 100. Structure scores (common neighbours, Adamic-Adar, resource allocation) are compared with popularity baselines (degree product, product of the article counts of the two genes), and a cross-validated logistic model tells whether structure adds to popularity. The publication year comes from the Markdown header or from the source file name; articles without a year are left out.
+
 ### Reuse the pipeline on another topic
 
 See [Do the same analysis on another topic](#do-the-same-analysis-on-another-topic).
@@ -326,6 +334,7 @@ Tools that score any gene panel for overall survival, build gene panels (tiers) 
 - The model is a ridge Cox model (scikit-survival). The penalty α is chosen from {1, 10, 100, 1000} by an inner 3-fold CV in each training fold.
 - The score is the mean **out-of-fold C-index** over 5-fold CV × 5 repeats. Every panel uses the same folds.
 - **Clinical baseline** (`--clinical`): age, stage, grade and residual disease go into every model, real and random. The output then has a "clinical only" row and each panel's gain over it (`dC_vs_clinical`), and p tells whether a panel adds more to the clinical model than random genes do. Missing clinical values are filled with the training-fold median. Published clinical-only models for ovarian cancer reach a C-index of about 0.62, and gene signatures validated on other datasets reach about 0.56 to 0.60 ([Yuan et al. 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4102885); [Waldron et al. 2014](https://pubmed.ncbi.nlm.nih.gov/24700801/)).
+- **Other outcomes** (`--target`, in `experiments.py`, `weighted_network_model.py` and `module_survival.py`): `os` (default), `pfs` (progression-free survival) and `dss` (disease-specific survival) are scored by the C-index with the same Cox models; `platinum` (resistant vs sensitive) and `subtype` (TCGA mRNA subtype: differentiated, immunoreactive, mesenchymal, proliferative) are scored by ROC AUC (macro one-vs-rest for subtype) with ridge logistic regression. The "C" column of each report then holds that score. Run `python get_targets.py` once to download them (`data/targets_ov_tcga.csv`, not in git). Only patients with a known value are used, so the patient count changes with the target (platinum: about 150).
 - The **null** is random gene panels of the same size, built the same way. Null genes and real panel genes pass the same rule: present in mRNA and CNA, and no mRNA value above |10|. MUT is optional for both, so a gene with no recorded mutation adds no MUT feature. A panel gene that fails the rule is left out and reported. One-sided p = (#null ≥ real + 1) / (N + 1).
 
 | Script | Does | Output |
@@ -333,6 +342,8 @@ Tools that score any gene panel for overall survival, build gene panels (tiers) 
 | `build_tiers.py` | Gene tiers from `code/build_gene_tiers.py` (see [Get gene tiers](#get-gene-tiers-from-papers)), with the candidate genes taken from the omics tables. Default: 10 seeds, sentence links in ≥ 2 articles, 10 genes per tier, T1 to T3. The co-mention network is cached per setting, so the 32-variant grid builds in about 10 s. | prints tiers; `--save` writes `data/literature_tiers.json` |
 | `tier_null_test.py` | Scores each tier and each cumulative tier set (T0+T1, ..., T0..Tk) against the random-gene null | `data/tier_null_test[_lit]_<omics>.csv` |
 | `tier_variants.py` | Runs a grid of 32 tier-building variants (2 units × 2 thresholds × 2 contexts × 2 seed sets × 2 rankings). Every tier is tested against one shared null of 10-gene panels, plus a gradient test (slope of C over tier index). Benjamini-Hochberg q-values are computed over the variants for the gradient, and over the distinct seed panels for T0. | `data/tier_variants.json`, `data/tier_variants_results.csv` |
+| `get_targets.py` | Downloads other outcomes: PFS and DSS (cBioPortal PanCancer Atlas), platinum status (cBioPortal ov_tcga_pub) and the TCGA mRNA subtype (GDC PanCanAtlas) | `data/targets_ov_tcga.csv` |
+| `module_survival.py` | Scores each gene module (from `code/build_gene_modules.py`) as one feature, the mean z-scored mRNA of its genes, on top of the clinical covariates, against random gene sets of the same size | `<modules>_survival.csv` (`_<target>.csv` for other targets) |
 | `get_clinical.py` | Downloads TCGA-OV clinical covariates: age, FIGO stage (IA = 1.0 to IV = 4.0), grade (1 to 4) and residual disease (0 none, 1 = 1-10 mm, 2 = 11-20 mm, 3 = >20 mm) | `data/clinical_ov_tcga.csv` |
 | `check_training.py` | Checks that the CV can find signal: permuted labels (should be ≈ 0.5), planted signal (should rise with effect size), penalty sweep, elastic net | prints |
 | `panel_survival_metrics.ipynb` | Kaplan-Meier curves, Cox hazard ratios, time-dependent AUC, SHAP, and an out-of-fold benchmark of panel combinations × 3 model types | `data/tier_combinations_filled.csv`, `data/tier_architecture_benchmark.csv` |
