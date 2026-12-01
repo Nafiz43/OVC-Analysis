@@ -96,28 +96,38 @@ class Cohort:
         (missing kept as NaN and filled inside each training fold)."""
         X = pd.concat([o[[g for g in genes if g in o.columns]].add_suffix("_" + s) for o, s in self.omics], axis=1)
         X = X.fillna(0.0)
+        X = X.loc[:, X.std() > 0]
         if clinical:
             X = pd.concat([X, self.clin.add_prefix("clin_")], axis=1)
-        return X.loc[:, X.std() > 0].to_numpy()
+        return X.to_numpy()
 
     def cv_c(self, genes, clinical=False):
         """Mean out-of-fold C-index of a ridge Cox model on `genes` (plus the clinical covariates)."""
+        return np.mean(self.cv_folds(genes, clinical))
+
+    def cv_folds(self, genes, clinical=False):
+        """Out-of-fold C-index of every fold, repeat by repeat (5 x repeats values)."""
         X, y = self.features(genes, clinical), self.y
+        # Clinical covariates are the last columns; they stay unpenalized so genes are tested on top
+        # of an intact clinical model (only the gene features are shrunk).
+        n_free = self.clin.shape[1] if clinical else 0
         cs = []
         for r, rep in enumerate(self.folds):
             for tr, te in rep:
                 inner = list(KFold(3, shuffle=True, random_state=100 + r).split(tr))
-                a = max(ALPHAS, key=lambda a: np.mean([fit_c(X[tr[i]], y[tr[i]], X[tr[j]], y[tr[j]], a) for i, j in inner]))
-                cs.append(fit_c(X[tr], y[tr], X[te], y[te], a))
-        return np.mean(cs)
+                a = max(ALPHAS, key=lambda a: np.mean([fit_c(X[tr[i]], y[tr[i]], X[tr[j]], y[tr[j]], a, n_free=n_free)
+                                                        for i, j in inner]))
+                cs.append(fit_c(X[tr], y[tr], X[te], y[te], a, n_free=n_free))
+        return cs
 
 
-def fit_c(Xtr, ytr, Xte, yte, a, model=None):
+def fit_c(Xtr, ytr, Xte, yte, a, model=None, n_free=0):
     """Fill missing values with training medians, scale on train, fit ridge Cox (or `model`),
-    return C-index on test."""
+    return C-index on test. The last n_free columns get no penalty."""
     if np.isnan(Xtr).any() or np.isnan(Xte).any():
         med = np.nanmedian(Xtr, axis=0)
         Xtr, Xte = np.where(np.isnan(Xtr), med, Xtr), np.where(np.isnan(Xte), med, Xte)
     sc = StandardScaler().fit(Xtr)
-    m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+    alpha = np.r_[np.full(Xtr.shape[1] - n_free, float(a)), np.zeros(n_free)] if n_free else a
+    m = (model or CoxPHSurvivalAnalysis(alpha=alpha)).fit(sc.transform(Xtr), ytr)
     return concordance_index_censored(yte["e"], yte["t"], m.predict(sc.transform(Xte)))[0]
