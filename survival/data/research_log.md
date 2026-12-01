@@ -80,3 +80,16 @@ links in >= 2 articles, corpus 4,011 (3,902 with a year).
 - **H7b.** H7 holds against random panels matched on mRNA standard deviation (same mix of SD
   deciles as each ring panel), because well-studied genes may simply vary more. Pass: as H7.
   Because H7 came from looking at the data, a pass is a lead for an independent cohort, not a finding.
+- H7 PASS (exploratory). 625 eligible ring genes. Median macro AUC: ring panels 0.902
+  (IQR 0.887-0.916) vs random 0.846 (0.820-0.865), Mann-Whitney p = 6.6e-54.
+- H7b PASS (exploratory). vs SD-matched random 0.852 (0.827-0.873), p = 6.5e-48.
+  Caveats: the TCGA subtypes were defined by clustering mRNA, and well-studied genes may overlap
+  the genes that define them; the next check is overlap with the subtype-defining gene list,
+  and the confirmation is an independent cohort with subtype calls (e.g. GSE9891).
+
+## Summary after round 4
+Supported: the co-mention network predicts future literature links beyond popularity (H1, H4),
+predicts known interactions a little (H2), and its links match tumour co-expression beyond degree
+(H5, H6). Genes near the seeds carry more subtype information than random genes (H7, H7b;
+exploratory). Not supported: any literature panel, module or weighting beats random genes for
+OS, PFS, DSS or platinum response (H3 and earlier tests).
