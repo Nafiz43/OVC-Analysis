@@ -229,7 +229,8 @@ python 00_pdf_preprocessor.py [--papers DIR] [--out DIR] [--no-skip] [--debug]
 - Engine: `react_gpt.preprocess`. Finds PDFs in all sub-folders and writes `1.md, 2.md, ...` with stable numbers. `_index.json` maps each number to its PDF.
 - Uses `pymupdf4llm`, which handles multi-column layout and tables. Then it cleans the text: it removes `(cid:N)` font garbage, page numbers, journal headers and footers, spaced-out running headers and false table rows. It also cuts the text at References, Acknowledgments, Funding and similar sections.
 - Each file starts with a header: title (from metadata, else the largest-font line on page 1), publication year (from metadata, else the most frequent year in the first 50 lines) and the source file.
-- It is incremental: files that are done are skipped. It skips encrypted or broken PDFs and logs them. Scanned PDFs go through OCR on macOS.
+- It is incremental: files that are done are skipped. It skips encrypted or broken PDFs and logs them. Scanned PDFs go through OCR on macOS. `--workers 8` converts in parallel.
+- **No duplicates reach the analysis.** Identical PDFs (same SHA-256) are skipped before conversion. After conversion, articles with the same DOI (read from the first two pages), the same title of 5+ words (unless their DOIs differ), or near-identical text (Jaccard ≥ 0.85 on 8-word shingles) are moved to `actionable-articles-preprocessed/_duplicates/`. `_duplicates.csv` lists each duplicate, the article it duplicates and why. The first-indexed copy is kept, and every analysis script reads only the main folder.
 
 ### 01. Findings + dictionary groups: `01_article_analysis.py`
 ```bash
