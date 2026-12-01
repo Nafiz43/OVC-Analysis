@@ -41,6 +41,8 @@ OVC-Analysis/
 │   ├── build_gene_recommendation_network.py  -> nets/actionable_gene_network.html
 │   ├── build_gene_comention_network.py       -> nets/gene_comention_network.html (no LLM)
 │   ├── build_gene_tiers.py                   seed genes -> T1, T2, ... tiers from co-mentions (no LLM)
+│   ├── build_gene_modules.py                 co-mention network -> gene modules + bootstrap stability (no LLM)
+│   ├── validate_gene_modules.py              modules vs STRING, Reactome and co-expression, with random baselines
 │   ├── entity_stats.py           entity counts -> Excel
 │   └── data/                     NOT in git (papers, Markdown, results, .env)
 ├── survival/                     survival panel testing
@@ -199,6 +201,29 @@ python build_gene_tiers.py --genes my_genes.csv --seeds TP53,BRCA1,BRCA2
 **How far the tiers can grow.** Growth stops at `--depth`, or earlier when the next ring has fewer than `--per-tier` genes. The size of the rings depends mostly on `--min-articles` and `--unit`. For example, with 10 seeds and about 1,000 articles, sentence links in ≥ 2 articles gave rings of 104, 110, 87, 58, 25 and 6 genes, so 10 genes per tier is possible up to T5. A higher `--min-articles`, a `--context` filter or a shorter gene list makes the network smaller. `--unit paragraph` makes it larger.
 
 To test the tiers for survival, pass the JSON to `survival/tier_null_test.py --tiers` (see Part 2).
+
+### Find gene modules and validate them
+
+A gene module is a group of genes that the papers discuss together: genes with more and stronger co-mention links inside the group than to the rest of the network. Modules come from the same co-mention network as section A (links need `--min-articles` articles; the link weight is the number of articles). No LLM is needed.
+
+```bash
+python build_gene_modules.py --genes my_genes.csv --bootstrap 100
+python validate_gene_modules.py --modules data/HGSOCDATA/gene_modules.json --expr my_expression.csv
+```
+- **Modules.** Louvain community detection on the weighted network. `--resolution` above 1 gives more, smaller modules; below 1 gives fewer, larger ones. Modules with fewer than `--min-size` (3) genes are not reported. `--unit`, `--min-articles`, `--context` and `--exclude` work as for the tiers.
+- **Stability.** The articles are resampled with replacement `--bootstrap` times and the modules are built again each time. `stability` is the mean best Jaccard overlap of a module with the resampled modules; a module is `stable` at 0.5 or more (`--stable`). `membership` (per gene) is how often the gene stays in the matching module.
+- **Outputs:** `gene_modules.json`, `gene_modules_modules.csv` (size, links inside, top genes, stability), `gene_modules_genes.csv` (module and membership per gene), `gene_modules_edges.csv` (the network, with the number of articles per link).
+- **Validation.** Each test has a random baseline:
+
+  | Test | Question | Random baseline |
+  |---|---|---|
+  | STRING links | Do the co-mention links match known interactions? The share of links that STRING has from experiments or curated databases (score ≥ 0.4). STRING text mining is left out, because it is also built from co-mention. | Degree-preserving rewirings of the network (`--rewire`) |
+  | Reactome | Does a module match a known pathway? Hypergeometric test against each Reactome pathway of 5 to 500 genes, network genes as background, BH inside the module. | Random gene sets of the same size (`--random`) |
+  | Co-expression (`--expr`) | Do the module genes move together in tumours? Mean Pearson r over all gene pairs. | Random sets of the same size and the same literature frequency (weighted-degree quintiles) |
+
+  Reactome and co-expression p values get BH correction over modules. The output is `gene_modules_validation.csv`. Only gene symbols are sent to STRING, and the Reactome gene sets are downloaded once and cached.
+- Check the modules for symbols that are not genes in the text. For example, codons such as GCA or AGA are gene symbols too; drop them with `--exclude`.
+- Modules made of one gene family (for example MCM2 to MCM5) pass the tests easily, because papers list family members together and they are co-regulated. Give more weight to larger modules that pass.
 
 ### Reuse the pipeline on another topic
 
