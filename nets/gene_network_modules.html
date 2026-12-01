@@ -72,11 +72,27 @@ table.md tr.on td{background:var(--faint)}
 .ok{color:var(--pr);font-weight:600}.no{color:var(--mute)}
 .wbar{display:inline-block;height:8px;background:var(--cm);border-radius:2px;vertical-align:middle;margin-left:6px;opacity:.7}
 .figs.wide{grid-template-columns:repeat(auto-fit,minmax(10em,1fr));margin-bottom:14px}
+.prose{max-width:76ch}.prose h3{font-size:18px;margin:22px 0 6px}.prose p,.prose li{margin:0 0 8px}.prose ul{padding-left:1.2em}
+details{border-top:1px solid var(--rule);padding:12px 0;max-width:980px}
+details:last-of-type{border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;font-weight:600;font-size:17px;list-style-position:outside}
+summary span{display:inline-block;min-width:3.6em;color:var(--pr)}
+summary em{font-style:normal;font-size:14px;margin-left:8px}
+dl.h{grid-template-columns:9em minmax(0,1fr);gap:8px 16px;margin:12px 0 4px;font-size:15px}
+dl.h dd{color:var(--ink)}
+code{font-size:.92em;background:var(--faint);padding:1px 4px;border-radius:4px}
+@media(max-width:600px){dl.h{grid-template-columns:minmax(0,1fr)}dl.h dt{margin-top:6px}}
+:root[data-bg=light]{color-scheme:light}
+:root[data-bg=dark]{color-scheme:dark}
+:root[data-bg=paper]{color-scheme:light;--bg:#f4ecd8;--ink:#2b2418;--mute:#6b5f4a;--rule:#d8c9a8;--faint:#eadfc4;--node:#b3a585}
+:root[data-bg=slate]{color-scheme:dark;--bg:#1d2733;--ink:#e6ebf2;--mute:#9fb0c3;--rule:#34424f;--faint:#263241;--node:#4f6073}
+:root[data-bg=contrast]{color-scheme:light;--bg:#ffffff;--ink:#000000;--mute:#2a2a2a;--rule:#8a8a8a;--faint:#ececec;--pr:#003d80;--cm:#a00010;--node:#7a7a7a}
+.bgbtn{position:fixed;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:10;font:14px Literata,Georgia,serif;padding:8px 14px;min-height:40px;border:1px solid var(--rule);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 </style>
 
 <section class="band"><div class="wrap">
   <h2>What the network is good for: tested hypotheses</h2>
-  <p class="lede">Each hypothesis was written in survival/data/research_log.md before it was run. Pass means p &lt; 0.05 after the stated correction.</p>
+  <p class="lede">We wrote each hypothesis in survival/data/research_log.md before we ran it. Pass means p &lt; 0.05 after the stated correction. The next section gives the background, the reason and the method of each hypothesis.</p>
   <div class="scroll" style="max-height:none"><table class="md"><thead><tr><th>#</th><th>Hypothesis</th><th>Result</th><th>Effect</th><th>p</th></tr></thead><tbody>
   <tr><td>H1</td><td>Network structure predicts future literature links beyond gene popularity (network up to 2022, links after 2022)</td><td class="ok">Pass</td><td>AUC 0.842 → 0.882 (+0.040, 95% CI +0.012 to +0.070); positive at all 6 splits 2019–2024</td><td>0.0025</td></tr>
   <tr><td>H4</td><td>H1 also holds when the baseline knows whether the pair was named together once before</td><td class="ok">Pass</td><td>AUC 0.884 → 0.903 (+0.020, CI +0.002 to +0.039)</td><td>0.015</td></tr>
@@ -89,6 +105,124 @@ table.md tr.on td{background:var(--faint)}
   </tbody></table></div>
   <p class="note">H1, H2 and H4 use a bootstrap over genes (2,000 resamples), because pairs share genes. Popularity = articles naming each gene and its degree. Structure = common neighbours, Adamic-Adar and resource allocation; models are 5-fold cross-validated logistic regressions. Caveats: STRING's curated-database channel is partly built from the literature; the most co-mentioned pairs are slightly less co-expressed (Spearman ρ = −0.09); H7 needs an independent cohort before it counts as a finding. Made with code/temporal_link_validation.py, code/validate_gene_modules.py, survival/experiments.py and survival/ring_vs_random.py.</p>
 </div></section>
+<section class="band" style="border-top:1px solid var(--rule)"><div class="wrap">
+  <h2>The hypotheses in depth</h2>
+  <div class="prose">
+  <h3>Why we asked these questions</h3>
+  <p>First, we used the network to predict overall survival (OS). All these tests failed. Literature genes did not add to the clinical model, and they did not beat random genes.</p>
+  <p>A failed survival test does not show that the network is useless. OS depends mostly on age, stage, surgery and treatment after relapse. A gene list has little room to help.</p>
+  <p>Thus we asked a different question: does the network contain real information? We tested two types of information:</p>
+  <ul>
+    <li><b>Information about the literature.</b> Can the network predict the gene links that new papers report? (H1, H4)</li>
+    <li><b>Information about biology.</b> Do the links agree with data that does not come from the text: known interactions, tumour co-expression and tumour subtype? (H2, H5, H6, H7)</li>
+  </ul>
+  <p>We also gave the network a second chance with patient outcomes that are closer to tumour biology than OS. (H3)</p>
+  <h3>How we kept the tests honest</h3>
+  <ul>
+    <li>We wrote each hypothesis, its test and its decision rule in <code>survival/data/research_log.md</code> before we ran it. We did not change a rule after we saw a result.</li>
+    <li>Each test has a random baseline that keeps the property that can give a false signal. Examples: gene popularity, gene degree, gene variance.</li>
+    <li>We report the failures with the passes.</li>
+    <li>When a hypothesis came from a result that we saw first (H7), we mark it as exploratory. An exploratory pass is a lead, not a finding.</li>
+  </ul>
+  </div>
+
+  <details open><summary><span>H1</span> The network predicts future literature links beyond gene popularity <em class="ok">Pass</em></summary>
+  <dl class="h">
+    <dt>Background</dt><dd>Link prediction is a standard test for a network. A useful network can predict links that appear later. In the literature, popular genes (for example TP53 or BRCA1) get new links often, because many papers name them. Thus popularity alone predicts new links well. It is a strong baseline.</dd>
+    <dt>Reason</dt><dd>Structure means shared neighbours: two genes that link to the same genes. If structure adds to popularity, the network contains knowledge that paper counts do not contain. This is necessary if we want to use the network to suggest new research questions.</dd>
+    <dt>Method</dt><dd>We built the network only from the 1,376 articles published up to 2022. A candidate is a gene pair with no link in that network (124,487 pairs). A candidate is a new link when 2 or more articles after 2022 name both genes in one sentence (305 pairs). Model A uses popularity: the number of articles that name each gene, and the degree of each gene. Model B uses the same data plus three structure scores (common neighbours, Adamic-Adar, resource allocation). Both models are logistic regressions with 5-fold cross-validation. The statistic is AUC(B) − AUC(A).</dd>
+    <dt>Decision rule</dt><dd>Pass when the one-sided p is below 0.05 and the 95% CI is above 0. The p and the CI come from 2,000 bootstrap samples over genes. We used genes, not pairs, because many pairs share one gene. A bootstrap over pairs would make the CI too narrow.</dd>
+    <dt>Result</dt><dd>AUC 0.842 (A) and 0.882 (B). Gain +0.040, 95% CI +0.012 to +0.070, p = 0.0025. Average precision almost doubled (0.032 to 0.057). We repeated the test at the splits 2019, 2020, 2021, 2023 and 2024. The gain was positive each time (+0.038 to +0.067).</dd>
+    <dt>What it means</dt><dd>The network structure contains information about which gene pairs the field will study next. This information is not in simple popularity.</dd>
+    <dt>Limits</dt><dd>The same research groups can write the older and the newer papers. Some publication years come from file names and can be wrong. The corpus is small (3,902 articles with a year).</dd>
+  </dl></details>
+
+  <details><summary><span>H4</span> H1 is not only "the pair was already named together once" <em class="ok">Pass</em></summary>
+  <dl class="h">
+    <dt>Background</dt><dd>A link needs 2 or more articles. A pair that 1 older article names is not a link, but the next paper can repeat it easily. Such pairs often have shared neighbours too.</dd>
+    <dt>Reason</dt><dd>Structure can copy the "named once before" signal. If this is the full explanation, H1 has little value. We removed this simple explanation.</dd>
+    <dt>Method</dt><dd>The same test as H1 (split 2022, 2,000 gene bootstrap samples). Both models also get the number of older articles that name the pair (0 or 1).</dd>
+    <dt>Decision rule</dt><dd>Pass when the one-sided p is below 0.05.</dd>
+    <dt>Result</dt><dd>AUC 0.884 (A) and 0.903 (B). Gain +0.020, 95% CI +0.002 to +0.039, p = 0.015.</dd>
+    <dt>What it means</dt><dd>Half of the H1 gain comes from pairs named once before. The other half comes from structure. H1 stays true, but the effect is smaller.</dd>
+  </dl></details>
+
+  <details><summary><span>H2</span> Structure predicts known interactions that the literature has not linked yet <em class="ok">Pass, small</em></summary>
+  <dl class="h">
+    <dt>Background</dt><dd>STRING is a database of protein interactions. It collects evidence from experiments, curated pathway databases and text mining. We use only experiments and curated databases (score 0.4 or more). We do not use text mining, because text mining is also built from co-mention.</dd>
+    <dt>Reason</dt><dd>H1 shows that the network predicts what papers will say. H2 asks if the network also predicts biology: real interactions that the papers in our corpus do not link yet.</dd>
+    <dt>Method</dt><dd>The same candidates and models as H1. The label is now "the pair is in STRING". 4,263 of the 124,487 candidate pairs (3.4%) are in STRING.</dd>
+    <dt>Decision rule</dt><dd>As H1.</dd>
+    <dt>Result</dt><dd>AUC 0.646 (A) and 0.655 (B). Gain +0.010, 95% CI +0.004 to +0.016, p = 0.001.</dd>
+    <dt>What it means</dt><dd>The effect is real but small. The network points to known biology a little better than popularity does.</dd>
+    <dt>Limits</dt><dd>Curated pathway databases are partly built from the literature. Thus a part of this effect can come from the literature, not from experiments.</dd>
+  </dl></details>
+
+  <details><summary><span>H5</span> Co-mention links agree with tumour co-expression <em class="ok">Pass</em></summary>
+  <dl class="h">
+    <dt>Background</dt><dd>Genes that work together are often expressed together. TCGA-OV mRNA data comes from tumours, not from the text of the papers. Thus it is an independent check.</dd>
+    <dt>Reason</dt><dd>If the links show biology, linked genes must be more co-expressed than chance. But hub genes can correlate with many genes. Thus the random baseline must keep the degree of each gene.</dd>
+    <dt>Method</dt><dd>The statistic is the mean absolute Pearson correlation |r| over the 4,613 links. The baseline is 1,000 rewired networks. Each rewiring swaps link ends, so each gene keeps its degree but gets other partners.</dd>
+    <dt>Decision rule</dt><dd>Pass when the empirical one-sided p is below 0.05.</dd>
+    <dt>Result</dt><dd>Mean |r| 0.184 on the links, 0.117 in the rewired networks (maximum 0.121), z = 53, p = 0.001. All gene pairs together give 0.132.</dd>
+    <dt>What it means</dt><dd>The links agree strongly with tumour biology. The agreement is not an effect of gene degree.</dd>
+    <dt>Note</dt><dd>The pairs with the most articles are a little less co-expressed (Spearman ρ = −0.089). Strong literature attention does not mean strong co-expression. Papers often compare well-known genes, for example BRCA1 and BRCA2, and these genes do not always move together.</dd>
+  </dl></details>
+
+  <details><summary><span>H6</span> H5 is not only an effect of gene families <em class="ok">Pass</em></summary>
+  <dl class="h">
+    <dt>Background</dt><dd>Papers often list members of one gene family together, for example COL1A1 and COL1A2, or MCM2 to MCM5. Family members often share regulation, so they are co-expressed.</dd>
+    <dt>Reason</dt><dd>These pairs alone can make H5 true. We removed them to make sure.</dd>
+    <dt>Method</dt><dd>The same test as H5, without the 292 links whose two gene symbols start with the same 3 characters. We removed them from the real network and from each rewired network.</dd>
+    <dt>Result</dt><dd>Mean |r| 0.169 on the links, 0.117 in the rewired networks, z = 42, p = 0.001.</dd>
+    <dt>What it means</dt><dd>Gene families explain only a small part of H5.</dd>
+  </dl></details>
+
+  <details><summary><span>H3</span> Literature gene panels predict outcomes other than OS <em class="no">Fail</em></summary>
+  <dl class="h">
+    <dt>Background</dt><dd>OS depends on treatment after relapse and on other diseases. Other outcomes are closer to the tumour: progression-free survival (PFS), disease-specific survival (DSS), platinum response (resistant or sensitive) and the TCGA molecular subtype (differentiated, immunoreactive, mesenchymal, proliferative). Many papers in the corpus discuss platinum resistance and subtypes.</dd>
+    <dt>Reason</dt><dd>We wanted to give the network a fair chance with outcomes that the papers discuss.</dd>
+    <dt>Method</dt><dd>Level 1 of the gated experiment plan for each outcome. Three ranking families pick 30 genes from the tiers: strength, PageRank and betweenness. A fourth configuration picks the tier genes at random (the control). Each panel goes into a model with the clinical covariates (age, stage, grade, residual disease), which are not penalized. The score is the C-index for PFS and DSS, and the ROC AUC for platinum and subtype. Each panel is compared with 500 random panels of 30 genes.</dd>
+    <dt>Decision rule</dt><dd>The gate of the plan: gain over random panels of 0.02 or more, Holm q of 0.10 or less, 4 or more of 5 CV repeats above random, and a gain over the clinical model of 0.01 or more. If the control also passes, nothing passes, because the ranking is then not the cause.</dd>
+    <dt>Result</dt><dd>PFS, DSS and platinum: no family passed. The best gain over random panels was +0.012 (q 0.56 or more). Subtype: PageRank gave +0.082 (q 0.006) and betweenness +0.067 (q 0.016). But the random-ranking control also gave +0.067 (p 0.008). Thus the gate stopped the level.</dd>
+    <dt>What it means</dt><dd>For survival and platinum response, the literature genes are not better than random genes. For subtype, there is a signal, but the ranking metric is not the cause. This result made us ask H7.</dd>
+    <dt>Limits</dt><dd>Only 148 patients have a platinum status, so that test has low power.</dd>
+  </dl></details>
+
+  <details><summary><span>H7</span> Genes near the seeds predict the tumour subtype <em class="ok">Pass, exploratory lead</em></summary>
+  <dl class="h">
+    <dt>Background</dt><dd>In H3, the random-ranking control took random genes from the rings around the seeds (T1 to T3), and it beat random genes. Thus the genes near the seeds can hold the signal, and the ranking metric does not matter.</dd>
+    <dt>Reason</dt><dd>We tested this directly. Well-studied genes can also vary more between tumours, and a gene that varies more helps any classifier. Thus we added a second baseline that matches variance (H7b).</dd>
+    <dt>Method</dt><dd>Arm 1: 200 random panels of 30 genes from the 625 ring genes. Arm 2: 200 random panels of 30 genes from all 17,448 eligible genes. Arm 3: 200 panels with the same mix of mRNA variance deciles as each ring panel. The model is ridge logistic regression with the clinical covariates. The score is the macro one-vs-rest AUC for the 4 subtypes.</dd>
+    <dt>Decision rule</dt><dd>Pass when the one-sided Mann-Whitney p is below 0.05.</dd>
+    <dt>Result</dt><dd>Median AUC 0.902 for ring panels, 0.846 for random panels (p = 6.6e-54) and 0.852 for variance-matched panels (p = 6.5e-48). The clinical model alone gives 0.580.</dd>
+    <dt>What it means</dt><dd>The neighbourhood of the classic ovarian cancer genes is rich in genes that separate the tumour subtypes.</dd>
+    <dt>Limits</dt><dd>We wrote H7 after we saw the H3 result. Thus it is a lead, not a finding. TCGA defined the subtypes by clustering mRNA data, and well-studied genes can be among the genes that define the subtypes. Before we call this a finding, we must do two checks. First, measure the overlap of the ring genes with the subtype-defining gene list. Then, confirm the result in an independent cohort with subtype calls, for example GSE9891.</dd>
+  </dl></details>
+
+  <details><summary><span>Earlier</span> Literature genes improve overall survival prediction <em class="no">Fail</em></summary>
+  <dl class="h">
+    <dt>What we tested</dt><dd>Tiers built by 9 ranking metrics, gene modules and a model in which a network metric sets the penalty of each gene. We used two corpora: 1,004 articles, then 4,011 articles after duplicates were removed.</dd>
+    <dt>Result</dt><dd>The clinical model alone gives C = 0.622. The best literature model gave +0.004. No result was better than random genes (q = 1).</dd>
+    <dt>What it means</dt><dd>The network is not a prognostic tool for OS in TCGA-OV.</dd>
+  </dl></details>
+
+  <div class="prose">
+  <h3>What we conclude</h3>
+  <ul>
+    <li>The co-mention network contains real information. It predicts new links in the literature, and its links agree with tumour biology.</li>
+    <li>The network does not predict how long patients live, or if a tumour responds to platinum.</li>
+    <li>The useful applications are research questions and biology, not prognosis: suggest gene pairs to study next, and find gene groups that work together.</li>
+  </ul>
+  <h3>Next steps</h3>
+  <ul>
+    <li>H7: measure the overlap with the subtype-defining genes, then test the result in an independent cohort.</li>
+    <li>H1: repeat with a larger corpus, and with a split by research group to remove repeated authors.</li>
+    <li>Use an LLM to label the direction and sign of each link (activates, inhibits). Then check the signs against SIGNOR or OmniPath.</li>
+  </ul>
+  </div>
+</div></section>
+
 <section class="band"><div class="wrap">
 <h1>The ranking decides which genes each tier keeps</h1>
 <p class="lede" id="lede"></p>
@@ -306,6 +440,22 @@ const nSt = MOD.filter(m => m.stable).length, nPass = MOD.filter(m => m.pass).le
 document.getElementById('mlede').textContent = `Louvain community detection splits the weighted network into ${MOD.length} modules of 3 genes or more. Each module was built again on 100 resamples of the articles, then checked against known interactions (STRING), known pathways (Reactome) and tumour co-expression (TCGA-OV), each against a random baseline. The large modules match known biology but change when the articles are resampled. Only the DNA-repair module (BRCA1, BRCA2, mismatch repair) is large and stable. Most stable small modules are one gene family (MCM, PRDX, C1Q), which papers list together. No module predicts survival: added to the clinical model, the best module score changes the C-index by +0.004, and no module beats random gene sets.`;
 document.getElementById('mfigs').innerHTML = [[(100 * D.string.real).toFixed(1) + '%', 'of all links also in STRING'], [(100 * D.string.rewired).toFixed(1) + '%', `after random rewiring (${D.string.n} runs)`], [nSt + ' of ' + MOD.length, 'modules stable'], [nPass, 'stable and beat random sets'], [nBoth, 'stable, pass Reactome and co-expression'], [MOD.filter(m => m.surv_gain > 0).length + ' of ' + MOD.length, 'raise survival C (none beat random)']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
 mods();
+
+// Background toggle: Auto (system) -> Light -> Dark -> Paper -> Slate -> High contrast
+const BGS = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['paper', 'Paper'], ['slate', 'Slate'], ['contrast', 'High contrast']];
+const bgBtn = document.createElement('button');
+bgBtn.className = 'bgbtn'; bgBtn.type = 'button';
+document.body.appendChild(bgBtn);
+let bgI = Math.max(0, BGS.findIndex(b => b[0] === (localStorage.getItem('bg') || 'auto')));
+function setBg() {
+  const [k, l] = BGS[bgI];
+  if (k === 'auto') document.documentElement.removeAttribute('data-bg'); else document.documentElement.setAttribute('data-bg', k);
+  bgBtn.textContent = 'Background: ' + l;
+  bgBtn.setAttribute('aria-label', `Background: ${l}. Select to change.`);
+  try { localStorage.setItem('bg', k); } catch (e) {}
+}
+bgBtn.addEventListener('click', () => { bgI = (bgI + 1) % BGS.length; setBg(); });
+setBg();
 
 }
 </script>
