@@ -107,11 +107,13 @@ class Cohort:
 
     def cv_folds(self, genes, clinical=False):
         """Out-of-fold C-index of every fold, repeat by repeat (5 x repeats values)."""
-        X, y = self.features(genes, clinical), self.y
         # Clinical covariates are the last columns; they stay unpenalized so genes are tested on top
         # of an intact clinical model (only the gene features are shrunk).
-        n_free = self.clin.shape[1] if clinical else 0
-        cs = []
+        return self.cv_matrix(self.features(genes, clinical), self.clin.shape[1] if clinical else 0)
+
+    def cv_matrix(self, X, n_free=0):
+        """Out-of-fold C-index of every fold for a ready feature matrix (last n_free columns unpenalized)."""
+        y, cs = self.y, []
         for r, rep in enumerate(self.folds):
             for tr, te in rep:
                 inner = list(KFold(3, shuffle=True, random_state=100 + r).split(tr))
