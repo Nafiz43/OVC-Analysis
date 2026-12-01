@@ -121,13 +121,16 @@ class Cohort:
         return cs
 
 
-def fit_c(Xtr, ytr, Xte, yte, a, model=None, n_free=0):
+def fit_c(Xtr, ytr, Xte, yte, a, model=None, n_free=0, weights=None):
     """Fill missing values with training medians, scale on train, fit ridge Cox (or `model`),
-    return C-index on test. The last n_free columns get no penalty."""
+    return C-index on test. The last n_free columns get no penalty; `weights` (one per penalized
+    column) multiplies the penalty of each column."""
     if np.isnan(Xtr).any() or np.isnan(Xte).any():
         med = np.nanmedian(Xtr, axis=0)
         Xtr, Xte = np.where(np.isnan(Xtr), med, Xtr), np.where(np.isnan(Xte), med, Xte)
     sc = StandardScaler().fit(Xtr)
-    alpha = np.r_[np.full(Xtr.shape[1] - n_free, float(a)), np.zeros(n_free)] if n_free else a
+    k = Xtr.shape[1] - n_free
+    w = np.ones(k) if weights is None else np.asarray(weights, float)
+    alpha = np.r_[float(a) * w, np.zeros(n_free)] if (n_free or weights is not None) else a
     m = (model or CoxPHSurvivalAnalysis(alpha=alpha)).fit(sc.transform(Xtr), ytr)
     return concordance_index_censored(yte["e"], yte["t"], m.predict(sc.transform(Xte)))[0]
