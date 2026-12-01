@@ -14,6 +14,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import KFold
 from sklearn.preprocessing import StandardScaler
 from sksurv.linear_model import CoxPHSurvivalAnalysis
@@ -32,6 +34,10 @@ CLIN = ["OS_MONTHS", "OS_STATUS"]
 CLINICAL_FILE = DATA / "clinical_ov_tcga.csv"
 CLINICAL_VARS = ["age", "stage", "grade", "residual"]
 ALPHAS = (1, 10, 100, 1000)   # ridge penalty grid
+# Outcomes (--target in the panel scripts). Survival targets are scored by the C-index, the others
+# by ROC AUC (macro one-vs-rest for subtype); every report's "C" column holds that score.
+TARGETS_FILE = DATA / "targets_ov_tcga.csv"     # from get_targets.py
+TARGETS = {"os": "surv", "pfs": "surv", "dss": "surv", "platinum": "binary", "subtype": "multi"}
 # Built-in example panel (21 genes in three tiers), used when no tiers file is given.
 ORIGINAL_TIERS = {
     "T0": ["TP53", "BRCA1", "BRCA2", "PIK3CA", "KRAS", "ARID1A", "CCNE1", "MYC", "NF1", "RB1"],
@@ -51,16 +57,28 @@ def load_table(name):
 class Cohort:
     """Patients with all requested omics and known OS, plus fixed CV folds."""
 
-    def __init__(self, omics=("mRNA", "CNA", "MUT"), repeats=5, clinical=False):
+    def __init__(self, omics=("mRNA", "CNA", "MUT"), repeats=5, clinical=False, target="os"):
         self.omic_names = list(omics)
         src = {k: load_table(k) for k in set(self.omic_names) | {"mRNA"}}
         pts = src["mRNA"].index
         for o in self.omic_names:
             pts = pts.intersection(src[o].index)
-        y_df = src["mRNA"].loc[pts, CLIN].dropna()
+        self.target, self.kind = target, TARGETS[target]
+        if target == "os":
+            y_df = src["mRNA"].loc[pts, CLIN].rename(columns={"OS_MONTHS": "t", "OS_STATUS": "e"})
+        else:
+            if not TARGETS_FILE.exists():
+                raise FileNotFoundError(f"{TARGETS_FILE} missing; run python get_targets.py")
+            t = pd.read_csv(TARGETS_FILE).drop_duplicates("PATIENT_ID").set_index("PATIENT_ID").reindex(pts)
+            y_df = (t[[f"{target.upper()}_MONTHS", f"{target.upper()}_STATUS"]].set_axis(["t", "e"], axis=1)
+                    if self.kind == "surv" else t[[target]].set_axis(["y"], axis=1))
+        y_df = y_df.dropna()
         self.pts = y_df.index
-        self.y = np.array(list(zip(y_df.OS_STATUS.astype(bool), y_df.OS_MONTHS.astype(float))),
-                          dtype=[("e", "?"), ("t", "<f8")])
+        if self.kind == "surv":
+            self.y = np.array(list(zip(y_df.e.astype(int).astype(bool), y_df.t.astype(float))),
+                              dtype=[("e", "?"), ("t", "<f8")])
+        else:
+            self.y = pd.factorize(y_df.y, sort=True)[0]
         self.omics = [(src[k].loc[self.pts].drop(columns=CLIN, errors="ignore").apply(pd.to_numeric, errors="coerce"), k)
                       for k in self.omic_names]
         self.folds = [list(KFold(5, shuffle=True, random_state=r).split(self.pts)) for r in range(repeats)]
@@ -72,7 +90,8 @@ class Cohort:
             c = pd.read_csv(CLINICAL_FILE).drop_duplicates("PATIENT_ID").set_index("PATIENT_ID")
             self.clin = c.reindex(self.pts)[CLINICAL_VARS].astype(float)
             print("clinical covariates present:", {v: int(self.clin[v].notna().sum()) for v in CLINICAL_VARS})
-        print(f"patients {len(self.pts)}, events {self.y['e'].mean():.0%}")
+        print(f"target {target}: patients {len(self.pts)}, " + (f"events {self.y['e'].mean():.0%}" if self.kind == "surv"
+              else "classes " + str(np.bincount(self.y).tolist())))
 
     def universe(self, exclude=()):
         """Pool for random-gene null panels, built by the same rule a real panel gene
@@ -111,15 +130,22 @@ class Cohort:
         # of an intact clinical model (only the gene features are shrunk).
         return self.cv_matrix(self.features(genes, clinical), self.clin.shape[1] if clinical else 0)
 
-    def cv_matrix(self, X, n_free=0):
-        """Out-of-fold C-index of every fold for a ready feature matrix (last n_free columns unpenalized)."""
+    def score(self, Xtr, ytr, Xte, yte, a, n_free=0, weights=None):
+        """Fit on train, score on test: C-index (survival targets) or ROC AUC (the others)."""
+        if self.kind == "surv":
+            return fit_c(Xtr, ytr, Xte, yte, a, n_free=n_free, weights=weights)
+        return fit_auc(Xtr, ytr, Xte, yte, a, n_free, weights, self.kind == "multi")
+
+    def cv_matrix(self, X, n_free=0, weights=None):
+        """Out-of-fold score of every fold for a ready feature matrix (last n_free columns unpenalized;
+        `weights` scales the penalty of each other column)."""
         y, cs = self.y, []
         for r, rep in enumerate(self.folds):
             for tr, te in rep:
                 inner = list(KFold(3, shuffle=True, random_state=100 + r).split(tr))
-                a = max(ALPHAS, key=lambda a: np.mean([fit_c(X[tr[i]], y[tr[i]], X[tr[j]], y[tr[j]], a, n_free=n_free)
+                a = max(ALPHAS, key=lambda a: np.mean([self.score(X[tr[i]], y[tr[i]], X[tr[j]], y[tr[j]], a, n_free, weights)
                                                         for i, j in inner]))
-                cs.append(fit_c(X[tr], y[tr], X[te], y[te], a, n_free=n_free))
+                cs.append(self.score(X[tr], y[tr], X[te], y[te], a, n_free, weights))
         return cs
 
 
@@ -136,3 +162,22 @@ def fit_c(Xtr, ytr, Xte, yte, a, model=None, n_free=0, weights=None):
     alpha = np.r_[float(a) * w, np.zeros(n_free)] if (n_free or weights is not None) else a
     m = (model or CoxPHSurvivalAnalysis(alpha=alpha)).fit(sc.transform(Xtr), ytr)
     return concordance_index_censored(yte["e"], yte["t"], m.predict(sc.transform(Xte)))[0]
+
+
+def fit_auc(Xtr, ytr, Xte, yte, a, n_free=0, weights=None, multi=False):
+    """Ridge logistic regression (C = 1/a), same filling and scaling as fit_c; ROC AUC on test
+    (macro one-vs-rest for several classes). The last n_free columns are scaled up 100x after
+    standardizing, which makes their penalty 10,000x weaker (in effect unpenalized); `weights`
+    scales the penalty of the other columns."""
+    if np.isnan(Xtr).any() or np.isnan(Xte).any():
+        med = np.nanmedian(Xtr, axis=0)
+        Xtr, Xte = np.where(np.isnan(Xtr), med, Xtr), np.where(np.isnan(Xte), med, Xte)
+    sc = StandardScaler().fit(Xtr)
+    Xtr, Xte = sc.transform(Xtr), sc.transform(Xte)
+    k = Xtr.shape[1] - n_free
+    f = np.r_[1 / np.sqrt(np.ones(k) if weights is None else np.asarray(weights, float)), np.full(n_free, 100.0)]
+    m = LogisticRegression(C=1 / a, max_iter=5000).fit(Xtr * f, ytr)
+    p = m.predict_proba(Xte * f)
+    if len(np.unique(yte)) < 2:
+        return np.nan
+    return roc_auc_score(yte, p, multi_class="ovr", labels=m.classes_) if multi else roc_auc_score(yte, p[:, 1])

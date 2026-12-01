@@ -1,6 +1,6 @@
 """Do gene modules predict overall survival on top of the clinical model?
 
-    python module_survival.py --modules data/modules_corpus4011/gene_modules.json [--n-null 100]
+    python module_survival.py --modules data/modules_corpus4011/gene_modules.json [--n-null 100] [--target pfs]
 
 Each module becomes one feature, its activity score: the mean z-scored mRNA of its genes
 (z-scores over all patients; no outcome is used). The model is Cox with the clinical covariates
@@ -25,9 +25,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--modules", type=Path, required=True)
     ap.add_argument("--n-null", type=int, default=100)
+    ap.add_argument("--target", default="os", help="os, pfs, dss (C-index), platinum, subtype (ROC AUC)")
     a = ap.parse_args()
 
-    co = Cohort(("mRNA", "CNA"), clinical=True)
+    co = Cohort(("mRNA", "CNA"), clinical=True, target=a.target)
     mrna = co.omics[0][0]
     pool = co.universe()
     Z = (mrna[pool] - mrna[pool].mean()) / mrna[pool].std()
@@ -54,9 +55,9 @@ def main():
                      "p_vs_random": ((ref >= c).sum() + 1) / (len(ref) + 1)})
     df = pd.DataFrame(rows)
     df["q_vs_random"] = false_discovery_control(df["p_vs_random"])
-    out = Path(str(a.modules.with_suffix("")) + "_survival.csv")
+    out = Path(str(a.modules.with_suffix("")) + ("_survival.csv" if a.target == "os" else f"_{a.target}.csv"))
     df.to_csv(out, index=False)
-    print(f"clinical only C = {base:.4f}")
+    print(f"target {a.target}: clinical only score = {base:.4f}")
     print(df.round(4).to_string(index=False))
     print(f"{(df.q_vs_random < 0.05).sum()} of {len(df)} modules beat random sets (q < 0.05); -> {out}")
 

@@ -1,6 +1,6 @@
 """All network genes in one model; a network metric decides how strongly each gene is shrunk.
 
-    python weighted_network_model.py [--random-sets 30] [--unit sentence] [--min-articles 2]
+    python weighted_network_model.py [--random-sets 30] [--unit sentence] [--min-articles 2] [--target pfs]
 
 Every model gets the same genes (all eligible genes with at least one co-mention link) and the
 clinical covariates (unpenalized). The model is an elastic-net Cox model (Coxnet, 90% ridge, 10%
@@ -12,7 +12,9 @@ Compared models: clinical only; uniform (all genes, equal penalty); one per metr
 --random-sets random weightings (shuffled percentiles) as the reference for "does this metric
 weight genes better than chance?". Tier-based metrics (strength, in/out-degree) use distance rings
 from the 10 default seeds; genes the seeds cannot reach get 0.
-Output: data/weighted_network_model.csv and a printed table.
+Other --target values: pfs and dss use the same Coxnet model; platinum and subtype use ridge
+logistic regression (ROC AUC), with the penalty factor applied by column scaling.
+Output: data/weighted_network_model[_<target>].csv and a printed table.
 """
 import argparse
 import sys
@@ -79,14 +81,24 @@ def cv_weighted(co, genes, pf, n_alphas=12):
     return np.array(cs)
 
 
+def cv_weighted_clf(co, genes, pf):
+    """Ridge logistic version for binary / subtype targets: same features, penalty scaled by pf."""
+    X = pd.concat([o[[g for g in genes if g in o.columns]].add_suffix("_" + s) for o, s in co.omics], axis=1).fillna(0.0)
+    X = X.loc[:, X.std() > 0]
+    w = np.array([pf[c.rsplit("_", 1)[0]] for c in X.columns])
+    X = pd.concat([X, co.clin.add_prefix("clin_")], axis=1).to_numpy()
+    return np.array(co.cv_matrix(X, co.clin.shape[1], w))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--random-sets", type=int, default=30)
     ap.add_argument("--unit", default="sentence")
     ap.add_argument("--min-articles", type=int, default=2)
+    ap.add_argument("--target", default="os")
     a = ap.parse_args()
 
-    co = Cohort(("mRNA", "CNA"), clinical=True)
+    co = Cohort(("mRNA", "CNA"), clinical=True, target=a.target)
     vocab = bt.vocab(("mRNA", "CNA"))
     adj = link_graph(bt.pairs(a.unit, False, vocab), a.min_articles)
     genes = co.eligible(sorted(adj))
@@ -107,7 +119,8 @@ def main():
     rand = [penalty(dict(zip(genes, rng.permutation(len(genes)))), genes) for _ in range(a.random_sets)]
 
     jobs = list(models.values()) + rand
-    folds = Parallel(n_jobs=-1)(delayed(cv_weighted)(co, genes, pf) for pf in jobs)
+    fit = cv_weighted if co.kind == "surv" else cv_weighted_clf
+    folds = Parallel(n_jobs=-1)(delayed(fit)(co, genes, pf) for pf in jobs)
     clin = co.cv_c([], True)   # clinical only: plain Cox (no penalized features), same folds
     C = [f.mean() for f in folds]
     ref = np.array(C[len(models):])
@@ -120,7 +133,7 @@ def main():
                      "p_vs_random": ((ref >= c).sum() + 1) / (len(ref) + 1)})
     rows.append({"model": f"random weightings (median of {len(ref)})", "C": float(np.median(ref))})
     df = pd.DataFrame(rows)
-    df.to_csv(DATA / "weighted_network_model.csv", index=False)
+    df.to_csv(DATA / f"weighted_network_model{'' if a.target == 'os' else '_' + a.target}.csv", index=False)
     pd.set_option("display.width", 200)
     print(df.round(4).to_string(index=False))
     best = df.iloc[2:-1].sort_values("C", ascending=False).iloc[0]

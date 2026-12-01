@@ -5,6 +5,9 @@
     python experiments.py --level 3                 # runs only on the Level 2 winner
     python experiments.py --level 1 --dry-run       # list the configurations and panel sizes, no CV
     python experiments.py --level 1 --n-null 5      # quick smoke test (report is marked as such)
+    python experiments.py --level 1 --target platinum --out data/experiments_platinum
+                                                    # another outcome (os, pfs, dss, platinum, subtype;
+                                                    # see survival_cv.TARGETS); "C" is then that target's score
 
 Every configuration builds a gene panel with code/build_gene_tiers.py (seeds -> tiers by a
 ranking metric), scores it as the out-of-fold C-index of a ridge Cox model on the panel plus
@@ -48,10 +51,11 @@ def holm(p):
 
 
 class Runner:
-    def __init__(self, plan, n_null=None):
+    def __init__(self, plan, n_null=None, target=None):
         self.plan = plan
         c = plan["cohort"]
-        self.co = Cohort(tuple(c["omics"]), c["repeats"], clinical=c["clinical"])
+        self.target = target or c.get("target", "os")
+        self.co = Cohort(tuple(c["omics"]), c["repeats"], clinical=c["clinical"], target=self.target)
         self.clinical = c["clinical"]
         self.genes = bt.vocab(tuple(o for o in c["omics"] if o != "MUT"))
         self.n_null = n_null or plan["null"]["n"]
@@ -81,8 +85,10 @@ class Runner:
     def null(self, size):
         if size not in self.nulls:
             key = digest({"universe": self.universe, "n": self.n_null, "size": size, "omics": self.co.omic_names,
-                          "clinical": self.clinical, "repeats": len(self.co.folds)})
-            f = OUT / "nulls" / f"null_{'-'.join(self.co.omic_names)}{'_clin' if self.clinical else ''}_{size}.npz"
+                          "clinical": self.clinical, "repeats": len(self.co.folds),
+                          **({"target": self.target} if self.target != "os" else {})})
+            tgt = "" if self.target == "os" else "_" + self.target
+            f = OUT / "nulls" / f"null_{'-'.join(self.co.omic_names)}{'_clin' if self.clinical else ''}{tgt}_{size}.npz"
             if f.exists() and str(np.load(f)["key"]) == key:
                 self.nulls[size] = np.load(f)["null"]
             else:
@@ -151,6 +157,7 @@ def main():
     ap.add_argument("--n-null", type=int, help="override the plan's null size (smoke tests only)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--out", help="output folder (default survival/data/experiments)")
+    ap.add_argument("--target", help="outcome, overrides the plan's cohort.target (default os)")
     a = ap.parse_args()
     global OUT
     if a.out:
@@ -166,7 +173,7 @@ def main():
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / f"level{a.level}.md").write_text(f"# Level {a.level}\n\n{msg}\n")
         return
-    run = Runner(plan, a.n_null)
+    run = Runner(plan, a.n_null, a.target)
     print(f"Level {a.level}: {L['question']}  ({len(cfgs)} configurations)")
     rows = [dict(run.evaluate(c, a.dry_run), control=bool(c.get("control")), random_seed_ref=bool(c.get("random_seed_ref")))
             for c in cfgs]
@@ -207,7 +214,7 @@ def main():
             "C", "null_median", "gain", "gain_vs_clinical", "p", "q", "repeats_above", "pass", "advance"]
     smoke = f" SMOKE TEST: {run.n_null} null panels, not the plan's {plan['null']['n']}." if a.n_null else ""
     report = (f"# Level {a.level}: {L['question']}\n\nRun {date.today()} · plan hash {plan_hash} · "
-              f"{len(run.co.pts)} patients · clinical-only C = {run.clin_c:.3f} (unpenalized Cox) · "
+              f"target {run.target} · {len(run.co.pts)} patients · clinical-only score = {run.clin_c:.3f} (unpenalized) · "
               f"{run.n_null} null panels per size · gate {L['gate']} · correction {L['correction']}.{smoke}\n\n"
               + "```\n" + df[[c for c in cols if c in df]].to_string(index=False) + "\n```\n\n" + "\n".join(f"- {n}" for n in notes)
               + f"\n\n**Passed: {int(df['pass'].sum())} of {int(test.sum())}.**\n")
