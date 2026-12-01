@@ -11,7 +11,7 @@ tqdm
 # (model calls for Ollama/OpenAI/Anthropic, PDF reading, text cleanup, explorer page).
 # Pinned to an exact commit (react-gpt-package PR #1, library modules) so installs are reproducible.
 # After that PR is merged, pin to the merge commit or a release tag, never to a branch name.
-react-gpt[pdf,semantic,openai,anthropic] @ git+https://github.com/Nafiz43/react-gpt-package@041e4faeae6f8490959e5d186eb6ec5f03b0c919
+react-gpt[pdf,semantic,openai,anthropic] @ git+https://github.com/Nafiz43/react-gpt-package@70a1a1865ddf8999d84743d5b0b2c07f0be93f4d
 python-dotenv        # reads code/data/.env
 pyvis                # network HTML pages
 networkx
