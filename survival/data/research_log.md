@@ -164,3 +164,27 @@ My expectation: the gap shrinks a lot; S5 unsure.
   Open confounds: absolute expression level (the z-scored table does not hold it) and cohort;
   the next checks are raw RSEM expression level as a third matching variable, and an external
   cohort with slides and RNA (for example CPTAC-OV).
+
+## Round 8 (written 2026-12-02, before running)
+Finding before the round: the mRNA table is already z-scored per gene over the TCGA cohort.
+Over the S4 genes, the mRNA SD has IQR 0.982 to 1.007. Thus the "SD-matched" nulls in H7b and
+S4 matched almost nothing. H7b and S4 are in effect "vs random genes". S5 (connectivity) stays
+the real control. This round replaces SD with controls that have a range.
+- **H7c.** H7 holds when the genes that carry the most subtype signal are removed. Remove the
+  1,500 eligible genes with the highest Kruskal-Wallis H (mRNA vs subtype, all cohort patients)
+  from the ring pool and from the random pool. Then do H7 again (200 vs 200 panels of 30 genes,
+  same CV). The 1,500 matches the gene count of the TCGA 2011 subtype clustering. Pass:
+  Mann-Whitney one-sided p < 0.05.
+- **H7d.** H7 holds against random panels matched on expression connectivity (S5 definition,
+  2,000 reference genes, seed 0), quintile mix the same as each ring panel. Full pools.
+  Pass: as H7.
+- **S6.** S4 holds against non-network genes matched jointly on connectivity quintile and
+  subtype eta-squared quintile (25 bins; eta-squared = fraction of the gene's mRNA variance that the
+  four subtypes explain, 290 slide patients). Reason: network genes carry subtype signal (H7),
+  and slides predict subtype (S1), so S4 can come only through subtype. Same model and folds
+  as S4. Pass: one-sided Mann-Whitney p < 0.05.
+- **S6b (reported, not tested).** As S6, but the target is the gene's mRNA with the subtype
+  means removed (within-subtype expression). The subtype means use all 290 patients, so this
+  is descriptive only.
+- Holm x3 over H7c, H7d, S6. A pass in H7c or H7d is still a lead (H7 came from the data).
+My expectation: H7c pass but with a smaller gap; H7d pass; S6 unsure, a smaller gap than S5.
