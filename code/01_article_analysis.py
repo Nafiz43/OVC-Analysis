@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """
-extract_actionables_from_markdowns_ollama_cli.py
+01_article_analysis.py  (was extract_actionables_from_markdowns_ollama_cli.py)
 
-Process markdown (.md) files, extract structured findings/actionables using
-Ollama CLI (NOT the Ollama server API), and append results row-by-row into
-a single CSV.
+    python 01_article_analysis.py [--md_dir DIR] [--model qwen3:32b] ...   (see --help)
 
-LLM engine:
-    ollama run qwen3:32b
+For the default model: install Ollama, run it, and ollama pull qwen3:32b.
+Resumable: finished files are listed in the progress log and skipped.
+The output CSV feeds build_findings_explorer.py.
+
+Process markdown (.md) files, extract structured findings/actionables with an LLM,
+and append results row-by-row into a single CSV.
+
+LLM engine: react_gpt.models.ModelClient. A bare model name (qwen3:32b) runs on the
+local Ollama server; openai:<model> or anthropic:<model> use those APIs. Every reply
+is cached in <output dir>/llm-cache/, so a rerun never pays for the same call twice.
 
 Outputs:
 1. Main CSV with extracted rows
@@ -28,7 +34,6 @@ from __future__ import annotations
 import csv
 import json
 import re
-import subprocess
 import time
 import argparse
 from pathlib import Path
@@ -42,8 +47,10 @@ from tqdm import tqdm
 # CONFIG
 # ============================================================
 
-DEFAULT_MD_DIR = Path("/data/Deep_Angiography/OVC-Analysis/code/data/actionable-articles-preprocessed")
-DEFAULT_OUTPUT_DIR = Path("/data/Deep_Angiography/OVC-Analysis/code/data/results")
+from ovc_common import MD_DIR, RESULTS_DIR, llm_client
+
+DEFAULT_MD_DIR = MD_DIR
+DEFAULT_OUTPUT_DIR = RESULTS_DIR
 DEFAULT_OUTPUT_CSV = DEFAULT_OUTPUT_DIR / "actionable_findings_extracted.csv"
 DEFAULT_PROGRESS_LOG = DEFAULT_OUTPUT_DIR / "actionable_findings_progress.log"
 DEFAULT_NO_FINDINGS_LOG = DEFAULT_OUTPUT_DIR / "articles_with_no_actionables.csv"
@@ -135,9 +142,9 @@ Your task: read a markdown-formatted scientific article and extract every clinic
 OUTPUT FORMAT — MANDATORY
 ═══════════════════════════════════════════════
 
-Return ONLY a valid JSON array. No markdown fences. No preamble. No postamble.
+Return ONLY a valid JSON object with one key, "findings", holding an array of rows. No markdown fences. No preamble. No postamble.
 
-[
+{{"findings": [
   {{
     "Actionable/Findings": "...",
     "Evidence": "...",
@@ -146,9 +153,9 @@ Return ONLY a valid JSON array. No markdown fences. No preamble. No postamble.
     "Dictionary Group": "...",
     "Phrases from the dictionary": ["...", "..."]
   }}
-]
+]}}
 
-If the article contains no relevant findings, return exactly: []
+If the article contains no relevant findings, return exactly: {{"findings": []}}
 
 ═══════════════════════════════════════════════
 EXTRACTION SCOPE — WHERE TO LOOK
@@ -240,42 +247,6 @@ ARTICLE MARKDOWN
 {article_text}
 """.strip()
 
-
-def build_json_repair_prompt(raw_response: str) -> str:
-    return f"""
-You are a strict JSON formatter.
-
-Your task is to convert the following model output into a valid JSON array.
-
-Rules:
-- Return ONLY valid JSON.
-- Do NOT include markdown fences.
-- Do NOT include explanation.
-- Do NOT add new findings that are not already present in the content.
-- Preserve the original meaning as much as possible.
-- If the content clearly contains no findings, return [].
-- The output must be a JSON array of objects with exactly these keys:
-
-[
-  {{
-    "Actionable/Findings": "...",
-    "Evidence": "...",
-    "Article Title": "...",
-    "Article Year": "...",
-    "Dictionary Group": "...",
-    "Phrases from the dictionary": ["...", "..."]
-  }}
-]
-
-Here is the raw model output to repair:
-
-{raw_response}
-""".strip()
-
-
-# ============================================================
-# FILE / CSV HELPERS
-# ============================================================
 
 def safe_read_text(path: Path) -> str:
     for enc in ("utf-8", "utf-8-sig", "latin-1"):
@@ -417,24 +388,33 @@ def guess_title_and_year_from_markdown(md_text: str, fallback_stem: str) -> Tupl
 # JSON / VALIDATION
 # ============================================================
 
-def extract_json_array(text: str) -> List[Dict[str, Any]]:
-    text = text.strip()
+CHARS_PER_TOKEN = 3   # conservative for scientific text (dense symbols, numbers)
 
+
+def extract_rows(client, model, text, title, year, depth=0):
+    """Findings for `text`. If the reply hits the output cap (num_predict), split the
+    text in half and extract each half, up to 2 levels deep."""
     try:
-        parsed = json.loads(text)
-        if isinstance(parsed, list):
-            return parsed
-    except Exception:
-        pass
+        return client.ask(model, build_extraction_prompt(text, title, year), "json", schema=FINDINGS_SCHEMA)["findings"]
+    except RuntimeError as exc:
+        if "truncated" not in str(exc) or depth >= 2:
+            raise
+        mid = text.rfind("\n\n", 0, len(text) // 2) + 1 or len(text) // 2
+        tqdm.write(f"[INFO] output cap reached; extracting the article in two halves (level {depth + 1})")
+        return (extract_rows(client, model, text[:mid], title, year, depth + 1)
+                + extract_rows(client, model, text[mid:], title, year, depth + 1))
 
-    match = re.search(r"(\[\s*.*\s*\])", text, flags=re.DOTALL)
-    if match:
-        candidate = match.group(1)
-        parsed = json.loads(candidate)
-        if isinstance(parsed, list):
-            return parsed
 
-    raise ValueError("Could not parse JSON array from model output.")
+ROW_KEYS = ["Actionable/Findings", "Evidence", "Article Title", "Article Year", "Dictionary Group"]
+# Strict schema: Ollama constrains decoding to it; OpenAI strict mode accepts it as is.
+FINDINGS_SCHEMA = {
+    "type": "object", "required": ["findings"], "additionalProperties": False,
+    "properties": {"findings": {"type": "array", "items": {
+        "type": "object", "additionalProperties": False,
+        "required": ROW_KEYS + ["Phrases from the dictionary"],
+        "properties": {**{k: {"type": "string"} for k in ROW_KEYS},
+                       "Phrases from the dictionary": {"type": "array", "items": {"type": "string"}}}}}},
+}
 
 
 def validate_dictionary_group(group: str) -> bool:
@@ -500,72 +480,6 @@ def filter_and_validate_rows(
 
 
 # ============================================================
-# OLLAMA CLI CALLS
-# ============================================================
-
-def check_ollama_available() -> None:
-    try:
-        result = subprocess.run(
-            ["ollama", "--version"],
-            capture_output=True, text=True, check=True, timeout=30,
-        )
-        version = (result.stdout or result.stderr).strip()
-        print(f"[INFO] Ollama detected: {version}")
-    except Exception as e:
-        raise RuntimeError(
-            "Could not run `ollama --version`. Make sure Ollama is installed and in PATH."
-        ) from e
-
-
-def run_ollama_raw(prompt: str, model: str, timeout_sec: int) -> str:
-    proc = subprocess.run(
-        ["ollama", "run", model],
-        input=prompt,
-        capture_output=True, text=True,
-        timeout=timeout_sec, check=False,
-    )
-    stdout = (proc.stdout or "").strip()
-    stderr = (proc.stderr or "").strip()
-
-    if proc.returncode != 0:
-        raise RuntimeError(f"Ollama exited with code {proc.returncode}. stderr: {stderr[:1000]}")
-    if not stdout:
-        raise RuntimeError(f"Ollama returned empty stdout. stderr: {stderr[:1000]}")
-    return stdout
-
-
-def parse_with_json_repair(
-    raw_output: str,
-    model: str,
-    timeout_sec: int,
-) -> Tuple[List[Dict[str, Any]], str]:
-    try:
-        return extract_json_array(raw_output), "direct"
-    except Exception:
-        repair_prompt = build_json_repair_prompt(raw_output)
-        repaired = run_ollama_raw(repair_prompt, model, timeout_sec)
-        return extract_json_array(repaired), "repaired"
-
-
-def call_ollama_cli(
-    prompt: str,
-    model: str,
-    timeout_sec: int,
-    max_retries: int,
-) -> Tuple[List[Dict[str, Any]], str]:
-    last_err = None
-    for attempt in range(1, max_retries + 1):
-        try:
-            raw_output = run_ollama_raw(prompt, model, timeout_sec)
-            return parse_with_json_repair(raw_output, model, timeout_sec)
-        except Exception as e:
-            last_err = e
-            tqdm.write(f"[WARN] Ollama attempt {attempt}/{max_retries} failed: {e}")
-            time.sleep(2 * attempt)
-    raise RuntimeError(f"Ollama extraction failed after {max_retries} attempts: {last_err}")
-
-
-# ============================================================
 # ARTICLE PROCESSING
 # ============================================================
 
@@ -575,8 +489,7 @@ def process_single_markdown(
     no_findings_log: Path,
     model: str,
     max_chars_per_article: int,
-    timeout_sec: int,
-    max_retries: int,
+    client,
 ) -> Dict[str, Any]:
     text = safe_read_text(md_path).strip()
     if not text:
@@ -588,13 +501,18 @@ def process_single_markdown(
             "rows": [], "parse_mode": "not_applicable", "validation_status": "empty_markdown",
         }
 
-    if len(text) > max_chars_per_article:
-        tqdm.write(f"[WARN] {md_path.name} is long ({len(text)} chars). Truncating to {max_chars_per_article}.")
-        text = text[:max_chars_per_article]
-
     title_guess, year_guess = guess_title_and_year_from_markdown(text, md_path.stem)
-    prompt = build_extraction_prompt(text, title_guess, year_guess)
-    raw_rows, parse_mode = call_ollama_cli(prompt, model, timeout_sec, max_retries)
+    # Ollama silently drops the START of a prompt that overflows num_ctx, and the instructions
+    # are at the start. So cap the article so that instructions + article + output fit.
+    cfg = client.config
+    room = (cfg.num_ctx - cfg.num_predict) * CHARS_PER_TOKEN - len(build_extraction_prompt("", title_guess, year_guess)) - 512   # margin
+    limit = min(max_chars_per_article, max(room, 1000))
+    if len(text) > limit:
+        tqdm.write(f"[WARN] {md_path.name} is long ({len(text)} chars). Truncating to {limit} "
+                   f"(--max_chars_per_article {max_chars_per_article}, context {cfg.num_ctx} tokens).")
+        text = text[:limit]
+    raw_rows = extract_rows(client, model, text, title_guess, year_guess)
+    parse_mode = "schema"
     valid_rows, validation_status = filter_and_validate_rows(raw_rows, title_guess, year_guess)
 
     if not valid_rows:
@@ -685,7 +603,7 @@ def compute_stats(all_results: List[Dict[str, Any]]) -> str:
         ]
 
     lines.append("----- JSON parsing mode counts -----")
-    for mode in ["direct", "repaired", "not_applicable"]:
+    for mode in ["schema", "not_applicable"]:
         if mode in parse_mode_counter:
             lines.append(f"{mode}: {parse_mode_counter[mode]}")
     lines.append("")
@@ -771,6 +689,10 @@ def parse_args():
     parser.add_argument("--sleep",                 type=float, default=DEFAULT_SLEEP_BETWEEN_FILES)
     parser.add_argument("--max_chars_per_article", type=int,   default=DEFAULT_MAX_CHARS_PER_ARTICLE)
     parser.add_argument("--timeout_sec",           type=int,   default=DEFAULT_OLLAMA_TIMEOUT_SEC)
+    parser.add_argument("--num_predict",           type=int,   default=8192,
+                        help="output token cap; a longer reply is retried on two halves of the article")
+    parser.add_argument("--num_ctx",               type=int,   default=40960,
+                        help="model context window in tokens; articles are cut to fit (num_ctx - num_predict) x 3 chars with the instructions")
     parser.add_argument(
         "--reprocess",
         action="store_true",
@@ -790,7 +712,9 @@ def main():
         print(f"[INFO] No .md files found in: {args.md_dir}")
         return
 
-    check_ollama_available()
+    client = llm_client(args.output_csv.parent / "llm-cache", timeout=args.timeout_sec,
+                        retries=max(args.max_retries - 1, 0), num_ctx=args.num_ctx, num_predict=args.num_predict)
+    client.preflight([args.model])   # fails fast if the Ollama model is missing or a key/SDK is absent
     ensure_output_csv_exists(args.output_csv)
     ensure_no_findings_csv_exists(args.no_findings_log)
 
@@ -846,8 +770,7 @@ def main():
                 no_findings_log=args.no_findings_log,
                 model=args.model,
                 max_chars_per_article=args.max_chars_per_article,
-                timeout_sec=args.timeout_sec,
-                max_retries=args.max_retries,
+                client=client,
             )
             result["filename"] = md_path.name
             all_results.append(result)

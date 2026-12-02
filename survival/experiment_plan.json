@@ -1,0 +1,51 @@
+{
+  "about": "Gated experiment plan for literature gene panels. Each level runs only on what passed the level before. Gates are fixed here before any level runs; every report records this file's hash.",
+  "cohort": {"omics": ["mRNA", "CNA"], "clinical": true, "repeats": 5},
+  "null": {"n": 500, "note": "random eligible genes, same panel size, same clinical covariates; shared by every configuration of that size"},
+  "defaults": {
+    "metric": "strength", "unit": "sentence", "min_articles": 2, "context": "any",
+    "seeds": "fixed", "per_tier": 10, "tiers": [1, 2, 3]
+  },
+  "families": {
+    "proximity": ["strength", "in-degree"],
+    "hubs": ["degree", "pagerank", "eigenvector"],
+    "bridges": ["betweenness", "out-degree", "out-strength"],
+    "control": ["random"]
+  },
+  "levels": {
+    "1": {
+      "question": "Do literature genes add anything to the clinical model?",
+      "configs": [
+        {"family": "proximity", "metric": "strength"},
+        {"family": "hubs", "metric": "pagerank"},
+        {"family": "bridges", "metric": "betweenness"},
+        {"family": "control", "metric": "random", "control": true}
+      ],
+      "correction": "holm",
+      "gate": {"min_gain": 0.02, "max_q": 0.10, "min_repeats": 4, "min_gain_vs_clinical": 0.01}
+    },
+    "2": {
+      "question": "Inside each passing family: which metric and which network?",
+      "grid": {"metric": "family", "unit": ["sentence", "paragraph"], "min_articles": [2, 4], "context": ["any", "survival"]},
+      "correction": "bh",
+      "gate": {"min_gain": 0.02, "max_q": 0.10, "min_repeats": 4, "min_gain_vs_clinical": 0.01},
+      "advance": "best"
+    },
+    "3": {
+      "question": "For the Level 2 winner: which tier carries the signal, how many genes, do the seeds matter?",
+      "variants": [
+        {"tiers": [1]}, {"tiers": [2]}, {"tiers": [3]},
+        {"per_tier": 5}, {"per_tier": 10}, {"per_tier": 20},
+        {"seeds": "fixed"}, {"seeds": "top"}
+      ],
+      "random_seed_sets": 20,
+      "correction": "bh",
+      "gate": {"min_gain": 0.02, "max_q": 0.10, "min_repeats": 4, "min_gain_vs_clinical": 0.01, "seed_percentile": 95}
+    },
+    "4": {
+      "question": "Does the one pre-registered configuration hold on new data?",
+      "checks": ["add MUT", "Coxnet model", "random survival forest", "external cohort"],
+      "note": "Not automated yet: needs an independent cohort (ICGC-AU, GSE26193, GSE32062 or curatedOvarianData)."
+    }
+  }
+}

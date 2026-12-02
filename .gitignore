@@ -7,3 +7,15 @@ code/actionable-articles-preprocessed
 code/.env
 code/data
 .DS_Store
+survival/.venv/
+survival/*.bak
+survival/data/mrna_ov_tcga.csv
+survival/data/cna_ov_tcga*.csv
+survival/data/final_df_ov_tcga_mutations.csv
+__pycache__/
+.venv/
+code/.venv/
+survival/data/null_size10_*.np[yz]
+lib/
+survival/data/clinical_ov_tcga.csv
+survival/data/targets_ov_tcga.csv

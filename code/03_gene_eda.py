@@ -1,7 +1,7 @@
 """
 gene_eda.py
 
-Basic EDA on gene occurrence CSVs produced by count_gene_occurrences.py.
+Basic EDA on gene occurrence CSVs produced by 02_gene_occurrence_finder.py.
 
 For each list (prognostic + top-5000):
   - Summary stats
@@ -9,42 +9,39 @@ For each list (prognostic + top-5000):
   - Distribution histogram
   - Top-10 bar chart
 
-Saves all figures to the same HGSOCDATA directory as the CSVs.
+Saves figures to code/data/HGSOCDATA/eda_figures/.
+
+    python 03_gene_eda.py [--theme dark|light]
 """
 
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
+import argparse
 from pathlib import Path
 
+from ovc_common import HGSOC_DIR
+
 # ── Paths ────────────────────────────────────────────────────────────────────
-DATA_DIR  = Path("/Users/nafiz43/Documents/GitHub/OVC-Analysis/code/data/HGSOCDATA")
+DATA_DIR  = HGSOC_DIR
 FILES = {
     "Prognostic Biomarkers": DATA_DIR / "gene_occurrences_prognostic.csv",
     "Top-5000 mRNA":         DATA_DIR / "gene_occurrences_top5000.csv",
 }
 FIG_DIR = DATA_DIR / "eda_figures"
-FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 # ── Style ────────────────────────────────────────────────────────────────────
-plt.rcParams.update({
-    "figure.facecolor": "#0f1117",
-    "axes.facecolor":   "#0f1117",
-    "axes.edgecolor":   "#2e2e3a",
-    "axes.labelcolor":  "#e0e0f0",
-    "xtick.color":      "#a0a0c0",
-    "ytick.color":      "#a0a0c0",
-    "text.color":       "#e0e0f0",
-    "grid.color":       "#1e1e2e",
-    "grid.linestyle":   "--",
-    "grid.linewidth":   0.6,
-    "font.family":      "monospace",
-    "axes.titlesize":   13,
-    "axes.labelsize":   11,
-})
-
-ACCENT   = "#7b61ff"
-ACCENT2  = "#ff6b6b"
+BASE = {"grid.linestyle": "--", "grid.linewidth": 0.6, "font.family": "monospace",
+        "axes.titlesize": 13, "axes.labelsize": 11}
+THEMES = {   # (colours, accent, accent2)
+    "dark": ({"figure.facecolor": "#0f1117", "axes.facecolor": "#0f1117", "axes.edgecolor": "#2e2e3a",
+              "axes.labelcolor": "#e0e0f0", "xtick.color": "#a0a0c0", "ytick.color": "#a0a0c0",
+              "text.color": "#e0e0f0", "grid.color": "#1e1e2e"}, "#7b61ff", "#ff6b6b"),
+    "light": ({"figure.facecolor": "#ffffff", "axes.facecolor": "#f8f8f8", "axes.edgecolor": "#cccccc",
+               "axes.labelcolor": "#222222", "xtick.color": "#444444", "ytick.color": "#444444",
+               "text.color": "#222222", "grid.color": "#e0e0e0"}, "#5046e5", "#e53935"),
+}
+ACCENT, ACCENT2 = THEMES["dark"][1:]
 BAR_CMAP = "plasma"
 
 # ── Helper ───────────────────────────────────────────────────────────────────
@@ -95,7 +92,7 @@ def eda(label: str, csv_path: Path) -> None:
     # ── Figure 1: Distribution histogram ─────────────────────────────────────
     fig, ax = plt.subplots(figsize=(9, 4.5))
     nonzero = found["occurrence"]
-    ax.hist(nonzero, bins=40, color=ACCENT, edgecolor="#0f1117", linewidth=0.4, alpha=0.88)
+    ax.hist(nonzero, bins=40, color=ACCENT, edgecolor=plt.rcParams["figure.facecolor"], linewidth=0.4, alpha=0.88)
     ax.set_xlabel("Occurrence count")
     ax.set_ylabel("Number of genes")
     ax.set_title(f"{label} — Occurrence Distribution (genes with ≥1 hit)")
@@ -117,10 +114,10 @@ def eda(label: str, csv_path: Path) -> None:
     )
     fig, ax = plt.subplots(figsize=(9, 4.5))
     bars = ax.barh(top10["gene"][::-1], top10["occurrence"][::-1],
-                   color=colors[::-1], edgecolor="#0f1117", linewidth=0.4)
+                   color=colors[::-1], edgecolor=plt.rcParams["figure.facecolor"], linewidth=0.4)
     for bar, val in zip(bars, top10["occurrence"][::-1]):
         ax.text(bar.get_width() + 0.3, bar.get_y() + bar.get_height() / 2,
-                str(int(val)), va="center", ha="left", fontsize=9, color="#e0e0f0")
+                str(int(val)), va="center", ha="left", fontsize=9, color=plt.rcParams["text.color"])
     ax.set_xlabel("Occurrence count")
     ax.set_title(f"{label} — Top 10 Genes by Occurrence")
     ax.grid(axis="x")
@@ -135,6 +132,12 @@ def eda(label: str, csv_path: Path) -> None:
 # ── Main ─────────────────────────────────────────────────────────────────────
 
 def main():
+    global ACCENT, ACCENT2
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--theme", choices=THEMES, default="dark")
+    colours, ACCENT, ACCENT2 = THEMES[ap.parse_args().theme]
+    plt.rcParams.update({**BASE, **colours})
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
     print("\n╔══════════════════════════════════════════════╗")
     print("║        Gene Occurrence EDA                  ║")
     print("╚══════════════════════════════════════════════╝")
