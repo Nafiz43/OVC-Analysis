@@ -132,3 +132,18 @@ feature to the gene's z-scored mRNA, out-of-fold Pearson r (averaged over 5 repe
   ranks. Pass: as S4b.
 My expectation: S4 pass (well-studied genes are often immune, stromal and cycle markers that
 show in H&E), S4b unsure, S4c weaker than S4b.
+- S4 PASS (lead). Median out-of-fold r: network genes 0.217 (n 900) vs SD-matched non-network
+  genes 0.137 (n 2,700), one-sided Mann-Whitney p = 5.3e-29.
+- S4b FAIL. Spearman(weighted degree, r) = 0.033, p = 0.16.
+- S4c FAIL. Partial Spearman with SD removed = 0.030, p = 0.18.
+  Reading: being in the network matters, but how often the literature names a gene does not.
+
+## Round 7: is S4 only expression connectivity? (written before running)
+A gene that co-varies with many genes often tracks tissue make-up (immune, stroma, cycling),
+which H&E shows. Network genes may be such hubs.
+- **S5.** S4 holds against non-network genes matched jointly on mRNA-SD quintile and
+  expression-connectivity quintile (25 bins). Connectivity = mean |Pearson r| of the gene with
+  2,000 random reference genes (seed 0) over the 290 patients. Null: 3 genes per network gene
+  from its bin. Same model and folds as S4. Pass: one-sided Mann-Whitney p < 0.05.
+- **S5b (reported).** Median connectivity of network genes vs all other eligible genes.
+My expectation: the gap shrinks a lot; S5 unsure.
