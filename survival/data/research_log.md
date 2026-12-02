@@ -93,3 +93,28 @@ predicts known interactions a little (H2), and its links match tumour co-express
 (H5, H6). Genes near the seeds carry more subtype information than random genes (H7, H7b;
 exploratory). Not supported: any literature panel, module or weighting beats random genes for
 OS, PFS, DSS or platinum response (H3 and earlier tests).
+
+## Round 5: slides (written 2026-12-01, before any slide was tiled or any feature was computed)
+Data: one frozen-section tumour slide (TS or BS) per patient from GDC TCGA-OV, for the 290 cohort
+patients with a TCGA mRNA subtype (Proliferative 78, Immunoreactive 76, Mesenchymal 69,
+Differentiated 67). Encoder: Phikon-v2 (open; UNI and the other gated models are not available to
+us yet). Tiles: 224 px at about 0.5 um/px, tissue only, at most 4,000 per slide. Slide feature for
+S1 and S2 = mean of the tile features. CV: 5-fold stratified on subtype, 5 repeats, fixed seeds.
+- **S1 (gate).** Slide features predict the subtype. Ridge logistic regression, macro one-vs-rest
+  AUC out of fold. Pass: 95% patient-bootstrap CI above 0.5. If S1 fails, S2 and S3 are not run.
+- **S2.** Literature-module scores are easier to predict from slides than random gene sets.
+  Module score = mean z-scored mRNA of the module's genes (modules of corpus 4,011 with >= 3
+  genes in mRNA). Model: ridge regression on the slide feature; statistic: out-of-fold Pearson r.
+  Null: 20 random sets per module, same size, from the network genes in mRNA.
+  Pass: one-sided Mann-Whitney (module r > null r) p < 0.05.
+- **S2b (the strict form of S2).** As S2, but each null set also matches its module on within-set
+  mean pairwise r (co-expression), because a co-expressed set has a stronger score signal and
+  H5 showed that modules are co-expressed. Matching: the 20 of 5,000 random draws with the
+  nearest mean r. Pass: p < 0.05.
+- **S3.** An attention MIL model (ABMIL) for subtype gains from an auxiliary task that predicts the
+  literature-module scores, more than from the same auxiliary task on random gene sets (same
+  number and sizes). Arms: none, literature modules, random sets, Reactome sets (same number,
+  best size match). Same folds for all arms. Pass: macro AUC (literature) - AUC (random) > 0,
+  one-sided patient-bootstrap p < 0.05.
+- Confirmatory: S2, S2b, S3 with Holm correction (x3). My expectation before the run: S1 pass,
+  S2 pass, S2b unsure, S3 fail (290 patients is small for a multi-task gain).
