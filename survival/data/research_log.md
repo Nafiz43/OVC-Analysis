@@ -118,3 +118,17 @@ S1 and S2 = mean of the tile features. CV: 5-fold stratified on subtype, 5 repea
   one-sided patient-bootstrap p < 0.05.
 - Confirmatory: S2, S2b, S3 with Holm correction (x3). My expectation before the run: S1 pass,
   S2 pass, S2b unsure, S3 fail (290 patients is small for a multi-task gain).
+
+## Round 6: gene-level slide predictability (written 2026-12-01, before running; the idea came
+from the 276-patient preview of round 5, so a pass is a lead, not a confirmation)
+Same 290 patients, folds and slide features as round 5. Per gene: RidgeCV from the mean tile
+feature to the gene's z-scored mRNA, out-of-fold Pearson r (averaged over 5 repeats).
+- **S4.** The 900 network genes are easier to predict from slides than genes outside the
+  network. Null: 3 non-network genes per network gene, drawn from the same mRNA-SD decile
+  (deciles over all eligible genes). Pass: one-sided Mann-Whitney p < 0.05.
+- **S4b.** Inside the network, genes that the literature names more (weighted degree) are easier
+  to predict. Pass: Spearman rho > 0, one-sided p < 0.05.
+- **S4c (control for S4b).** As S4b, but partial Spearman with mRNA SD regressed out of both
+  ranks. Pass: as S4b.
+My expectation: S4 pass (well-studied genes are often immune, stromal and cycle markers that
+show in H&E), S4b unsure, S4c weaker than S4b.
