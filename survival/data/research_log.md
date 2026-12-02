@@ -147,3 +147,20 @@ which H&E shows. Network genes may be such hubs.
   from its bin. Same model and folds as S4. Pass: one-sided Mann-Whitney p < 0.05.
 - **S5b (reported).** Median connectivity of network genes vs all other eligible genes.
 My expectation: the gap shrinks a lot; S5 unsure.
+- Round 5 results (290 patients; a 276-patient preview with 14 failed downloads is not counted):
+  - S1 PASS. Macro AUC 0.800 (95% CI 0.764 to 0.835).
+  - S2 FAIL. Median out-of-fold r: modules 0.257 vs size-matched random sets 0.282, p = 0.81.
+  - S2b FAIL. vs co-expression-matched sets 0.423, p = 1. Image predictability of a gene-set
+    score follows its co-expression; literature modules are below their co-expression match.
+  - S3 FAIL. ABMIL macro AUC: none 0.807, literature 0.813, random 0.817, Reactome 0.820.
+    Literature - random -0.0044 (95% CI -0.0124 to +0.0043), p = 0.84. Literature - none
+    +0.0063, p = 0.074 (the preview showed +0.0146; it did not hold).
+  - Holm over S2, S2b, S3: nothing passes.
+- Round 7 results:
+  - S5b. Median connectivity: network genes 0.105 vs others 0.094.
+  - S5 PASS (lead). With non-network genes matched on SD quintile x connectivity quintile:
+    median r 0.217 vs 0.178, one-sided Mann-Whitney p = 2.7e-09. Connectivity explains about half
+    of the S4 gap (0.080 -> 0.039), and the rest stays.
+  Open confounds: absolute expression level (the z-scored table does not hold it) and cohort;
+  the next checks are raw RSEM expression level as a third matching variable, and an external
+  cohort with slides and RNA (for example CPTAC-OV).
