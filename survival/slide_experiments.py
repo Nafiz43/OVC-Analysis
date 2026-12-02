@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
-from scipy.stats import mannwhitneyu, pearsonr
+from scipy.stats import mannwhitneyu, pearsonr, spearmanr
 from sklearn.linear_model import LogisticRegressionCV, RidgeCV
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold
@@ -180,7 +180,7 @@ def s3(bags, y, aux, epochs=30, lam=1.0):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--feats", type=Path, required=True)
-    ap.add_argument("--only", default="s1,s2,s3")
+    ap.add_argument("--only", default="s1,s2,s3", help="any of s1,s2,s3,s4 (s4 = round 6)")
     ap.add_argument("--epochs", type=int, default=30, help="S3 training epochs (fixed before the run)")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -229,6 +229,35 @@ def main():
             rows.append({"comparison": f"{a1} - {a0}", "diff": d, "ci_lo": lo, "ci_hi": hi, "p_one_sided": p})
             print(f"S3 {a1} - {a0}: {d:+.4f} (95% CI {lo:+.4f} to {hi:+.4f}), p = {p:.4f}")
         pd.DataFrame(rows).to_csv(OUT / "s3_comparisons.csv", index=False)
+
+    if "s4" in a.only:   # round 6: gene-level predictability, network genes vs SD-matched others
+        m = pd.read_csv(DATA / "mrna_ov_tcga.csv").drop_duplicates("PATIENT_ID").set_index("PATIENT_ID")
+        m = m.loc[:, ~m.columns.duplicated()].apply(pd.to_numeric, errors="coerce").reindex(pts)
+        m = m.loc[:, m.notna().all() & (m.std() > 0)]
+        sd = m.std()
+        dec = pd.qcut(sd.rank(method="first"), 10, labels=False)
+        net = [g for g in X.columns if g in m.columns]
+        others = dec.drop(net)
+        null = []
+        for d, n in dec[net].value_counts().items():
+            null += list(rng.choice(others[others == d].index, 3 * n, replace=False))
+        genes4 = net + null
+        r = oof_r(F, ((m[genes4] - m[genes4].mean()) / m[genes4].std()).to_numpy(), y)
+        e = pd.read_csv(MODS / "gene_modules_edges.csv")
+        wdeg = pd.concat([e.groupby("gene_a").articles.sum(), e.groupby("gene_b").articles.sum()], axis=1).fillna(0).sum(1)
+        df = pd.DataFrame({"gene": genes4, "network": [1] * len(net) + [0] * len(null), "r": r,
+                           "sd": sd[genes4].to_numpy(), "weighted_degree": wdeg.reindex(genes4).fillna(0).to_numpy()})
+        df.to_csv(OUT / "s4_gene_r.csv", index=False)
+        rn, ro = df[df.network == 1], df[df.network == 0]
+        p = mannwhitneyu(rn.r, ro.r, alternative="greater").pvalue
+        print(f"S4: median r network genes {rn.r.median():.3f} (n {len(rn)}) vs SD-matched others {ro.r.median():.3f} "
+              f"(n {len(ro)}), one-sided Mann-Whitney p = {p:.2g} -> {'PASS' if p < 0.05 else 'FAIL'}")
+        rho, p = spearmanr(rn.weighted_degree, rn.r, alternative="greater")
+        print(f"S4b: Spearman(weighted degree, r) = {rho:.3f}, one-sided p = {p:.2g} -> {'PASS' if p < 0.05 else 'FAIL'}")
+        R = rn[["weighted_degree", "r", "sd"]].rank().to_numpy()
+        res = lambda v: v - np.polyval(np.polyfit(R[:, 2], v, 1), R[:, 2])
+        rho, p = pearsonr(res(R[:, 0]), res(R[:, 1]), alternative="greater")
+        print(f"S4c: partial Spearman (SD removed) = {rho:.3f}, one-sided p = {p:.2g} -> {'PASS' if p < 0.05 else 'FAIL'}")
 
 
 if __name__ == "__main__":
