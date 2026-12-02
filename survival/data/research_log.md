@@ -188,3 +188,27 @@ the real control. This round replaces SD with controls that have a range.
   is descriptive only.
 - Holm x3 over H7c, H7d, S6. A pass in H7c or H7d is still a lead (H7 came from the data).
 My expectation: H7c pass but with a smaller gap; H7d pass; S6 unsure, a smaller gap than S5.
+- Round 8 results (S6, 290 patients):
+  - Median subtype eta-squared: network genes 0.084 vs others 0.049.
+  - S6 PASS (lead). Null matched on connectivity quintile x subtype eta-squared quintile: median r
+    0.217 vs 0.196, one-sided Mann-Whitney p = 7.1e-05. The gap falls again (S4 0.080, S5 0.039,
+    S6 0.021), but it stays.
+  - S6b (reported). Within-subtype expression: median r 0.081 (network) vs 0.048 (matched),
+    p = 3.8e-08. Slides predict network genes better also inside a subtype.
+- Round 8 results (H7c, H7d; 200 panels per arm; new draws, so the H7 numbers move a little):
+  - H7d PASS (lead). Full pools: ring panels 0.902 (IQR 0.888-0.911) vs random 0.842 (p 2.1e-52),
+    SD-matched 0.851 (p 7.5e-46), connectivity-matched 0.869 (IQR 0.852-0.887), p = 4.2e-30.
+    Median connectivity: ring genes 0.108 vs pool 0.097.
+  - H7c PASS (lead). 140 of the 625 ring genes (22%) are in the top 1,500 subtype genes, vs 8.6% of
+    all eligible genes. Without the top 1,500: 485 ring genes; ring 0.816 vs random 0.793
+    (p 3e-21), connectivity-matched 0.801 (p 4.5e-13). The gap falls from 0.060 to 0.023 but stays.
+  - Holm x3 over H7c, H7d, S6 (worst p 7.1e-05 x3): all pass.
+
+## Summary after round 8
+The literature network carries tumour biology that H&E shows. Slides predict the expression of
+network genes better than random genes, also after matching on connectivity and on subtype
+signal (S6), and also inside a subtype (S6b). Each control takes away a part of the gap
+(0.080 -> 0.039 -> 0.021). Genes near the seeds hold subtype signal beyond the top subtype genes
+and beyond connectivity (H7c, H7d). The network does not help as an auxiliary target for an
+ABMIL subtype model (S3), and it does not help prognosis. All of this is one cohort (TCGA-OV).
+Next: an external cohort with slides and RNA (CPTAC-OV) for S6, and with subtype calls for H7.

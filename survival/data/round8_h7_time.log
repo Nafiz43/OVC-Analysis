@@ -1,0 +1,2 @@
+.venv/bin/python ring_vs_random.py --target subtype > data/round8_h7d.log 2>&  14724.49s user 41.96s system 954% cpu 25:47.62 total
+.venv/bin/python ring_vs_random.py --target subtype --exclude-top 1500 >  2>&  17934.56s user 64.99s system 945% cpu 31:44.07 total
