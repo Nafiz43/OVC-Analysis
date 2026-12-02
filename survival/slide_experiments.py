@@ -180,7 +180,7 @@ def s3(bags, y, aux, epochs=30, lam=1.0):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--feats", type=Path, required=True)
-    ap.add_argument("--only", default="s1,s2,s3", help="any of s1,s2,s3,s4,s5 (s4 = round 6; s5 = round 7, connectivity-matched S4)")
+    ap.add_argument("--only", default="s1,s2,s3", help="any of s1,s2,s3,s4,s5,s6 (s4 = round 6; s5 = round 7, connectivity-matched S4; s6 = round 8, connectivity x subtype eta-squared)")
     ap.add_argument("--epochs", type=int, default=30, help="S3 training epochs (fixed before the run)")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -230,7 +230,7 @@ def main():
             print(f"S3 {a1} - {a0}: {d:+.4f} (95% CI {lo:+.4f} to {hi:+.4f}), p = {p:.4f}")
         pd.DataFrame(rows).to_csv(OUT / "s3_comparisons.csv", index=False)
 
-    if "s4" in a.only or "s5" in a.only:   # round 6: gene-level predictability, network genes vs SD-matched others
+    if any(k in a.only for k in ("s4", "s5", "s6")):   # round 6: gene-level predictability, network genes vs SD-matched others
         m = pd.read_csv(DATA / "mrna_ov_tcga.csv").drop_duplicates("PATIENT_ID").set_index("PATIENT_ID")
         m = m.loc[:, ~m.columns.duplicated()].apply(pd.to_numeric, errors="coerce").reindex(pts)
         m = m.loc[:, m.notna().all() & (m.std() > 0)]
@@ -239,13 +239,19 @@ def main():
         net = [g for g in X.columns if g in m.columns]
         others = dec.drop(net)
         null = []
-        if "s5" in a.only:   # round 7: bins = SD quintile x connectivity quintile
+        q5 = lambda v: pd.qcut(v.rank(method="first"), 5, labels=False)
+        if "s5" in a.only or "s6" in a.only:   # round 7: bins = SD quintile x connectivity quintile
             A = ((m - m.mean()) / m.std()).to_numpy(np.float32)
             ref = rng.choice(A.shape[1], 2000, replace=False)
             conn = pd.Series(np.abs(A.T @ A[:, ref] / (len(A) - 1)).mean(1), index=m.columns)
             print(f"S5b: median connectivity network {conn[net].median():.3f} vs others {conn.drop(net).median():.3f}")
-            dec = pd.qcut(sd.rank(method="first"), 5, labels=False) * 5 + pd.qcut(conn.rank(method="first"), 5, labels=False)
-            others = dec.drop(net)
+            dec = q5(sd) * 5 + q5(conn)
+        if "s6" in a.only:   # round 8: bins = connectivity quintile x subtype eta-squared quintile
+            yy = pd.Series(y, index=pts)
+            eta = ((m.groupby(yy).transform("mean") - m.mean()) ** 2).sum() / ((m - m.mean()) ** 2).sum()
+            print(f"S6: median subtype eta-squared network {eta[net].median():.3f} vs others {eta.drop(net).median():.3f}")
+            dec = q5(conn) * 5 + q5(eta)
+        others = dec.drop(net)
         for d, n in dec[net].value_counts().items():
             null += list(rng.choice(others[others == d].index, 3 * n, replace=False))
         genes4 = net + null
@@ -254,7 +260,15 @@ def main():
         wdeg = pd.concat([e.groupby("gene_a").articles.sum(), e.groupby("gene_b").articles.sum()], axis=1).fillna(0).sum(1)
         df = pd.DataFrame({"gene": genes4, "network": [1] * len(net) + [0] * len(null), "r": r,
                            "sd": sd[genes4].to_numpy(), "weighted_degree": wdeg.reindex(genes4).fillna(0).to_numpy()})
-        df.to_csv(OUT / ("s5_gene_r.csv" if "s5" in a.only else "s4_gene_r.csv"), index=False)
+        if "s6" in a.only:   # S6b (reported): within-subtype expression, same genes
+            W = m[genes4] - m[genes4].groupby(yy).transform("mean")
+            df["r_within_subtype"] = oof_r(F, ((W - W.mean()) / W.std()).to_numpy(), y)
+            df["eta2"] = eta[genes4].to_numpy()
+            df["connectivity"] = conn[genes4].to_numpy()
+            wn, wo = df[df.network == 1].r_within_subtype, df[df.network == 0].r_within_subtype
+            print(f"S6b: within-subtype median r network {wn.median():.3f} vs matched others {wo.median():.3f}, "
+                  f"one-sided Mann-Whitney p = {mannwhitneyu(wn, wo, alternative='greater').pvalue:.2g} (reported)")
+        df.to_csv(OUT / ("s6_gene_r.csv" if "s6" in a.only else "s5_gene_r.csv" if "s5" in a.only else "s4_gene_r.csv"), index=False)
         rn, ro = df[df.network == 1], df[df.network == 0]
         p = mannwhitneyu(rn.r, ro.r, alternative="greater").pvalue
         print(f"S4: median r network genes {rn.r.median():.3f} (n {len(rn)}) vs SD-matched others {ro.r.median():.3f} "
