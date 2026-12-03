@@ -2,7 +2,7 @@
 
 The manuscript is no longer in this repository. Do not add paper files here.
 
-**Title:** Beyond popularity: a literature gene co-mention network anticipates new findings and mirrors tumour biology in ovarian cancer
+**Title:** Beyond popularity: a literature gene co-mention network anticipates new findings and mirrors tumour co-expression in ovarian cancer
 
 - **Source of truth (LaTeX, figures, supplement, handoff notes):** https://github.com/Nafiz43/OVC-Paper (private; ask Nafiz for access)
 - **Overleaf (synced with that repo):** https://www.overleaf.com/project/6b10ecdef463398f6ea6d8c3
