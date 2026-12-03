@@ -289,6 +289,41 @@ code{font-size:.92em;background:var(--faint);padding:1px 4px;border-radius:4px}
   </dl></details>
 
   <div class="prose">
+  <h3>What the slide model sees: four H&amp;E examples</h3>
+  <p>Left: the frozen-section H&amp;E slide. Right: the predicted expression of FAP for each tile, averaged over nearby tiles. FAP marks cancer-associated fibroblasts. It is one of the network genes that slides predict best (out-of-fold r 0.81). The 15 best-predicted network genes are all stromal or matrix-related (THBS2, FAP, eight collagens, FN1, CTSK, VCAN, LUM, PLAU, WISP1). Thus a part of S4 to S6 is tissue make-up, and the next control must use cell-type scores.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px;margin:12px 0 6px">
+    <figure style="margin:0">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <a href="img/he_mesenchymal.jpg"><img src="img/he_mesenchymal.jpg" alt="H&amp;E thumbnail, Mesenchymal example TCGA-57-1585" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+        <a href="img/he_mesenchymal_FAP.jpg"><img src="img/he_mesenchymal_FAP.jpg" alt="Predicted FAP heat map, Mesenchymal example TCGA-57-1585" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+      </div>
+      <figcaption class="note"><b>Mesenchymal</b> · TCGA-57-1585 · S1 p(true subtype) 0.991 · FAP measured z +1.32, predicted slide mean +1.65</figcaption>
+    </figure>
+    <figure style="margin:0">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <a href="img/he_immunoreactive.jpg"><img src="img/he_immunoreactive.jpg" alt="H&amp;E thumbnail, Immunoreactive example TCGA-31-1956" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+        <a href="img/he_immunoreactive_FAP.jpg"><img src="img/he_immunoreactive_FAP.jpg" alt="Predicted FAP heat map, Immunoreactive example TCGA-31-1956" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+      </div>
+      <figcaption class="note"><b>Immunoreactive</b> · TCGA-31-1956 · S1 p(true subtype) 0.934 · FAP measured z +1.23, predicted slide mean +1.04</figcaption>
+    </figure>
+    <figure style="margin:0">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <a href="img/he_differentiated.jpg"><img src="img/he_differentiated.jpg" alt="H&amp;E thumbnail, Differentiated example TCGA-23-2081" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+        <a href="img/he_differentiated_FAP.jpg"><img src="img/he_differentiated_FAP.jpg" alt="Predicted FAP heat map, Differentiated example TCGA-23-2081" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+      </div>
+      <figcaption class="note"><b>Differentiated</b> · TCGA-23-2081 · S1 p(true subtype) 0.886 · FAP measured z +0.71, predicted slide mean −0.06</figcaption>
+    </figure>
+    <figure style="margin:0">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <a href="img/he_proliferative.jpg"><img src="img/he_proliferative.jpg" alt="H&amp;E thumbnail, Proliferative example TCGA-25-1871" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+        <a href="img/he_proliferative_FAP.jpg"><img src="img/he_proliferative_FAP.jpg" alt="Predicted FAP heat map, Proliferative example TCGA-25-1871" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+      </div>
+      <figcaption class="note"><b>Proliferative</b> · TCGA-25-1871 · S1 p(true subtype) 0.993 · FAP measured z −1.46, predicted slide mean −0.77</figcaption>
+    </figure>
+  </div>
+  <p class="note">Patients: per subtype, the one with the highest out-of-fold S1 probability for its true subtype. Heat map: ridge regression from the mean tile feature (Phikon-v2) to FAP z-scored mRNA, fit on the other 289 patients, then applied to each tile; Gaussian smoothing (sigma 1.5 tiles); colour from the 5th (blue) to the 95th (yellow) percentile of that slide, so the colours show where inside one slide, not a level across slides. The slides are public TCGA-OV data from GDC. Made with survival/slide_figures.py. Click an image for full size.</p>
+  <div class="prose">
   <h3>What we conclude</h3>
   <ul>
     <li>The co-mention network contains real information. It predicts new links in the literature, and its links agree with tumour biology.</li>
