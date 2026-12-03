@@ -1,0 +1,14 @@
+290 patients with slide features and subtype; 900 network genes in mRNA; classes ['Differentiated', 'Immunoreactive', 'Mesenchymal', 'Proliferative']
+41 literature modules with >= 3 genes
+S1: macro AUC 0.800 (95% CI 0.764 to 0.835) -> PASS
+S2: median r literature 0.257 vs random 0.282, one-sided Mann-Whitney p = 0.81 -> FAIL
+S2b: median r literature 0.257 vs matched 0.423, one-sided Mann-Whitney p = 1 -> FAIL
+S3 arm none: macro AUC 0.807
+S3 arm literature: macro AUC 0.813
+S3 arm random: macro AUC 0.817
+S3 arm reactome: macro AUC 0.820
+S3 literature - random: -0.0044 (95% CI -0.0124 to +0.0043), p = 0.8361
+S3 literature - none: +0.0063 (95% CI -0.0024 to +0.0144), p = 0.0740
+S3 literature - reactome: -0.0075 (95% CI -0.0153 to +0.0010), p = 0.9640
+S3 reactome - random: +0.0032 (95% CI -0.0047 to +0.0115), p = 0.2134
+R5_DONE

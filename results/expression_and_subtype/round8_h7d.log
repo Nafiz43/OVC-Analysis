@@ -1,0 +1,8 @@
+clinical covariates present: {'age': 290, 'stage': 288, 'grade': 284, 'residual': 258}
+target subtype: patients 290, classes [67, 76, 69, 78]
+connectivity median: ring 0.108 vs pool 0.097
+target subtype: 625 eligible ring genes, 17448 eligible genes; clinical only 0.5804
+         rings T1-T3: median 0.9020  (IQR 0.8884-0.9112)  rings > this: p = nan
+              random: median 0.8419  (IQR 0.8171-0.8632)  rings > this: p = 2.1e-52
+  random, SD-matched: median 0.8512  (IQR 0.8328-0.8722)  rings > this: p = 7.5e-46
+random, connectivity-matched: median 0.8688  (IQR 0.8518-0.8867)  rings > this: p = 4.2e-30

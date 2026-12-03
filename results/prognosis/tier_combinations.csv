@@ -1,0 +1,8 @@
+#,Tier combination,#Genes,AUROC,AUPRC,F1,C-index,RMSE(mo)
+1,Seed only (T0),10,,,,,
+2,Tier 1 only (T1),9,,,,,
+3,Tier 2 only (T2),2,,,,,
+4,Seed + Tier 1 (T0+T1),19,,,,,
+5,Seed + Tier 2 (T0+T2),12,,,,,
+6,Tier 1 + Tier 2 (T1+T2),11,,,,,
+7,All tiers (T0+T1+T2),21,,,,,

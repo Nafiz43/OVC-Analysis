@@ -1,6 +1,6 @@
 # Handoff prompt: write the OVC literature-network paper
 
-Give this prompt to the new researcher together with the HTML results page. The prompt is also in the repository as `paper/HANDOFF.md`.
+Give this prompt to the new researcher together with the HTML results page (also in the repository as `results/html/gene_network_modules.html`). The prompt is also in the repository as `paper/HANDOFF.md`.
 https://nafiz43.github.io/OVC-Analysis/nets/gene_network_modules.html
 (local copy: `OVC-Analysis/nets/gene_network_modules.html`; open the section "What the network is good for: tested hypotheses").
 
@@ -13,10 +13,11 @@ Status on 2026-12-02. All numbers below come from `OVC-Analysis/survival/data/re
 You are a researcher in biomedical informatics and computational pathology. Your job is to write the paper in LaTeX: a journal manuscript, ready for submission, from completed experiments on ovarian cancer (TCGA-OV). The experiments are done, and each test was written in a research log before it ran. Your work is to:
 
 1. Read Nafiz's paper-writing skill (Section 8) before you write anything. Follow it for every section.
-2. Read the HTML page and the research log in full before you write.
+2. Read the HTML page, the research log and `results/README.md` in full before you write. All results are in the `results/` folder of the repository.
 3. Write the manuscript in LaTeX in the `paper/` folder of the `OVC-Analysis` repository. Start from the template `paper/main.tex` and `paper/refs.bib`. Build it with `tectonic main.tex` (in `paper/`). Use the framing in Section 3. Do not use the framing of the old MICCAI draft.
-4. Use only the numbers in the log. Do not run new experiments, and do not recompute numbers. If you think the paper needs an experiment, write it in a list for Nafiz (Section 9).
-5. Give Nafiz the manuscript (LaTeX), a list of open problems, and a table that shows the source of each number.
+4. Keep both figures in the main paper: Fig. 1 (methodology) and Fig. 2 (the tier figure: seeds and rings T1 to T3). See Section 7.
+5. Use only the numbers in the log. Do not run new experiments, and do not recompute numbers. If you think the paper needs an experiment, write it in a list for Nafiz (`open_items.md`, Section 10).
+6. Give Nafiz the manuscript (LaTeX), a list of open problems, and a table that shows the source of each number.
 
 ## 2. The study in short
 
@@ -103,15 +104,16 @@ The 15 best-predicted network genes are all stromal or matrix-related (THBS2 r =
 ## 7. Suggested structure
 
 1. **Introduction.** Start from how cancer papers are written: genes are named together in sentences. A co-mention network is cheap and needs no language model. The gap: such networks are rarely tested against data that does not come from text. State the primary goal and three testable hypotheses (time, expression, histology). End with the scope of the contribution.
-2. **Methods.** An overview and a workflow figure (Fig. 1). Then: corpus and deduplication; network; temporal validation; validation against expression (rewiring, rings, subtype); slides (data, tiling, encoder, per-gene prediction, matched nulls); prognosis tests; pre-registration and multiple-testing rules.
+2. **Methods.** An overview and a workflow figure (Fig. 1). Then: corpus and deduplication; network, seeds and tiers (with the tier figure, Fig. 2, in the main paper); temporal validation; validation against expression (rewiring, rings, subtype); slides (data, tiling, encoder, per-gene prediction, matched nulls); prognosis tests; pre-registration and multiple-testing rules.
 3. **Results.** In the same order as Methods. Put the negative results in their own subsection; do not hide them.
 4. **Discussion.** One paragraph with the answer and the main numbers. Then a comparison with prior work (text-mining networks, HE2RNA-style expression prediction), the limitations in order, and a careful conclusion that names the next study.
 
 Figures and tables:
 - Fig. 1: workflow. **Done:** `paper/figures/methodology.pdf` (vector PDF, already in the template). The editable source is in Nafiz's Lucid document "[AngioVision] Paper Figures", page "OVC | Methodology"; the builder is `paper/figures/ovc_methodology.js`. To change the figure, ask Nafiz. Do not redraw it.
-- Fig. 2: H1 gain over the split years with CIs.
-- Fig. 3: H5 real vs rewired distribution, and the H7, H7c and H7d panel AUC distributions.
-- Fig. 4: S4, S5 and S6 r distributions (the gap falls), plus the H&E and FAP examples.
+- Fig. 2 (**required in the main paper, not the supplement**): the tier figure. It shows the network as tiers: the 10 seed genes (T0) in the centre and rings T1, T2 and T3 around them, with the top-ranked genes of each ring. **Done:** `paper/figures/tiers_radial.pdf` (vector; SVG source `tiers_radial.svg`), already in the template in the Methods subsection "Corpus and co-mention network". It comes from the "The ranking decides which genes each tier keeps" section of the results page (default ranking: in-strength, light background). Refer to it in the text where you define the seeds and rings. Some gene labels overlap at the top and top right (CD27, CXCR3, CXCL13; CCNB1, TOP2A, CD44; ALK, BRAF). Ask Nafiz to fix them before submission, or remove those labels and name the genes in the caption.
+- Fig. 3: H1 gain over the split years with CIs.
+- Fig. 4: H5 real vs rewired distribution, and the H7, H7c and H7d panel AUC distributions.
+- Fig. 5: S4, S5 and S6 r distributions (the gap falls), plus the H&E and FAP examples (`results/html/img/`).
 - Table 1: all hypotheses, pass or fail (as on the page).
 - Supplement: the full pre-registration log.
 
@@ -130,8 +132,8 @@ The repository is private. Ask Nafiz for read access. Read `SKILL.md` and its `r
 ## 9. Files and sources
 
 - Results page: link at the top.
-- Repository: `OVC-Analysis` (GitHub, Nafiz43). The important files are:
-  - `paper/main.tex`, `paper/refs.bib`, `paper/figures/methodology.pdf`: the LaTeX template, the 13 checked references and Fig. 1. Write here.
+- Repository: `OVC-Analysis` (GitHub, Nafiz43). Start with `results/`: it holds every result file, the research log and the HTML page (`results/html/`), with a `README.md` that maps each file to its hypothesis. The important files are:
+  - `paper/main.tex`, `paper/refs.bib`, `paper/figures/methodology.pdf`, `paper/figures/tiers_radial.pdf`: the LaTeX template, the 13 checked references, Fig. 1 (methodology) and Fig. 2 (tiers). Write here.
   - `nets/img/he_*.jpg`: the H&E thumbnails and FAP heat maps (from `survival/slide_figures.py`).
   - `survival/data/research_log.md`: the pre-registrations and all results. This is the source of truth.
   - `code/temporal_link_validation.py` (H1, H2, H4); `code/validate_gene_modules.py` (H5, H6); `survival/ring_vs_random.py` (H7, H7c, H7d); `survival/experiments.py` (H3); `survival/slide_experiments.py` (S1 to S6); `survival/slide_features.py` (tiling and Phikon-v2); `survival/slide_figures.py` (H&E figures).
