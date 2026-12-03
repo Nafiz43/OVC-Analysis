@@ -1,0 +1,22 @@
+clinical covariates present: {'age': 299, 'stage': 297, 'grade': 291, 'residual': 262}
+patients 299, events 60%
+650 eligible network genes; 388 reachable from the seeds
+                             model      C  gain_vs_clinical  gain_vs_uniform  repeats_above_uniform  pct_of_random_weightings  p_vs_random
+                     clinical only 0.6216               NaN              NaN                    NaN                       NaN          NaN
+uniform (all genes, equal penalty) 0.6120           -0.0095           0.0000                    0.0                   16.6667       0.8387
+                          strength 0.6179           -0.0037           0.0058                    4.0                   80.0000       0.2258
+                         in-degree 0.6099           -0.0117          -0.0021                    1.0                   10.0000       0.9032
+                        out-degree 0.6074           -0.0142          -0.0046                    1.0                    3.3333       0.9677
+                      out-strength 0.6082           -0.0134          -0.0038                    1.0                    6.6667       0.9355
+                            degree 0.6144           -0.0071           0.0024                    3.0                   50.0000       0.5161
+                   weighted-degree 0.6141           -0.0075           0.0021                    3.0                   46.6667       0.5484
+                       betweenness 0.6148           -0.0068           0.0027                    3.0                   50.0000       0.5161
+                          pagerank 0.6139           -0.0077           0.0018                    3.0                   43.3333       0.5806
+                       eigenvector 0.6077           -0.0139          -0.0044                    1.0                    6.6667       0.9355
+  random weightings (median of 30) 0.6146               NaN              NaN                    NaN                       NaN          NaN
+
+Winner by C: strength (C 0.6179, -0.0037 vs clinical, +0.0058 vs uniform, beats 80% of random weightings)
+
+real	2m38.701s
+user	41m12.892s
+sys	0m11.891s

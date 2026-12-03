@@ -51,6 +51,13 @@
 \subsection{Corpus and co-mention network}
 \tbd{PDF to text, deduplication (file hash, DOI and title, MinHash Jaccard $\geq$ 0.85), gene vocabulary, sentence co-mention, link rule ($\geq$ 2 articles), seeds and rings.}
 
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/tiers_radial.pdf}
+  \caption{\tbd{caption}. The gene co-mention network as tiers. The ten seed genes (T0, blue) are in the centre. Rings T1, T2 and T3 hold the genes at network distance 1, 2 and 3 from the seeds (255, 243 and 127 genes). Red: the top-ranked genes of each ring (ranking: in-strength, the number of articles that link the gene to the tier before). Grey lines: links; line width = number of articles that name both genes in one sentence.}
+  \label{fig:tiers}
+\end{figure}
+
 \subsection{Test against later papers}
 \tbd{H1, H4, H2: split years, candidate pairs, popularity and structure features, logistic regression with 5-fold CV, gene bootstrap.}
 
