@@ -1,0 +1,104 @@
+% OVC literature-network paper: LaTeX template for the writer.
+% Read paper/HANDOFF.md first. Build: tectonic main.tex
+% Every \tbd{} must be gone before submission. Every number must come from
+% survival/data/research_log.md (list each one in paper/numbers_check.md).
+% This is a neutral article template. When Nafiz picks the journal, move the text
+% into that journal's class (for example elsarticle for J Biomed Inform).
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\tbd}[1]{\textcolor{red}{[TBD: #1]}}
+
+\title{\tbd{title}. Working title: Does a literature co-mention network capture tumour biology? Validation against time, tumour expression and histology in ovarian cancer}
+\author{\tbd{authors and affiliations: ask Nafiz}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\tbd{Purpose: mirror the primary-goal sentence of the Introduction.}
+\tbd{Methods: corpus, network, three tests (later papers, TCGA-OV mRNA, H\&E slides), prognosis tests, pre-registration.}
+\tbd{Results: the main numbers of H1, H5, S6 and H7c, and the negative results (S3, prognosis).}
+\tbd{Conclusion: careful, names the next study (external cohort).}
+\end{abstract}
+
+\section{Introduction}
+% Paragraph chain (see the writing skill): how papers name genes together ->
+% co-mention networks are cheap and need no language model -> they are rarely
+% tested against data that does not come from text -> our three tests ->
+% primary goal sentence and testable hypotheses -> scope of the contribution.
+\tbd{Introduction}
+
+\section{Methods}
+\subsection{Overview}
+\tbd{Restate the aim, then walk Fig.~\ref{fig:method} from A to E.}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/methodology.pdf}
+  \caption{\tbd{caption}. Study design. (A) The network is built from 4,011 deduplicated articles. (B) to (D) Three tests of the network: against later papers, against TCGA-OV tumour mRNA and against H\&E slides. (E) Tests of prognosis. Each hypothesis and its decision rule were written before the run.}
+  \label{fig:method}
+\end{figure}
+
+\subsection{Corpus and co-mention network}
+\tbd{PDF to text, deduplication (file hash, DOI and title, MinHash Jaccard $\geq$ 0.85), gene vocabulary, sentence co-mention, link rule ($\geq$ 2 articles), seeds and rings.}
+
+\subsection{Test against later papers}
+\tbd{H1, H4, H2: split years, candidate pairs, popularity and structure features, logistic regression with 5-fold CV, gene bootstrap.}
+
+\subsection{Test against tumour expression}
+\tbd{H5, H6: degree-preserving rewiring. H7, H7c, H7d: ring panels vs random, SD-matched and connectivity-matched panels; Kruskal-Wallis exclusion.}
+
+\subsection{Test against H\&E slides}
+\tbd{Data (290 frozen-section slides), tiling (224 px, about 0.5 $\mu$m/px, at most 4,000 tiles), Phikon-v2, S1 gate, per-gene ridge (S4 to S6, matched nulls), ABMIL with auxiliary targets (S3).}
+
+\subsection{Tests of prognosis}
+\tbd{OS, PFS, DSS, platinum response; literature panels vs 500 random panels; clinical covariates unpenalized; the gate (H3).}
+
+\subsection{Pre-registration and multiple testing}
+\tbd{Research log, decision rules, Holm correction per round, exploratory leads.}
+
+\section{Results}
+\subsection{The network predicts later literature links}
+\tbd{H1, H4, H2.}
+\subsection{Network links agree with tumour expression and subtype}
+\tbd{H5, H6, H7, H7c, H7d.}
+\subsection{H\&E slides show network genes better than matched genes}
+\tbd{S1, S4, S5, S6, S6b; the falling gap 0.080, 0.039, 0.021. Fig. with the H\&E and FAP examples (nets/img/).}
+\subsection{Negative results}
+\tbd{S2, S2b, S3, H3 and the overall-survival tests.}
+
+\begin{table}[t]
+  \centering
+  \caption{\tbd{All hypotheses with pass or fail, effect and p value (see the results page).}}
+  \label{tab:hyp}
+  \begin{tabular}{llll}
+    \toprule
+    ID & Hypothesis & Result & Effect \\
+    \midrule
+    \tbd{rows} & & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Discussion}
+% One paragraph: question, answer, main numbers. Then prior work (text-mining
+% networks, expression prediction from slides), then limitations in order
+% (first, second, ..., finally), each with its consequence, then the conclusion.
+\tbd{Discussion}
+
+\section*{Data and code availability}
+\tbd{Repository link, TCGA-OV via GDC and cBioPortal.}
+
+\nocite{*} % template only: shows the 13 checked references; remove when the text cites them
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+\end{document}

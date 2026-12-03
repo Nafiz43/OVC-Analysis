@@ -93,3 +93,122 @@ predicts known interactions a little (H2), and its links match tumour co-express
 (H5, H6). Genes near the seeds carry more subtype information than random genes (H7, H7b;
 exploratory). Not supported: any literature panel, module or weighting beats random genes for
 OS, PFS, DSS or platinum response (H3 and earlier tests).
+
+## Round 5: slides (written 2026-12-01, before any slide was tiled or any feature was computed)
+Data: one frozen-section tumour slide (TS or BS) per patient from GDC TCGA-OV, for the 290 cohort
+patients with a TCGA mRNA subtype (Proliferative 78, Immunoreactive 76, Mesenchymal 69,
+Differentiated 67). Encoder: Phikon-v2 (open; UNI and the other gated models are not available to
+us yet). Tiles: 224 px at about 0.5 um/px, tissue only, at most 4,000 per slide. Slide feature for
+S1 and S2 = mean of the tile features. CV: 5-fold stratified on subtype, 5 repeats, fixed seeds.
+- **S1 (gate).** Slide features predict the subtype. Ridge logistic regression, macro one-vs-rest
+  AUC out of fold. Pass: 95% patient-bootstrap CI above 0.5. If S1 fails, S2 and S3 are not run.
+- **S2.** Literature-module scores are easier to predict from slides than random gene sets.
+  Module score = mean z-scored mRNA of the module's genes (modules of corpus 4,011 with >= 3
+  genes in mRNA). Model: ridge regression on the slide feature; statistic: out-of-fold Pearson r.
+  Null: 20 random sets per module, same size, from the network genes in mRNA.
+  Pass: one-sided Mann-Whitney (module r > null r) p < 0.05.
+- **S2b (the strict form of S2).** As S2, but each null set also matches its module on within-set
+  mean pairwise r (co-expression), because a co-expressed set has a stronger score signal and
+  H5 showed that modules are co-expressed. Matching: the 20 of 5,000 random draws with the
+  nearest mean r. Pass: p < 0.05.
+- **S3.** An attention MIL model (ABMIL) for subtype gains from an auxiliary task that predicts the
+  literature-module scores, more than from the same auxiliary task on random gene sets (same
+  number and sizes). Arms: none, literature modules, random sets, Reactome sets (same number,
+  best size match). Same folds for all arms. Pass: macro AUC (literature) - AUC (random) > 0,
+  one-sided patient-bootstrap p < 0.05.
+- Confirmatory: S2, S2b, S3 with Holm correction (x3). My expectation before the run: S1 pass,
+  S2 pass, S2b unsure, S3 fail (290 patients is small for a multi-task gain).
+
+## Round 6: gene-level slide predictability (written 2026-12-01, before running; the idea came
+from the 276-patient preview of round 5, so a pass is a lead, not a confirmation)
+Same 290 patients, folds and slide features as round 5. Per gene: RidgeCV from the mean tile
+feature to the gene's z-scored mRNA, out-of-fold Pearson r (averaged over 5 repeats).
+- **S4.** The 900 network genes are easier to predict from slides than genes outside the
+  network. Null: 3 non-network genes per network gene, drawn from the same mRNA-SD decile
+  (deciles over all eligible genes). Pass: one-sided Mann-Whitney p < 0.05.
+- **S4b.** Inside the network, genes that the literature names more (weighted degree) are easier
+  to predict. Pass: Spearman rho > 0, one-sided p < 0.05.
+- **S4c (control for S4b).** As S4b, but partial Spearman with mRNA SD regressed out of both
+  ranks. Pass: as S4b.
+My expectation: S4 pass (well-studied genes are often immune, stromal and cycle markers that
+show in H&E), S4b unsure, S4c weaker than S4b.
+- S4 PASS (lead). Median out-of-fold r: network genes 0.217 (n 900) vs SD-matched non-network
+  genes 0.137 (n 2,700), one-sided Mann-Whitney p = 5.3e-29.
+- S4b FAIL. Spearman(weighted degree, r) = 0.033, p = 0.16.
+- S4c FAIL. Partial Spearman with SD removed = 0.030, p = 0.18.
+  Reading: being in the network matters, but how often the literature names a gene does not.
+
+## Round 7: is S4 only expression connectivity? (written before running)
+A gene that co-varies with many genes often tracks tissue make-up (immune, stroma, cycling),
+which H&E shows. Network genes may be such hubs.
+- **S5.** S4 holds against non-network genes matched jointly on mRNA-SD quintile and
+  expression-connectivity quintile (25 bins). Connectivity = mean |Pearson r| of the gene with
+  2,000 random reference genes (seed 0) over the 290 patients. Null: 3 genes per network gene
+  from its bin. Same model and folds as S4. Pass: one-sided Mann-Whitney p < 0.05.
+- **S5b (reported).** Median connectivity of network genes vs all other eligible genes.
+My expectation: the gap shrinks a lot; S5 unsure.
+- Round 5 results (290 patients; a 276-patient preview with 14 failed downloads is not counted):
+  - S1 PASS. Macro AUC 0.800 (95% CI 0.764 to 0.835).
+  - S2 FAIL. Median out-of-fold r: modules 0.257 vs size-matched random sets 0.282, p = 0.81.
+  - S2b FAIL. vs co-expression-matched sets 0.423, p = 1. Image predictability of a gene-set
+    score follows its co-expression; literature modules are below their co-expression match.
+  - S3 FAIL. ABMIL macro AUC: none 0.807, literature 0.813, random 0.817, Reactome 0.820.
+    Literature - random -0.0044 (95% CI -0.0124 to +0.0043), p = 0.84. Literature - none
+    +0.0063, p = 0.074 (the preview showed +0.0146; it did not hold).
+  - Holm over S2, S2b, S3: nothing passes.
+- Round 7 results:
+  - S5b. Median connectivity: network genes 0.105 vs others 0.094.
+  - S5 PASS (lead). With non-network genes matched on SD quintile x connectivity quintile:
+    median r 0.217 vs 0.178, one-sided Mann-Whitney p = 2.7e-09. Connectivity explains about half
+    of the S4 gap (0.080 -> 0.039), and the rest stays.
+  Open confounds: absolute expression level (the z-scored table does not hold it) and cohort;
+  the next checks are raw RSEM expression level as a third matching variable, and an external
+  cohort with slides and RNA (for example CPTAC-OV).
+
+## Round 8 (written 2026-12-02, before running)
+Finding before the round: the mRNA table is already z-scored per gene over the TCGA cohort.
+Over the S4 genes, the mRNA SD has IQR 0.982 to 1.007. Thus the "SD-matched" nulls in H7b and
+S4 matched almost nothing. H7b and S4 are in effect "vs random genes". S5 (connectivity) stays
+the real control. This round replaces SD with controls that have a range.
+- **H7c.** H7 holds when the genes that carry the most subtype signal are removed. Remove the
+  1,500 eligible genes with the highest Kruskal-Wallis H (mRNA vs subtype, all cohort patients)
+  from the ring pool and from the random pool. Then do H7 again (200 vs 200 panels of 30 genes,
+  same CV). The 1,500 matches the gene count of the TCGA 2011 subtype clustering. Pass:
+  Mann-Whitney one-sided p < 0.05.
+- **H7d.** H7 holds against random panels matched on expression connectivity (S5 definition,
+  2,000 reference genes, seed 0), quintile mix the same as each ring panel. Full pools.
+  Pass: as H7.
+- **S6.** S4 holds against non-network genes matched jointly on connectivity quintile and
+  subtype eta-squared quintile (25 bins; eta-squared = fraction of the gene's mRNA variance that the
+  four subtypes explain, 290 slide patients). Reason: network genes carry subtype signal (H7),
+  and slides predict subtype (S1), so S4 can come only through subtype. Same model and folds
+  as S4. Pass: one-sided Mann-Whitney p < 0.05.
+- **S6b (reported, not tested).** As S6, but the target is the gene's mRNA with the subtype
+  means removed (within-subtype expression). The subtype means use all 290 patients, so this
+  is descriptive only.
+- Holm x3 over H7c, H7d, S6. A pass in H7c or H7d is still a lead (H7 came from the data).
+My expectation: H7c pass but with a smaller gap; H7d pass; S6 unsure, a smaller gap than S5.
+- Round 8 results (S6, 290 patients):
+  - Median subtype eta-squared: network genes 0.084 vs others 0.049.
+  - S6 PASS (lead). Null matched on connectivity quintile x subtype eta-squared quintile: median r
+    0.217 vs 0.196, one-sided Mann-Whitney p = 7.1e-05. The gap falls again (S4 0.080, S5 0.039,
+    S6 0.021), but it stays.
+  - S6b (reported). Within-subtype expression: median r 0.081 (network) vs 0.048 (matched),
+    p = 3.8e-08. Slides predict network genes better also inside a subtype.
+- Round 8 results (H7c, H7d; 200 panels per arm; new draws, so the H7 numbers move a little):
+  - H7d PASS (lead). Full pools: ring panels 0.902 (IQR 0.888-0.911) vs random 0.842 (p 2.1e-52),
+    SD-matched 0.851 (p 7.5e-46), connectivity-matched 0.869 (IQR 0.852-0.887), p = 4.2e-30.
+    Median connectivity: ring genes 0.108 vs pool 0.097.
+  - H7c PASS (lead). 140 of the 625 ring genes (22%) are in the top 1,500 subtype genes, vs 8.6% of
+    all eligible genes. Without the top 1,500: 485 ring genes; ring 0.816 vs random 0.793
+    (p 3e-21), connectivity-matched 0.801 (p 4.5e-13). The gap falls from 0.060 to 0.023 but stays.
+  - Holm x3 over H7c, H7d, S6 (worst p 7.1e-05 x3): all pass.
+
+## Summary after round 8
+The literature network carries tumour biology that H&E shows. Slides predict the expression of
+network genes better than random genes, also after matching on connectivity and on subtype
+signal (S6), and also inside a subtype (S6b). Each control takes away a part of the gap
+(0.080 -> 0.039 -> 0.021). Genes near the seeds hold subtype signal beyond the top subtype genes
+and beyond connectivity (H7c, H7d). The network does not help as an auxiliary target for an
+ABMIL subtype model (S3), and it does not help prognosis. All of this is one cohort (TCGA-OV).
+Next: an external cohort with slides and RNA (CPTAC-OV) for S6, and with subtype calls for H7.

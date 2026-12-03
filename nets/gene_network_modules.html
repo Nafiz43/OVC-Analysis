@@ -100,10 +100,18 @@ code{font-size:.92em;background:var(--faint);padding:1px 4px;border-radius:4px}
   <tr><td>H5</td><td>Co-mention links match tumour co-expression (TCGA-OV mRNA) beyond gene degree</td><td class="ok">Pass</td><td>mean |r| 0.184 vs 0.117 in 1,000 rewired networks (z = 53)</td><td>0.001</td></tr>
   <tr><td>H6</td><td>H5 without same-family links (e.g. COL1A1–COL1A2)</td><td class="ok">Pass</td><td>0.169 vs 0.117 (z = 42)</td><td>0.001</td></tr>
   <tr><td>H3</td><td>Literature gene panels beat random panels for PFS, DSS, platinum response or subtype (Level 1 gate)</td><td class="no">Fail</td><td>PFS, DSS, platinum: best +0.012. Subtype: +0.082, but the random-ranking control also won</td><td>q ≥ 0.56 (survival, platinum)</td></tr>
-  <tr><td>H7</td><td>Genes near the seeds (rings T1–T3) predict TCGA subtype better than random genes (exploratory, from H3)</td><td class="ok">Pass, lead</td><td>macro AUC 0.902 vs 0.846 (random) and 0.852 (variance-matched)</td><td>&lt;1e-47</td></tr>
+  <tr><td>H7</td><td>Genes near the seeds (rings T1–T3) predict TCGA subtype better than random genes (exploratory, from H3)</td><td class="ok">Pass, lead</td><td>macro AUC 0.902 vs 0.846 (random) and 0.852 ("variance-matched", but see round 8: the match was empty)</td><td>&lt;1e-47</td></tr>
+  <tr><td>S1</td><td>Phikon-v2 slide features predict TCGA subtype (gate for the slide tests)</td><td class="ok">Pass</td><td>macro AUC 0.800 (95% CI 0.764 to 0.835), 290 patients</td><td>CI &gt; 0.5</td></tr>
+  <tr><td>S2</td><td>Slides predict literature-module scores better than random gene-set scores</td><td class="no">Fail</td><td>median r 0.257 vs 0.282 (random) and 0.423 (co-expression-matched)</td><td>0.81, 1</td></tr>
+  <tr><td>S3</td><td>Module scores as an auxiliary ABMIL task beat random gene-set targets for subtype</td><td class="no">Fail</td><td>AUC 0.813 vs 0.817 (−0.004, CI −0.012 to +0.004); none 0.807, Reactome 0.820</td><td>0.84</td></tr>
+  <tr><td>S4</td><td>Slides predict the mRNA of network genes better than other genes (lead)</td><td class="ok">Pass, lead</td><td>median r 0.217 vs 0.137; literature weight does not matter (S4b, S4c fail)</td><td>5.3e-29</td></tr>
+  <tr><td>S5</td><td>S4 with null genes matched on expression connectivity</td><td class="ok">Pass, lead</td><td>0.217 vs 0.178 (gap halves)</td><td>2.7e-9</td></tr>
+  <tr><td>S6</td><td>S4 with null genes matched on connectivity and subtype signal (round 8)</td><td class="ok">Pass, lead</td><td>0.217 vs 0.196; inside a subtype 0.081 vs 0.048</td><td>7.1e-5</td></tr>
+  <tr><td>H7c</td><td>H7 without the 1,500 strongest subtype genes (round 8)</td><td class="ok">Pass, lead</td><td>0.816 vs 0.793 (random), 0.801 (connectivity-matched)</td><td>3e-21</td></tr>
+  <tr><td>H7d</td><td>H7 against connectivity-matched panels (round 8)</td><td class="ok">Pass, lead</td><td>0.902 vs 0.869</td><td>4.2e-30</td></tr>
   <tr><td>–</td><td>Earlier: tiers, modules or network weights add to the clinical model for overall survival</td><td class="no">Fail</td><td>best +0.004 C over clinical 0.622</td><td>q = 1</td></tr>
   </tbody></table></div>
-  <p class="note">H1, H2 and H4 use a bootstrap over genes (2,000 resamples), because pairs share genes. Popularity = articles naming each gene and its degree. Structure = common neighbours, Adamic-Adar and resource allocation; models are 5-fold cross-validated logistic regressions. Caveats: STRING's curated-database channel is partly built from the literature; the most co-mentioned pairs are slightly less co-expressed (Spearman ρ = −0.09); H7 needs an independent cohort before it counts as a finding. Made with code/temporal_link_validation.py, code/validate_gene_modules.py, survival/experiments.py and survival/ring_vs_random.py.</p>
+  <p class="note">H1, H2 and H4 use a bootstrap over genes (2,000 resamples), because pairs share genes. Popularity = articles naming each gene and its degree. Structure = common neighbours, Adamic-Adar and resource allocation; models are 5-fold cross-validated logistic regressions. Caveats: STRING's curated-database channel is partly built from the literature; the most co-mentioned pairs are slightly less co-expressed (Spearman ρ = −0.09); H7 and S4 to S6 need an independent cohort before they count as findings. Made with code/temporal_link_validation.py, code/validate_gene_modules.py, survival/experiments.py and survival/ring_vs_random.py and survival/slide_experiments.py.</p>
 </div></section>
 <section class="band" style="border-top:1px solid var(--rule)"><div class="wrap">
   <h2>The hypotheses in depth</h2>
@@ -197,7 +205,7 @@ code{font-size:.92em;background:var(--faint);padding:1px 4px;border-radius:4px}
     <dt>Decision rule</dt><dd>Pass when the one-sided Mann-Whitney p is below 0.05.</dd>
     <dt>Result</dt><dd>Median AUC 0.902 for ring panels, 0.846 for random panels (p = 6.6e-54) and 0.852 for variance-matched panels (p = 6.5e-48). The clinical model alone gives 0.580.</dd>
     <dt>What it means</dt><dd>The neighbourhood of the classic ovarian cancer genes is rich in genes that separate the tumour subtypes.</dd>
-    <dt>Limits</dt><dd>We wrote H7 after we saw the H3 result. Thus it is a lead, not a finding. TCGA defined the subtypes by clustering mRNA data, and well-studied genes can be among the genes that define the subtypes. Before we call this a finding, we must do two checks. First, measure the overlap of the ring genes with the subtype-defining gene list. Then, confirm the result in an independent cohort with subtype calls, for example GSE9891.</dd>
+    <dt>Limits</dt><dd>We wrote H7 after we saw the H3 result. Thus it is a lead, not a finding. TCGA defined the subtypes by clustering mRNA data, and well-studied genes can be among the genes that define the subtypes. Round 8 did the first check (H7c): the ring genes are enriched in subtype genes, but a signal stays without them. The mRNA table is z-scored per gene, so the variance match of H7b matched almost nothing; H7d uses connectivity instead. Still to do: confirm the result in an independent cohort with subtype calls, for example GSE9891.</dd>
   </dl></details>
 
   <details><summary><span>Earlier</span> Literature genes improve overall survival prediction <em class="no">Fail</em></summary>
@@ -207,16 +215,127 @@ code{font-size:.92em;background:var(--faint);padding:1px 4px;border-radius:4px}
     <dt>What it means</dt><dd>The network is not a prognostic tool for OS in TCGA-OV.</dd>
   </dl></details>
 
+
+  <div class="prose">
+  <h3>Rounds 5 to 7: the network and H&amp;E slides</h3>
+  <p>Data: one frozen-section tumour slide per patient from GDC TCGA-OV, for the 290 patients with a TCGA subtype (Proliferative 78, Immunoreactive 76, Mesenchymal 69, Differentiated 67). Encoder: Phikon-v2 (open; UNI is gated). Tiles: 224 px at about 0.5 µm/px, tissue only, at most 4,000 per slide. CV: 5-fold stratified on subtype, 5 repeats. We wrote each test before we tiled a slide or computed a feature.</p>
+  </div>
+
+  <details><summary><span>S1</span> Slide features predict the tumour subtype (gate) <em class="ok">Pass</em></summary>
+  <dl class="h">
+    <dt>Reason</dt><dd>If the slides do not show the subtype, a network prior cannot help a slide model. S1 is the gate for S2 and S3.</dd>
+    <dt>Method</dt><dd>Mean tile feature per slide, ridge logistic regression (C chosen inside the training folds), macro one-vs-rest AUC out of fold.</dd>
+    <dt>Decision rule</dt><dd>Pass when the 95% patient-bootstrap CI is above 0.5.</dd>
+    <dt>Result</dt><dd>Macro AUC 0.800 (95% CI 0.764 to 0.835).</dd>
+  </dl></details>
+
+  <details><summary><span>S2</span> Slides predict literature-module scores better than random gene-set scores <em class="no">Fail</em></summary>
+  <dl class="h">
+    <dt>Method</dt><dd>Module score = mean z-scored mRNA of the module genes (41 modules with 3 or more genes). Ridge regression from the slide feature; out-of-fold Pearson r. Null S2: 20 random sets per module, same size. Null S2b: 20 sets that also match the module on mean within-set co-expression.</dd>
+    <dt>Result</dt><dd>Median r: modules 0.257, random sets 0.282 (p = 0.81), co-expression-matched sets 0.423 (p = 1).</dd>
+    <dt>What it means</dt><dd>How well a slide predicts a gene-set score follows the co-expression of the set. The literature modules are below their co-expression match.</dd>
+  </dl></details>
+
+  <details><summary><span>S3</span> Module scores as an auxiliary task help an attention MIL model for subtype <em class="no">Fail</em></summary>
+  <dl class="h">
+    <dt>Method</dt><dd>Gated-attention MIL (ABMIL) on the tile features, a subtype head and an auxiliary head that regresses gene-set scores. Four arms with the same folds: no auxiliary task, literature modules, random sets (same number and sizes), Reactome sets (nearest size).</dd>
+    <dt>Decision rule</dt><dd>Pass when AUC(literature) − AUC(random) &gt; 0 with one-sided patient-bootstrap p &lt; 0.05 (Holm x3 with S2, S2b).</dd>
+    <dt>Result</dt><dd>Macro AUC: none 0.807, literature 0.813, random 0.817, Reactome 0.820. Literature − random −0.0044 (95% CI −0.0124 to +0.0043), p = 0.84. Literature − none +0.0063, p = 0.074 (the 276-patient preview showed +0.015; it did not hold).</dd>
+    <dt>What it means</dt><dd>Any expression target helps the model a little. The literature modules give nothing more than random gene sets. This was the main claim of the first paper draft, so the draft needs a new framing.</dd>
+  </dl></details>
+
+  <details><summary><span>S4</span> Slides predict the expression of network genes better than other genes <em class="ok">Pass, lead</em></summary>
+  <dl class="h">
+    <dt>Background</dt><dd>This idea came from the 276-patient preview of round 5. Thus a pass is a lead.</dd>
+    <dt>Method</dt><dd>Per gene: RidgeCV from the mean tile feature to the z-scored mRNA, out-of-fold Pearson r. 900 network genes vs 2,700 non-network genes (3 per network gene, same mRNA-SD decile). S4b: Spearman of weighted degree with r, inside the network. S4c: S4b with SD removed.</dd>
+    <dt>Result</dt><dd>Median r 0.217 (network) vs 0.137 (others), p = 5.3e-29. S4b ρ = 0.033 (p = 0.16, fail). S4c 0.030 (p = 0.18, fail).</dd>
+    <dt>What it means</dt><dd>Membership in the network matters. How often the literature names a gene does not.</dd>
+    <dt>Limits</dt><dd>In round 8 we found that the mRNA table is already z-scored per gene (SD IQR 0.982 to 1.007). Thus the SD matching in S4 (and in H7b) matched almost nothing. S4 is in effect "network genes vs random genes".</dd>
+  </dl></details>
+
+  <details><summary><span>S5</span> S4 is not only expression connectivity <em class="ok">Pass, lead</em></summary>
+  <dl class="h">
+    <dt>Reason</dt><dd>A gene that co-varies with many genes often tracks tissue make-up (immune cells, stroma, cycling cells), and H&amp;E shows tissue make-up. Network genes can be such hubs.</dd>
+    <dt>Method</dt><dd>As S4, but the null genes match each network gene on SD quintile x connectivity quintile (25 bins). Connectivity = mean |r| with 2,000 random reference genes.</dd>
+    <dt>Result</dt><dd>Median connectivity 0.105 (network) vs 0.094 (others). Median r 0.217 vs 0.178, p = 2.7e-9. Connectivity explains about half of the S4 gap (0.080 to 0.039). The rest stays.</dd>
+  </dl></details>
+  <div class="prose">
+  <h3>Round 8: stricter controls (2 December 2026)</h3>
+  <p>Before this round we found that the mRNA table is already z-scored per gene, so the variance-matched nulls of H7b and S4 matched almost nothing. Round 8 uses controls that have a real range: expression connectivity, and the subtype signal of each gene. Holm x3 over H7c, H7d and S6.</p>
+  </div>
+
+  <details><summary><span>H7c</span> H7 without the 1,500 strongest subtype genes <em class="ok">Pass, lead</em></summary>
+  <dl class="h">
+    <dt>Reason</dt><dd>TCGA defined the subtypes by clustering mRNA. If the ring genes are only the genes that define the subtypes, H7 is circular.</dd>
+    <dt>Method</dt><dd>Remove the 1,500 eligible genes with the highest Kruskal-Wallis H (mRNA vs subtype) from the ring pool and from the random pool (TCGA 2011 clustered 1,500 genes). Then repeat H7: 200 vs 200 panels of 30 genes, same CV.</dd>
+    <dt>Result</dt><dd>140 of the 625 ring genes (22%) are in the top 1,500, against 8.6% of all eligible genes. Without them: ring panels 0.816 vs random 0.793 (p = 3e-21) and connectivity-matched 0.801 (p = 4.5e-13).</dd>
+    <dt>What it means</dt><dd>The ring genes are enriched in subtype genes, and this explains a part of H7 (gap 0.060 to 0.023). A signal stays after we remove them.</dd>
+  </dl></details>
+
+  <details><summary><span>H7d</span> H7 against connectivity-matched panels <em class="ok">Pass, lead</em></summary>
+  <dl class="h">
+    <dt>Method</dt><dd>As H7, with a fourth arm: random panels with the same mix of connectivity quintiles as each ring panel (connectivity as in S5).</dd>
+    <dt>Result</dt><dd>Ring panels 0.902 vs random 0.842 (p = 2.1e-52), SD-matched 0.851 (p = 7.5e-46), connectivity-matched 0.869 (p = 4.2e-30). Median connectivity: ring genes 0.108, all genes 0.097.</dd>
+  </dl></details>
+
+  <details open><summary><span>S6</span> S4 holds when the null genes match on connectivity and subtype signal <em class="ok">Pass, lead</em></summary>
+  <dl class="h">
+    <dt>Reason</dt><dd>Network genes carry subtype signal (H7), and slides predict the subtype (S1). Thus slides can predict network genes only through the subtype.</dd>
+    <dt>Method</dt><dd>As S5, but the 25 bins are connectivity quintile x subtype eta-squared quintile (eta-squared = part of the gene's variance that the 4 subtypes explain). S6b (reported only): the same genes, with the subtype means removed from the target.</dd>
+    <dt>Decision rule</dt><dd>Pass when the one-sided Mann-Whitney p is below 0.05.</dd>
+    <dt>Result</dt><dd>Median eta-squared 0.084 (network) vs 0.049 (others). Median r 0.217 vs 0.196, p = 7.1e-5. S6b, inside a subtype: 0.081 vs 0.048, p = 3.8e-8.</dd>
+    <dt>What it means</dt><dd>Each control takes away a part of the gap (S4 0.080, S5 0.039, S6 0.021), but a part stays. Slides see the network genes better than matched genes, also inside one subtype.</dd>
+    <dt>Limits</dt><dd>One cohort. The z-scored table does not hold absolute expression level. Confirmation needs an external cohort with slides and RNA (CPTAC-OV).</dd>
+  </dl></details>
+
+  <div class="prose">
+  <h3>What the slide model sees: four H&amp;E examples</h3>
+  <p>Left: the frozen-section H&amp;E slide. Right: the predicted expression of FAP for each tile, averaged over nearby tiles. FAP marks cancer-associated fibroblasts. It is one of the network genes that slides predict best (out-of-fold r 0.81). The 15 best-predicted network genes are all stromal or matrix-related (THBS2, FAP, seven collagens, FN1, CTSK, VCAN, LUM, PLAU, WISP1). Thus a part of S4 to S6 is tissue make-up, and the next control must use cell-type scores.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px;margin:12px 0 6px">
+    <figure style="margin:0">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <a href="img/he_mesenchymal.jpg"><img src="img/he_mesenchymal.jpg" alt="H&amp;E thumbnail, Mesenchymal example TCGA-57-1585" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+        <a href="img/he_mesenchymal_FAP.jpg"><img src="img/he_mesenchymal_FAP.jpg" alt="Predicted FAP heat map, Mesenchymal example TCGA-57-1585" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+      </div>
+      <figcaption class="note"><b>Mesenchymal</b> · TCGA-57-1585 · S1 p(true subtype) 0.991 · FAP measured z +1.32, predicted slide mean +1.65</figcaption>
+    </figure>
+    <figure style="margin:0">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <a href="img/he_immunoreactive.jpg"><img src="img/he_immunoreactive.jpg" alt="H&amp;E thumbnail, Immunoreactive example TCGA-31-1956" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+        <a href="img/he_immunoreactive_FAP.jpg"><img src="img/he_immunoreactive_FAP.jpg" alt="Predicted FAP heat map, Immunoreactive example TCGA-31-1956" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+      </div>
+      <figcaption class="note"><b>Immunoreactive</b> · TCGA-31-1956 · S1 p(true subtype) 0.934 · FAP measured z +1.23, predicted slide mean +1.04</figcaption>
+    </figure>
+    <figure style="margin:0">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <a href="img/he_differentiated.jpg"><img src="img/he_differentiated.jpg" alt="H&amp;E thumbnail, Differentiated example TCGA-23-2081" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+        <a href="img/he_differentiated_FAP.jpg"><img src="img/he_differentiated_FAP.jpg" alt="Predicted FAP heat map, Differentiated example TCGA-23-2081" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+      </div>
+      <figcaption class="note"><b>Differentiated</b> · TCGA-23-2081 · S1 p(true subtype) 0.886 · FAP measured z +0.71, predicted slide mean −0.06</figcaption>
+    </figure>
+    <figure style="margin:0">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <a href="img/he_proliferative.jpg"><img src="img/he_proliferative.jpg" alt="H&amp;E thumbnail, Proliferative example TCGA-25-1871" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+        <a href="img/he_proliferative_FAP.jpg"><img src="img/he_proliferative_FAP.jpg" alt="Predicted FAP heat map, Proliferative example TCGA-25-1871" loading="lazy" style="width:100%;display:block;border:1px solid var(--rule)"></a>
+      </div>
+      <figcaption class="note"><b>Proliferative</b> · TCGA-25-1871 · S1 p(true subtype) 0.993 · FAP measured z −1.46, predicted slide mean −0.77</figcaption>
+    </figure>
+  </div>
+  <p class="note">Patients: per subtype, the one with the highest out-of-fold S1 probability for its true subtype. Heat map: ridge regression from the mean tile feature (Phikon-v2) to FAP z-scored mRNA, fit on the other 289 patients, then applied to each tile; Gaussian smoothing (sigma 1.5 tiles); colour from the 5th (blue) to the 95th (yellow) percentile of that slide, so the colours show where inside one slide, not a level across slides. The slides are public TCGA-OV data from GDC. Made with survival/slide_figures.py. Click an image for full size.</p>
   <div class="prose">
   <h3>What we conclude</h3>
   <ul>
     <li>The co-mention network contains real information. It predicts new links in the literature, and its links agree with tumour biology.</li>
     <li>The network does not predict how long patients live, or if a tumour responds to platinum.</li>
+    <li>H&amp;E slides show the network genes better than matched genes (S4 to S6). Each control takes away a part of the gap, but a part stays, also inside one subtype. How often the literature names a gene does not matter.</li>
+    <li>As an auxiliary target for a slide model, the network modules give nothing more than random gene sets (S3).</li>
     <li>The useful applications are research questions and biology, not prognosis: suggest gene pairs to study next, and find gene groups that work together.</li>
   </ul>
   <h3>Next steps</h3>
   <ul>
-    <li>H7: measure the overlap with the subtype-defining genes, then test the result in an independent cohort.</li>
+    <li>S6 and H7: confirm in an independent cohort. CPTAC-OV has slides and RNA (S6); GSE9891 has subtype calls (H7).</li>
+    <li>S6: add absolute expression level as a third control. It needs the raw RSEM table, because our table is z-scored.</li>
     <li>H1: repeat with a larger corpus, and with a split by research group to remove repeated authors.</li>
     <li>Use an LLM to label the direction and sign of each link (activates, inhibits). Then check the signs against SIGNOR or OmniPath.</li>
   </ul>
