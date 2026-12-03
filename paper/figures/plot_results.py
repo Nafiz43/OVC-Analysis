@@ -7,6 +7,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
+from matplotlib.colors import LinearSegmentedColormap, Normalize
+from matplotlib.cm import ScalarMappable
 from matplotlib.gridspec import GridSpecFromSubplotSpec
 
 HERE = Path(__file__).resolve().parent
@@ -99,22 +101,22 @@ def slides():
     fig = plt.figure(figsize=(7.6, 5.8), layout="constrained")
     layout = fig.add_gridspec(1, 2, width_ratios=[1.08, 1])
     ax = fig.add_subplot(layout[0])
-    groups, labels = [], []
+    network = samples(DATA / "slides" / "s6_gene_r.csv", "network", "r")["1"]
+    groups, labels = [network], ["Network"]
     for number, label in [(4, "Random"), (5, "Connectivity"), (6, "Connectivity + subtype")]:
         data = samples(DATA / "slides" / f"s{number}_gene_r.csv", "network", "r")
         groups.append(data["0"])
         labels.append(label)
-    groups.append(data["1"])
-    labels.append("Network")
-    boxplot(ax, groups, labels, [GRAY, GRAY, GRAY, BLUE], horizontal=True)
+    boxplot(ax, groups, labels, [BLUE, GRAY, GRAY, GRAY], horizontal=True)
     ax.invert_yaxis()
     ax.set(xlabel="Out-of-fold expression correlation (r)", xlim=(-.21, .57))
     ax.set_title("a)  Gene-level prediction", loc="left")
-    for row, gap in enumerate(["0.080", "0.039", "0.021"], start=1):
+    for row, gap in enumerate(["0.080", "0.039", "0.021"], start=2):
         ax.text(.55, row, gap, va="center", ha="right", fontsize=9,
                 bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.3})
 
-    pairs = GridSpecFromSubplotSpec(4, 2, subplot_spec=layout[1], hspace=.08, wspace=.04)
+    pairs = GridSpecFromSubplotSpec(5, 2, subplot_spec=layout[1], hspace=.08, wspace=.04,
+                                   height_ratios=[1, 1, 1, 1, .13])
     for row, subtype in enumerate(["mesenchymal", "immunoreactive", "differentiated", "proliferative"]):
         for col, suffix in enumerate(["", "_FAP"]):
             panel = fig.add_subplot(pairs[row, col])
@@ -125,6 +127,13 @@ def slides():
                 panel.set_title(["b)  H&E", "FAP tile score"][col], loc="left")
             if col == 0:
                 panel.set_ylabel(subtype.capitalize(), fontsize=9, rotation=90)
+    # Endpoints match the overlay ramp in survival/slide_figures.py.
+    ramp = LinearSegmentedColormap.from_list("fap", [(0.20, 0.35, 0.85), (1.0, 0.85, 0.10)])
+    bar_ax = fig.add_subplot(pairs[4, :])
+    bar = fig.colorbar(ScalarMappable(norm=Normalize(0, 1), cmap=ramp),
+                       cax=bar_ax, orientation="horizontal", ticks=[0, 1])
+    bar.set_ticklabels(["5th percentile", "95th percentile"])
+    bar.set_label("Within-slide FAP score", fontsize=9)
     save(fig, "slides.pdf")
 
 
