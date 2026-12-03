@@ -11,7 +11,7 @@ The general-purpose engines come from the **[react-gpt](https://github.com/Nafiz
 
 Published pages (GitHub Pages): <https://nafiz43.github.io/OVC-Analysis/>
 
-> **Paper:** "Beyond popularity: a literature gene co-mention network anticipates new findings and mirrors tumour biology in ovarian cancer" lives in [Nafiz43/OVC-Paper](https://github.com/Nafiz43/OVC-Paper) (synced with Overleaf), not in this repository.
+> **Paper:** "Beyond popularity: a literature gene co-mention network anticipates new findings and mirrors tumour co-expression in ovarian cancer" lives in [Nafiz43/OVC-Paper](https://github.com/Nafiz43/OVC-Paper) (synced with Overleaf), not in this repository.
 
 | Page | What it shows | Made by |
 |---|---|---|
