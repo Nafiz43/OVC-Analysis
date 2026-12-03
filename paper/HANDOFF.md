@@ -15,9 +15,10 @@ You are a researcher in biomedical informatics and computational pathology. Your
 1. Read Nafiz's paper-writing skill (Section 8) before you write anything. Follow it for every section.
 2. Read the HTML page, the research log and `results/README.md` in full before you write. All results are in the `results/` folder of the repository.
 3. Write the manuscript in LaTeX in the `paper/` folder of the `OVC-Analysis` repository. Start from the template `paper/main.tex` and `paper/refs.bib`. Build it with `tectonic main.tex` (in `paper/`). Use the framing in Section 3. Do not use the framing of the old MICCAI draft.
-4. Keep both figures in the main paper: Fig. 1 (methodology) and Fig. 2 (the tier figure: seeds and rings T1 to T3). See Section 7.
-5. Use only the numbers in the log. Do not run new experiments, and do not recompute numbers. If you think the paper needs an experiment, write it in a list for Nafiz (`open_items.md`, Section 10).
-6. Give Nafiz the manuscript (LaTeX), a list of open problems, and a table that shows the source of each number.
+4. Present the **OVC Gene Network Explorer** as a contribution of the paper: a public web tool. See Section 4b.
+5. Keep both figures in the main paper: Fig. 1 (methodology) and Fig. 2 (the tier figure: seeds and rings T1 to T3). See Section 7.
+6. Use only the numbers in the log. Do not run new experiments, and do not recompute numbers. If you think the paper needs an experiment, write it in a list for Nafiz (`open_items.md`, Section 10).
+7. Give Nafiz the manuscript (LaTeX), a list of open problems, and a table that shows the source of each number.
 
 ## 2. The study in short
 
@@ -82,6 +83,28 @@ The 15 best-predicted network genes are all stromal or matrix-related (THBS2 r =
 - Tiers, modules and network-weighted models for OS (clinical model C = 0.622): best +0.004, q = 1.
 - H3: literature panels vs 500 random panels for PFS, DSS, platinum and subtype. No configuration passed the gate. Subtype showed +0.082, but the random-ranking control also won.
 
+## 4b. The explorer tool (frame the paper with it)
+
+Link: https://nafiz43.github.io/OVC-Analysis/explorer/
+Source: `explorer/index.html` in the repository (one HTML file, no server, no install).
+
+The paper has two contributions: the validation study (Sections 3 and 4) and this tool. The tool lets a reader explore the gene co-mention network:
+- the tier plate: the 10 seed genes (T0) in the centre and rings T1 to T3 around them (the same view as Fig. 2);
+- a gene search: type a gene symbol (or the start of one) to select it in the plate, see its ring, module, metrics and strongest links, and filter the link table;
+- a choice of 9 ranking metrics for the genes in each tier (in-strength, degree, betweenness, PageRank and others);
+- a table of every gene in rings T0 to T3, a table of every link with its article count, and the gene modules with their checks against STRING, Reactome and co-expression.
+
+What to write:
+- Name the tool in the title or the abstract, and list it as a contribution at the end of the Introduction.
+- Add a Methods subsection "Interactive explorer": what it shows, the data behind it, and how it is built (a static web page from the network files).
+- Add a short Results paragraph with a use example. For example, search FAP or CD163 and describe what the reader sees (ring, links, module). Take every value that you report from the tool or the result files.
+- Add a figure with a screenshot of the tool (supplement, or main paper if the journal allows a fifth figure).
+- Give the link in the abstract and in "Data and code availability".
+- Do not claim a user study, usage numbers or clinical use. The tool is for research and exploration only.
+- If the journal has a software or application-note format (for example *Bioinformatics* Application Notes), tell Nafiz. A tool paper can be a better fit than a full article.
+
+If you think the tool needs a change (a feature, a label, a bug), write it in `open_items.md`. Do not change `explorer/index.html` yourself.
+
 ## 5. Things you must not say
 
 - Do not say the network "improves" a slide model or prognosis.
@@ -132,6 +155,7 @@ The repository is private. Ask Nafiz for read access. Read `SKILL.md` and its `r
 ## 9. Files and sources
 
 - Results page: link at the top.
+- Explorer tool: https://nafiz43.github.io/OVC-Analysis/explorer/ (source `explorer/index.html`).
 - Repository: `OVC-Analysis` (GitHub, Nafiz43). Start with `results/`: it holds every result file, the research log and the HTML page (`results/html/`), with a `README.md` that maps each file to its hypothesis. The important files are:
   - `paper/main.tex`, `paper/refs.bib`, `paper/figures/methodology.pdf`, `paper/figures/tiers_radial.pdf`: the LaTeX template, the 13 checked references, Fig. 1 (methodology) and Fig. 2 (tiers). Write here.
   - `nets/img/he_*.jpg`: the H&E thumbnails and FAP heat maps (from `survival/slide_figures.py`).
