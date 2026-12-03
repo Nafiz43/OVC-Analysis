@@ -1,104 +1,221 @@
-% OVC literature-network paper: LaTeX template for the writer.
-% Read paper/HANDOFF.md first. Build: tectonic main.tex
-% Every \tbd{} must be gone before submission. Every number must come from
-% survival/data/research_log.md (list each one in paper/numbers_check.md).
-% This is a neutral article template. When Nafiz picks the journal, move the text
-% into that journal's class (for example elsarticle for J Biomed Inform).
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
-\usepackage{booktabs}
-\usepackage{xcolor}
+\usepackage{booktabs,longtable,array}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
-\newcommand{\tbd}[1]{\textcolor{red}{[TBD: #1]}}
+\setlength{\emergencystretch}{1em}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 
-\title{\tbd{title}. Working title: Does a literature co-mention network capture tumour biology? Validation against time, tumour expression and histology in ovarian cancer}
-\author{\tbd{authors and affiliations: ask Nafiz}}
+\title{Literature gene co-mentions capture tumour co-expression and histology-associated signals in ovarian cancer}
+\author{Nafiz Imtiaz Khan\textsuperscript{1}, Lakshmi Mohandas\textsuperscript{2},\\
+Moushumi Suryavanshi\textsuperscript{2}, Vladimir Filkov\textsuperscript{1}\\[.5em]
+\small\textsuperscript{1}University of California, Davis, Davis, California, USA\\
+\small\textsuperscript{2}Amrita Vishwa Vidyapeetham, Faridabad, India}
 \date{}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-\tbd{Purpose: mirror the primary-goal sentence of the Introduction.}
-\tbd{Methods: corpus, network, three tests (later papers, TCGA-OV mRNA, H\&E slides), prognosis tests, pre-registration.}
-\tbd{Results: the main numbers of H1, H5, S6 and H7c, and the negative results (S3, prognosis).}
-\tbd{Conclusion: careful, names the next study (external cohort).}
+We tested whether gene co-mentions in cancer papers correspond to tumour expression and histology in ovarian cancer. From 4,011 articles, we built a network of 900 genes and 4,613 links. Network structure increased the area under the receiver operating characteristic curve for later literature links from 0.842 to 0.882 beyond gene popularity. Mean absolute co-expression in TCGA-OV tumours was 0.184 for observed links and 0.117 for degree-preserving controls.
+
+Exploratory slide models gave median gene expression correlations of 0.217 for network genes and 0.196 for genes matched on connectivity and subtype association. After removal of the most subtype-associated genes, seed-ring panels classified subtype with median macro AUC 0.816 versus 0.801 for connectivity-matched panels. Literature features did not improve prognosis or auxiliary supervision for slide classification under the tested comparisons. The subtype and slide results warrant external validation.
 \end{abstract}
 
+\noindent\textbf{Keywords.} Ovarian cancer, literature mining, gene co-mention, tumour co-expression, histology
+
 \section{Introduction}
-% Paragraph chain (see the writing skill): how papers name genes together ->
-% co-mention networks are cheap and need no language model -> they are rarely
-% tested against data that does not come from text -> our three tests ->
-% primary goal sentence and testable hypotheses -> scope of the contribution.
-\tbd{Introduction}
+Cancer papers often name several genes in the same sentence. Authors may report a shared pathway, compare biomarkers or list genes in a panel. Repeated co-mentions can therefore form a gene network with a simple text search and no language model \citep{jensen2006literature}. Its edges reflect what authors discuss and can mix biological relationships with research attention.
 
-\section{Methods}
-\subsection{Overview}
-\tbd{Restate the aim, then walk Fig.~\ref{fig:method} from A to E.}
+Temporal evaluation can show whether a literature-derived pattern recurs in later reports \citep{tshitoyan2019unsupervised}. In a co-mention network, frequently discussed genes can acquire new links even when the graph adds little information. Common neighbours provide a separate source of evidence \citep{libennowell2007link,adamic2003friends,zhou2009predicting}. A test against later papers can measure the value of those neighbours beyond popularity. Direct tumour measurements are needed to assess whether that structure also corresponds to biology.
 
-\begin{figure}[t]
+The ovarian serous carcinoma cohort from The Cancer Genome Atlas (TCGA-OV) provides tumour expression profiles, molecular subtype labels and histology \citep{tcga2011ovarian,gdcslides}. Tumour mRNA allows a test of whether linked genes vary together across patients. Haematoxylin and eosin (H\&E) slides offer a separate measurement of tissue morphology. Prior work has shown that whole-slide images can predict bulk RNA expression \citep{schmauch2020hE2rna}. This makes it possible to ask whether expression of genes in the literature network is especially predictable from slides.
+
+We evaluated whether literature co-mentions recur in later studies and correspond to tumour expression and histology. We tested whether structure predicted later links beyond gene popularity and whether linked genes were more co-expressed than degree-matched links. We also asked whether slide features could predict network gene expression better than matched controls. Separate tests evaluated whether the network added value to prognosis or to image-based subtype classification.
+
+Figure~\ref{fig:method} shows the study design.
+
+\begin{figure}[!htbp]
   \centering
   \includegraphics[width=\textwidth]{figures/methodology.pdf}
-  \caption{\tbd{caption}. Study design. (A) The network is built from 4,011 deduplicated articles. (B) to (D) Three tests of the network: against later papers, against TCGA-OV tumour mRNA and against H\&E slides. (E) Tests of prognosis. Each hypothesis and its decision rule were written before the run.}
+  \caption{Study workflow. Panels A through E show network construction, temporal and protein-association checks, expression analyses, slide analyses and tests of clinical outcomes. Hypotheses and decision rules were recorded in the research log before each analysis run.}
   \label{fig:method}
 \end{figure}
 
-\subsection{Corpus and co-mention network}
-\tbd{PDF to text, deduplication (file hash, DOI and title, MinHash Jaccard $\geq$ 0.85), gene vocabulary, sentence co-mention, link rule ($\geq$ 2 articles), seeds and rings.}
-
-\subsection{Test against later papers}
-\tbd{H1, H4, H2: split years, candidate pairs, popularity and structure features, logistic regression with 5-fold CV, gene bootstrap.}
-
-\subsection{Test against tumour expression}
-\tbd{H5, H6: degree-preserving rewiring. H7, H7c, H7d: ring panels vs random, SD-matched and connectivity-matched panels; Kruskal-Wallis exclusion.}
-
-\subsection{Test against H\&E slides}
-\tbd{Data (290 frozen-section slides), tiling (224 px, about 0.5 $\mu$m/px, at most 4,000 tiles), Phikon-v2, S1 gate, per-gene ridge (S4 to S6, matched nulls), ABMIL with auxiliary targets (S3).}
-
-\subsection{Tests of prognosis}
-\tbd{OS, PFS, DSS, platinum response; literature panels vs 500 random panels; clinical covariates unpenalized; the gate (H3).}
-
-\subsection{Pre-registration and multiple testing}
-\tbd{Research log, decision rules, Holm correction per round, exploratory leads.}
-
 \section{Results}
-\subsection{The network predicts later literature links}
-\tbd{H1, H4, H2.}
-\subsection{Network links agree with tumour expression and subtype}
-\tbd{H5, H6, H7, H7c, H7d.}
-\subsection{H\&E slides show network genes better than matched genes}
-\tbd{S1, S4, S5, S6, S6b; the falling gap 0.080, 0.039, 0.021. Fig. with the H\&E and FAP examples (nets/img/).}
-\subsection{Negative results}
-\tbd{S2, S2b, S3, H3 and the overall-survival tests.}
+\subsection{Network and analysis settings}
+The corpus contained 4,011 articles, of which 3,902 had an assigned publication year. The full network comprised 900 genes and 4,613 links. The MinHash Jaccard threshold was 0.85. The 10 seeds were TP53, BRCA1, BRCA2, PIK3CA, KRAS, ARID1A, CCNE1, MYC, NF1 and RB1. Subtype panels used genes one to three links from the nearest seed (rings T1--T3).
 
-\begin{table}[t]
+\subsection{Network structure predicted later literature links}
+The primary cutoff was 2022. The temporal comparison used 5-fold cross-validation and 2,000 gene bootstrap samples. Figure~\ref{fig:temporal} shows the gain across cutoffs. At the primary cutoff, structure raised AUC from 0.842 to 0.882 (gain, 0.0397, 95\% CI, 0.0115 to 0.0701, $P=.0025$). The gain was positive at the other five cutoffs. These checks used 1,000 bootstrap samples per cutoff and the log treated them as robustness estimates.
+
+When both models included prior co-mention, structure raised AUC from 0.884 to 0.903. The gain was 0.0195 (95\% CI, 0.0024 to 0.0386, $P=.0145$). At the STRING evidence threshold of 0.4, 4,263 of the 124,487 candidates (3.4\%) were positive. Structure increased STRING AUC from 0.646 to 0.655 (gain, 0.0097, 95\% CI, 0.0043 to 0.0155, $P=.001$). Both the primary temporal and STRING comparisons passed the first-round Holm rule applied to the completed tests.
+
+\begin{figure}[!htbp]
   \centering
-  \caption{\tbd{All hypotheses with pass or fail, effect and p value (see the results page).}}
-  \label{tab:hyp}
-  \begin{tabular}{llll}
-    \toprule
-    ID & Hypothesis & Result & Effect \\
-    \midrule
-    \tbd{rows} & & & \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+  \includegraphics[width=.83\textwidth]{figures/temporal.pdf}
+  \caption{AUC gain from network structure over gene popularity by cutoff year. The diamond and bar show the primary cutoff and its recorded gene-bootstrap 95\% confidence interval. Circles show the other cutoff estimates. Their confidence intervals were unavailable in the saved results.}
+  \label{fig:temporal}
+\end{figure}
+
+\subsection{Network links agreed with tumour co-expression}
+Across the 4,613 observed edges, mean absolute Pearson correlation was 0.184, versus 0.117 across 1,000 degree-preserving rewirings ($P=.001$). Each rewiring used five edge swaps per edge. The null standard deviation was 0.0013 and its maximum was 0.121. Mean absolute correlation across all gene pairs was 0.132 (Fig.~\ref{fig:expression}a). We excluded 292 observed edges between genes that shared their first three symbol characters. The mean was 0.169 after exclusion versus 0.117 in the filtered null ($P=.001$). Edge weight had a weak inverse association with absolute co-expression (Spearman $\rho=-0.089$).
+
+\subsection{Seed-ring panels carried subtype information in TCGA-OV}
+We sampled 200 panels of 30 genes per arm from 625 eligible ring genes or the full eligible pool. Median macro AUC for ring panels was 0.902 (IQR, 0.887 to 0.916). Random panels reached 0.846 (IQR, 0.820 to 0.865, $P=6.6\times10^{-54}$ for the comparison). The clinical-only AUC was 0.580. The nominal expression-standard-deviation match had limited range (slide-gene SD IQR, 0.982 to 1.007).
+
+In the later draws, median AUC was 0.902 for ring panels, 0.842 for random panels and 0.869 for connectivity-matched panels. The ring versus matched comparison gave $P=4.2\times10^{-30}$. Matching used connectivity quintiles and a reference set of 2,000 genes.
+
+Among the 625 ring genes, 140 (22\%) were in the 1,500 genes most associated with subtype, versus 8.6\% of all eligible genes. After their removal, median AUC was 0.816 for ring panels, 0.793 for random panels ($P=3\times10^{-21}$) and 0.801 for connectivity-matched panels ($P=4.5\times10^{-13}$). Both prespecified comparisons from the later round passed its Holm rule and remain exploratory (Fig.~\ref{fig:expression}b,c).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/expression.pdf}
+  \caption{Tumour expression analyses. a) Recorded summaries of absolute co-expression for observed edges and rewired controls. The rewired dot gives the null mean and its tick marks the maximum. The individual rewiring results were unavailable. b,c) Saved panel AUC distributions for the full pool and after exclusion of the most subtype-associated genes. Boxes show medians and interquartile ranges, and whiskers show the range within 1.5 interquartile ranges from each box.}
+  \label{fig:expression}
+\end{figure}
+
+\subsection{Slide-derived expression estimates favoured network genes}
+The slide cohort comprised 290 patients with one frozen-section slide each. There were 78 proliferative, 76 immunoreactive, 69 mesenchymal and 67 differentiated cases. We used tissue tiles of 224 pixels at about $0.5\,\mu$m per pixel, with at most 4,000 tiles per slide. The slide analyses used 5-fold cross-validation with five repeats. The subtype gate passed the 0.50 threshold with macro AUC 0.800 (95\% CI, 0.764 to 0.835).
+
+Median held-out expression correlation was 0.217 for the 900 network genes and 0.137 for 2,700 sampled non-network genes ($P=5.3\times10^{-29}$). The matched control median rose to 0.178 with connectivity ($P=2.7\times10^{-9}$) and 0.196 with connectivity and subtype association ($P=7.1\times10^{-5}$). The median gap fell from 0.080 to 0.039 and then to 0.021 (Fig.~\ref{fig:slides}a). The joint comparison passed the later-round Holm rule. In the descriptive subtype-centred analysis, the median correlation was 0.081 versus 0.048.
+
+Within the network, weighted degree did not pass its test (Spearman $\rho=0.033$, $P=.16$). The adjustment for expression standard deviation gave a partial correlation of 0.030 ($P=.18$). The genes with the highest prediction correlations included the matrix-associated gene THBS2 and the stromal marker FAP. Fig.~\ref{fig:slides}b shows FAP maps for selected cases across the four subtypes.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/slides.pdf}
+  \caption{Gene-level slide prediction and selected FAP maps. a) Held-out expression correlations under successively stricter controls. Labels give recorded median gaps. b) Frozen-section H\&E thumbnails and paired tile-level FAP model scores. Rows correspond to distinct patients. The colour scale is relative within each slide. The maps illustrate model scores and have no spatial expression ground truth.}
+  \label{fig:slides}
+\end{figure}
+
+\subsection{Module and clinical-outcome tests did not meet their criteria}
+The module analysis required at least three genes with measured mRNA per module. The size-matched comparison used 20 random sets per module. The co-expression match retained the 20 closest sets among 5,000 draws. Slide-derived literature-module scores had median correlation 0.257, versus 0.282 for size-matched sets ($P=.81$) and 0.423 for co-expression-matched sets ($P=1$).
+
+ABMIL yielded macro AUCs of 0.807 with no auxiliary task and 0.813 with literature modules. The random and Reactome arms reached 0.817 and 0.820. The literature-minus-random difference was $-0.0044$ (95\% CI, $-0.0124$ to $0.0043$, $P=.84$). The literature-minus-no-task difference was 0.0063 ($P=.074$). None of the prespecified module comparisons passed correction.
+
+The earlier overall-survival analyses found no improvement from tiers, modules or network-based penalties. With clinical covariates alone, the concordance index was 0.622. The highest module increment was 0.004, with adjusted $q=1$.
+
+No ranking configuration met the first-level gate for progression-free survival, disease-specific survival, platinum response or subtype. Each target used 500 null panels. The best platinum increment over the null was 0.012 ($q=.56$). The subtype PageRank panel gained 0.082, but the random-ranking control also gained 0.067 and triggered the stop rule. Table~\ref{tab:hyp} summarises all tests.
+
+\begingroup
+\small
+\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{@{}L{.08\textwidth}L{.38\textwidth}L{.17\textwidth}L{.285\textwidth}@{}}
+\caption{Logged hypotheses, decision status and principal comparisons. Reported $P$ values are nominal. A lead met its comparison criterion in exploratory analyses.}\label{tab:hyp}\\
+\toprule
+ID & Comparison & Status & Principal result \\
+\midrule
+\endfirsthead
+\toprule
+ID & Comparison & Status & Principal result \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+H1 & Later links beyond popularity & Pass & $\Delta$AUC $+0.0397$ ($P=.0025$) \\
+H2 & STRING beyond popularity & Pass & $\Delta$AUC $+0.0097$ ($P=.001$) \\
+H3 & Ranked panels for clinical outcomes or subtype & Fail & No configuration passed \\
+H4 & Later links beyond prior co-mention & Pass & $\Delta$AUC $+0.0195$ ($P=.0145$) \\
+H5 & Absolute co-expression versus rewiring & Pass & $0.184$ vs $0.117$ ($P=.001$) \\
+H6 & Co-expression after prefix exclusion & Pass & $0.169$ vs $0.117$ ($P=.001$) \\
+H7 & Ring versus random panels & Lead & $0.902$ vs $0.846$ ($P=6.6\times10^{-54}$) \\
+H7b & Ring versus secondary random-gene comparator & Lead & $0.902$ vs $0.852$ ($P=6.5\times10^{-48}$) \\
+H7c & Ring versus controls after exclusion & Lead & $0.816$ vs $0.793$ ($P=3\times10^{-21}$) \\
+H7d & Ring versus connectivity-matched panels & Lead & $0.902$ vs $0.869$ ($P=4.2\times10^{-30}$) \\
+S1 & Slide subtype classification gate & Pass & AUC $0.800$ (CI, $0.764$ to $0.835$) \\
+S2 & Module prediction versus size match & Fail & $0.257$ vs $0.282$ ($P=.81$) \\
+S2b & Module prediction versus co-expression match & Fail & $0.257$ vs $0.423$ ($P=1$) \\
+S3 & Literature versus random auxiliary targets & Fail & $\Delta$AUC $-0.0044$ ($P=.84$) \\
+S4 & Network versus random non-network genes & Lead & $0.217$ vs $0.137$ ($P=5.3\times10^{-29}$) \\
+S4b & Weighted degree and slide predictability & Fail & $\rho=0.033$ ($P=.16$) \\
+S4c & Weighted degree after SD adjustment & Fail & $\rho=0.030$ ($P=.18$) \\
+S5 & Network versus connectivity match & Lead & $0.217$ vs $0.178$ ($P=2.7\times10^{-9}$) \\
+S5b & Connectivity of network and other genes & Descriptive & $0.105$ vs $0.094$ \\
+S6 & Network versus connectivity and subtype match & Lead & $0.217$ vs $0.196$ ($P=7.1\times10^{-5}$) \\
+S6b & Predictability of subtype-centred expression & Descriptive & $0.081$ vs $0.048$ \\
+Earlier & Literature features for overall survival & No gain supported & Best module addition $+0.004$ ($q=1$) \\
+\end{longtable}
+\endgroup
 
 \section{Discussion}
-% One paragraph: question, answer, main numbers. Then prior work (text-mining
-% networks, expression prediction from slides), then limitations in order
-% (first, second, ..., finally), each with its consequence, then the conclusion.
-\tbd{Discussion}
+The co-mention graph captured information about later papers and tumour expression. Its structure added 0.0397 AUC to popularity for future literature links, and its edges exceeded degree-preserving controls in absolute co-expression. The exploratory slide advantage persisted after the joint match, with a median correlation gap of 0.021. The same graph offered no supported gain for prognosis or for auxiliary supervision of the subtype classifier. These results support the use of the network to prioritise associations for study.
 
-\section*{Data and code availability}
-\tbd{Repository link, TCGA-OV via GDC and cBioPortal.}
+Text mining has long used co-mentions to nominate biological relationships \citep{jensen2006literature}. Here, prior pair co-mention attenuated the temporal gain, while gene-degree controls preserved the expression comparison. The modest gain against STRING is consistent with partial agreement between literature structure and known associations. The statistics assess repeated mentions and correlations. The edge definition supplies neither a direction nor a molecular mechanism.
 
-\nocite{*} % template only: shows the 13 checked references; remove when the text cites them
+HE2RNA showed that bulk RNA levels can be estimated from histology \citep{schmauch2020hE2rna}. Our slide analysis asked whether this predictability differed by network membership. The gap narrowed when the controls matched on expression connectivity and subtype association. The stromal and matrix genes among the best predictions are consistent with a contribution from tissue composition. The module and auxiliary-task results also show why a gene-level association need not translate into better subtype classification.
+
+First, the expression and slide analyses use one cohort. TCGA subtype labels came from expression, and the strongest subtype-associated genes were excluded with ranks derived from the entire cohort. The panel tests also reuse patients, folds and some genes. Gene-level tests share patients and include correlated expression targets. The nominal panel and gene $P$ values should therefore be read as within-cohort evidence.
+
+Second, the final matched slide difference and the STRING gain were small. Third, the controls did not account for stromal and immune cell admixture. A test with cell composition scores such as ESTIMATE could help assess the role of admixture \citep{yoshihara2013estimate}. The standardised expression table also precluded adjustment for absolute transcript abundance. The descriptive subtype-centred comparison used cohort-wide means and does not establish performance in independently held-out subtype groups.
+
+Fourth, research groups can contribute papers to both sides of a year cutoff. The pair-level cross-validation also permits a gene to appear in both training and hold-out pairs. The fitted models used labels from other pairs at each cutoff. The AUC therefore measures retrospective discrimination among known nodes. Fifth, STRING's curated evidence partly derives from publications. Sixth, publication years inferred from file names may be wrong, and the available records do not establish the coverage of the underlying article search.
+
+Finally, the Phikon-v2 pretraining dataset included frozen TCGA-OV slides and CPTAC-OV material \citep{filiot2024phikon}. Patient-level cross-validation separated downstream model fits from their evaluation cases. Exact slide overlap with encoder pretraining remains unknown. A replication should check pretraining exposure before selection of the encoder and test cohort.
+
+A sentence-level gene co-mention network predicted later literature links beyond gene popularity and captured tumour co-expression beyond network degree. The slide and subtype comparisons identify leads for replication. Next steps are a paired histology and RNA study in an independent ovarian cohort such as CPTAC-OV and a subtype analysis in GSE9891 \citep{cptacov,tothill2008subtypes}. The slide study requires an encoder overlap audit. The subtype study requires a prespecified mapping of subtype labels.
+
+\section{Methods}
+\subsection{Overview}
+Figure~\ref{fig:method} shows the study workflow. We built the network from article text and tested it against later publications and known protein associations. We then compared the network with TCGA-OV tumour mRNA and assessed subtype information in gene panels near the seeds. We used H\&E slides to estimate gene expression and to evaluate literature modules as auxiliary targets. Finally, we tested whether literature-derived features improved prognosis or platinum response classification.
+
+\subsection{Corpus and co-mention network}
+We converted cancer research PDFs to text without a language model. We removed duplicates by file hash, DOI and title, and used MinHash to detect near-duplicate text. The vocabulary comprised symbols present in both the TCGA-OV mRNA and copy number alteration tables. We excluded ambiguous symbols and codons. We joined two genes if at least two distinct articles named both in the same sentence. The number of such articles defined the edge weight.
+
+We used established ovarian cancer genes as seeds and assigned genes to rings by their shortest path to any seed. Ring membership used graph distance and did not require a rank within the ring. For module-level analyses, we used Louvain community detection on the weighted graph \citep{blondel2008louvain}.
+
+\subsection{Tests against later papers and STRING}
+We used articles with a publication year to test whether older network structure predicted later links. We obtained the year from the parsed header or, when unavailable, the source file name. At each cutoff, candidates were unlinked pairs of genes present in the older graph. A positive pair met the link criterion in later articles alone. Negative pairs had no later co-mentions. We excluded pairs named together in exactly one later article.
+
+The popularity model used the article count and degree of each gene. The structure model added common-neighbour count, Adamic--Adar and resource allocation scores \citep{libennowell2007link,adamic2003friends,zhou2009predicting}. We fit class-balanced logistic regressions to log-transformed features and generated paired out-of-fold scores with stratified cross-validation. We compared areas under the receiver operating characteristic curve (AUCs). To account for pairs that shared genes, we resampled genes and weighted each pair by the product of its two gene counts. The stricter comparison gave both models the prior co-mention count of each pair.
+
+We also used the primary temporal candidate set to test agreement with STRING \citep{szklarczyk2023string}. A pair was positive if either the experimental or curated database evidence channel met the score threshold. We excluded the text-mining channel and used the same model and bootstrap approach with STRING labels.
+
+\subsection{Tests against tumour expression}
+We tested whether linked genes showed greater absolute Pearson correlation across tumours than links in degree-preserving null graphs. We used double-edge swaps to preserve each gene's degree and compared mean absolute correlation with the empirical null. We repeated the comparison after we removed pairs with a shared symbol prefix from the observed and rewired graphs. We also measured the Spearman correlation between article count per edge and absolute co-expression.
+
+We assessed subtype information in the seed neighbourhood with panels drawn from the eligible ring genes or the full eligible pool. The full pool could include ring genes. We used ridge logistic regression on panel mRNA and copy number features with clinical covariates. Models used common patient folds and macro one-versus-rest AUC. We chose the penalty in inner folds and averaged the AUCs across held-out folds.
+
+The clinical covariates were age, stage, grade and residual disease. The implementation used near-zero shrinkage for these covariates.
+
+We then used controls for subtype association and expression connectivity. To reduce overlap with genes strongly associated with the labels, we removed genes with the highest cohort-wide Kruskal--Wallis statistics from both pools. Connectivity was the mean absolute Pearson correlation with a random reference set. We drew matched control panels with the same distribution across connectivity bins as the ring panels. We used one-sided Mann--Whitney tests to compare panel AUC distributions.
+
+\subsection{Tests against H\&E slides}
+We paired a frozen-section tumour slide with expression and subtype data for each eligible patient \citep{gdcslides}. We extracted tissue tiles and encoded them with frozen Phikon-v2 \citep{filiot2024phikon}. For the subtype gate, we averaged tile features and fit ridge logistic regression. We chose regularisation within the training folds. We used repeated cross-validation stratified by subtype, averaged the held-out predictions across repeats and obtained a patient-bootstrap interval for macro AUC.
+
+To test gene-level predictability, we used ridge regression to estimate each gene's standardised mRNA from mean tile features. We computed Pearson correlation between measured expression and the mean of the held-out predictions across repeats. We compared network genes with sampled non-network genes, then with controls matched on expression connectivity and jointly on connectivity and subtype association. Subtype association was the fraction of expression variance explained by subtype ($\eta^2$). We assessed weighted degree with Spearman correlation, with and without adjustment for expression standard deviation.
+
+The initial gene and panel controls sampled within expression-standard-deviation bins. Since the mRNA table had already been standardised by gene, we treat these as random-gene controls with limited adjustment. The connectivity-only slide comparison retained the original standard-deviation bins. In a descriptive analysis, we removed subtype means from the expression targets with means from the full slide cohort. This analysis measures pooled subtype-centred expression.
+
+To test module-level prediction, we averaged standardised mRNA over each module's genes and fit ridge regressions from mean tile features. Controls were sets of network genes matched on size alone or on size and mean within-set co-expression. For the auxiliary task, we fit attention-based multiple instance learning (ABMIL) models on the same tile features \citep{ilse2018attention}. Alongside the subtype head, models used no auxiliary head or regressed literature, size-matched random or size-matched Reactome gene-set scores \citep{gillespie2022reactome}. The primary comparison was the paired macro AUC difference between the literature and random arms on the same patient folds.
+
+We illustrated slide-level expression predictions with FAP maps. We selected the case with the highest held-out probability of its true subtype within each subtype. For each example, we fit the expression model on the other patients and applied it to individual tiles. We smoothed the tile scores and set the colour scale within each slide.
+
+\subsection{Tests of clinical outcomes}
+We evaluated overall survival with literature tiers, module expression scores and Cox models with network-based gene penalties. We compared models with clinical covariates alone, random genes or random and uniform penalties, as applicable. For the gated panel analysis, we evaluated progression-free survival, disease-specific survival, platinum response and subtype.
+
+The ranking families selected genes by strength, PageRank or betweenness. The control ranked ring genes at random. We compared panels with equally sized random-gene panels under common folds and clinical covariates. We used out-of-fold concordance for survival, binary AUC for platinum response and macro AUC for subtype.
+
+The first-level gate required a gain over both random panels and the clinical model, a multiplicity-adjusted threshold and consistency across repeats. A gain by the random-ranking control stopped the analysis at that level. This control tested whether the ranking rule added value beyond the choice of ring genes.
+
+\subsection{Decision rules and exploratory analyses}
+The repository research log records the test and decision rule before each round. It includes hypotheses prompted by earlier results. We treated the subtype-panel and gene-level slide comparisons as exploratory because they followed earlier observations in TCGA-OV. We used the prespecified one-sided tests and Holm correction for the families stated in the log.
+
+The subtype gate required its patient-bootstrap interval to lie above chance. The primary temporal and STRING tests also required the bootstrap interval for the gain to exclude zero. The within-subtype analysis remained descriptive because it used cohort-wide subtype means.
+
+\subsection{Study data and manuscript preparation}
+This retrospective analysis used archived TCGA data. The study involved no recruitment or new specimen collection. OpenAI ChatGPT assisted with the initial manuscript draft and its revision from the research log and saved results. The reported experiments were completed before manuscript preparation.
+
+\section*{Data availability}
+The full \href{https://github.com/Nafiz43/OVC-Analysis/blob/17b41b8ccae3cb180555d8c268c7e4c0585ed88e/survival/data/research_log.md}{research log} is the online supplement. TCGA-OV slides are available from the NCI Genomic Data Commons \citep{gdcslides}. The TCGA molecular and clinical data are available from \href{https://www.cbioportal.org/study/summary?id=ov_tcga}{cBioPortal} and the Genomic Data Commons. The underlying article PDFs are held separately.
+
+\section*{Code availability}
+The analysis code and saved results are available in the \href{https://github.com/Nafiz43/OVC-Analysis}{OVC-Analysis repository}.
+
 \bibliographystyle{unsrtnat}
 \bibliography{refs}
 \end{document}
