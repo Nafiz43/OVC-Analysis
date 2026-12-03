@@ -1,0 +1,50 @@
+clinical covariates present: {'age': 181, 'stage': 180, 'grade': 178, 'residual': 158}
+patients 181, events 64%
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)
+survival/survival_cv.py:122: ConvergenceWarning: Optimization did not converge: Maximum number of iterations has been exceeded.
+  m = (model or CoxPHSurvivalAnalysis(alpha=a)).fit(sc.transform(Xtr), ytr)

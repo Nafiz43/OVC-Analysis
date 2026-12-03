@@ -1,0 +1,18 @@
+clinical covariates present: {'age': 148, 'stage': 148, 'grade': 146, 'residual': 137}
+target platinum: patients 148, classes [106, 42]
+906 eligible network genes; 693 reachable from the seeds
+                             model      C  gain_vs_clinical  gain_vs_uniform  repeats_above_uniform  pct_of_random_weightings  p_vs_random
+                     clinical only 0.5939               NaN              NaN                    NaN                       NaN          NaN
+uniform (all genes, equal penalty) 0.5762           -0.0177           0.0000                    0.0                   50.0000       0.5161
+                          strength 0.5815           -0.0124           0.0053                    4.0                   80.0000       0.2258
+                         in-degree 0.5782           -0.0157           0.0020                    2.0                   63.3333       0.3871
+                        out-degree 0.5805           -0.0134           0.0043                    3.0                   76.6667       0.2581
+                      out-strength 0.5776           -0.0163           0.0014                    2.0                   53.3333       0.4839
+                            degree 0.5782           -0.0157           0.0020                    3.0                   63.3333       0.3871
+                   weighted-degree 0.5772           -0.0167           0.0010                    3.0                   53.3333       0.4839
+                       betweenness 0.5750           -0.0189          -0.0013                    2.0                   50.0000       0.5161
+                          pagerank 0.5876           -0.0063           0.0114                    5.0                   96.6667       0.0645
+                       eigenvector 0.5675           -0.0264          -0.0087                    2.0                   20.0000       0.8065
+  random weightings (median of 30) 0.5751               NaN              NaN                    NaN                       NaN          NaN
+
+Winner by C: pagerank (C 0.5876, -0.0063 vs clinical, +0.0114 vs uniform, beats 97% of random weightings)

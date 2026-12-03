@@ -1,0 +1,7 @@
+290 patients with slide features and subtype; 900 network genes in mRNA; classes ['Differentiated', 'Immunoreactive', 'Mesenchymal', 'Proliferative']
+41 literature modules with >= 3 genes
+S5b: median connectivity network 0.105 vs others 0.094
+S4: median r network genes 0.217 (n 900) vs SD-matched others 0.178 (n 2700), one-sided Mann-Whitney p = 2.7e-09 -> PASS
+S4b: Spearman(weighted degree, r) = 0.033, one-sided p = 0.16 -> FAIL
+S4c: partial Spearman (SD removed) = 0.030, one-sided p = 0.18 -> FAIL
+R7_DONE

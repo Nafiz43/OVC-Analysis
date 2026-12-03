@@ -13,6 +13,7 @@ Published pages (GitHub Pages): <https://nafiz43.github.io/OVC-Analysis/>
 
 | Page | What it shows | Made by |
 |---|---|---|
+| [`explorer/index.html`](https://nafiz43.github.io/OVC-Analysis/explorer/) | **OVC Gene Network Explorer**: the gene co-mention network as tiers around the 10 seed genes, with gene search, 9 ranking metrics, gene and link tables, and modules | built from `nets/gene_network_modules.html` (network sections) plus a search box |
 | [`index.html`](https://nafiz43.github.io/OVC-Analysis/) | Searchable network of extracted findings and dictionary groups, with keyword and semantic search | `code/build_findings_explorer.py` |
 | [`ovarian_gene_impact_network.html`](https://nafiz43.github.io/OVC-Analysis/ovarian_gene_impact_network.html) | Gene impact network | static page (no generator script in the repo) |
 | [`nets/actionable_gene_network.html`](https://nafiz43.github.io/OVC-Analysis/nets/actionable_gene_network.html) | Recommendation to gene network (65 good-prognosis genes) | `code/build_gene_recommendation_network.py` |

@@ -1,0 +1,9 @@
+clinical covariates present: {'age': 290, 'stage': 288, 'grade': 284, 'residual': 258}
+target subtype: patients 290, classes [67, 76, 69, 78]
+H7c: removed 1500 top-H genes (140 of 625 ring genes)
+connectivity median: ring 0.097 vs pool 0.091
+target subtype: 485 eligible ring genes, 15948 eligible genes; clinical only 0.5804
+         rings T1-T3: median 0.8161  (IQR 0.8011-0.8344)  rings > this: p = nan
+              random: median 0.7926  (IQR 0.7743-0.8081)  rings > this: p = 3e-21
+  random, SD-matched: median 0.7975  (IQR 0.7775-0.8112)  rings > this: p = 7.2e-17
+random, connectivity-matched: median 0.8005  (IQR 0.7841-0.8144)  rings > this: p = 4.5e-13

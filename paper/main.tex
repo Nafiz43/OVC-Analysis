@@ -21,9 +21,9 @@ Moushumi Suryavanshi\textsuperscript{2}, Vladimir Filkov\textsuperscript{1}\\[.5
 \maketitle
 
 \begin{abstract}
-We tested whether gene co-mentions in cancer papers correspond to tumour expression and histology in ovarian cancer. From 4,011 articles, we built a network of 900 genes and 4,613 links. Network structure increased the area under the receiver operating characteristic curve for later literature links from 0.842 to 0.882 beyond gene popularity. Mean absolute co-expression in TCGA-OV tumours was 0.184 for observed links and 0.117 for degree-preserving controls.
+We tested whether literature gene co-mentions correspond to tumour expression and histology in ovarian cancer. From 4,011 articles, we built a network of 900 genes and 4,613 links. Network structure increased AUC for later literature links from 0.842 to 0.882 beyond gene popularity. Mean absolute co-expression in TCGA-OV tumours was 0.184 for observed links and 0.117 for degree-preserving controls.
 
-Exploratory slide models gave median gene expression correlations of 0.217 for network genes and 0.196 for genes matched on connectivity and subtype association. After removal of the most subtype-associated genes, seed-ring panels classified subtype with median macro AUC 0.816 versus 0.801 for connectivity-matched panels. Literature features did not improve prognosis or auxiliary supervision for slide classification under the tested comparisons. The subtype and slide results warrant external validation.
+Exploratory slide models gave median gene expression correlations of 0.217 for network genes and 0.196 for genes matched on connectivity and subtype association. After removal of the most subtype-associated genes, seed-ring panels classified subtype with median macro AUC 0.816 versus 0.801 for connectivity-matched panels. Literature features did not improve prognosis or auxiliary supervision for slide classification under the tested comparisons. The subtype and slide results warrant external validation. The public \href{https://nafiz43.github.io/OVC-Analysis/explorer/}{OVC Gene Network Explorer} provides access to the graph.
 \end{abstract}
 
 \noindent\textbf{Keywords.} Ovarian cancer, literature mining, gene co-mention, tumour co-expression, histology
@@ -37,6 +37,8 @@ The ovarian serous carcinoma cohort from The Cancer Genome Atlas (TCGA-OV) provi
 
 We evaluated whether literature co-mentions recur in later studies and correspond to tumour expression and histology. We tested whether structure predicted later links beyond gene popularity and whether linked genes were more co-expressed than degree-matched links. We also asked whether slide features could predict network gene expression better than matched controls. Separate tests evaluated whether the network added value to prognosis or to image-based subtype classification.
 
+We contribute a validation study and the public OVC Gene Network Explorer. The tool lets researchers trace gene links, inspect the seed neighbourhood and view the evidence behind module summaries.
+
 Figure~\ref{fig:method} shows the study design.
 
 \begin{figure}[!htbp]
@@ -49,6 +51,18 @@ Figure~\ref{fig:method} shows the study design.
 \section{Results}
 \subsection{Network and analysis settings}
 The corpus contained 4,011 articles, of which 3,902 had an assigned publication year. The full network comprised 900 genes and 4,613 links. The MinHash Jaccard threshold was 0.85. The 10 seeds were TP53, BRCA1, BRCA2, PIK3CA, KRAS, ARID1A, CCNE1, MYC, NF1 and RB1. Subtype panels used genes one to three links from the nearest seed (rings T1--T3).
+
+Figure~\ref{fig:tiers} shows the seeds at the centre and the genes at successive distances around them. The full rings contained 255, 243 and 127 genes.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=.84\textwidth]{figures/tiers_radial.pdf}
+  \caption{Seed-centred view of the gene co-mention network. The blue nodes at the centre are the seeds (T0). Outer rings show the successive shortest-path distances from the seed set. Red labels mark genes with the highest in-strength within each ring. Edge width represents the number of articles that support the co-mention.}
+  \label{fig:tiers}
+\end{figure}
+
+\subsection{Explorer use example}
+A search for FAP selects the gene, displays its metrics and filters the link table (Supplementary Fig.~S1). FAP appears in ring T2 and module M6 with 10 links. Its highest-weight link in this view is with ACTA2, supported by three articles. The view gives researchers a way to connect a gene-level prediction result with its literature neighbourhood.
 
 \subsection{Network structure predicted later literature links}
 The primary cutoff was 2022. The temporal comparison used 5-fold cross-validation and 2,000 gene bootstrap samples. Figure~\ref{fig:temporal} shows the gain across cutoffs. At the primary cutoff, structure raised AUC from 0.842 to 0.882 (gain, 0.0397, 95\% CI, 0.0115 to 0.0701, $P=.0025$). The gain was positive at the other five cutoffs. These checks used 1,000 bootstrap samples per cutoff and the log treated them as robustness estimates.
@@ -168,6 +182,9 @@ We converted cancer research PDFs to text without a language model. We removed d
 
 We used established ovarian cancer genes as seeds and assigned genes to rings by their shortest path to any seed. Ring membership used graph distance and did not require a rank within the ring. For module-level analyses, we used Louvain community detection on the weighted graph \citep{blondel2008louvain}.
 
+\subsection{Interactive explorer}
+We packaged the network tables in a static HTML page for research use. The page shows the seed-centred graph, an adjustable rank within each ring and searchable gene and edge tables. The module view shows STRING, Reactome and co-expression summaries from the saved validation files. A gene search selects the gene on the plate and filters its edges. All interactions run in the browser.
+
 \subsection{Tests against later papers and STRING}
 We used articles with a publication year to test whether older network structure predicted later links. We obtained the year from the parsed header or, when unavailable, the source file name. At each cutoff, candidates were unlinked pairs of genes present in the older graph. A positive pair met the link criterion in later articles alone. Negative pairs had no later co-mentions. We excluded pairs named together in exactly one later article.
 
@@ -211,10 +228,10 @@ The subtype gate required its patient-bootstrap interval to lie above chance. Th
 This retrospective analysis used archived TCGA data. The study involved no recruitment or new specimen collection. OpenAI ChatGPT assisted with the initial manuscript draft and its revision from the research log and saved results. The reported experiments were completed before manuscript preparation.
 
 \section*{Data availability}
-The full \href{https://github.com/Nafiz43/OVC-Analysis/blob/17b41b8ccae3cb180555d8c268c7e4c0585ed88e/survival/data/research_log.md}{research log} is the online supplement. TCGA-OV slides are available from the NCI Genomic Data Commons \citep{gdcslides}. The TCGA molecular and clinical data are available from \href{https://www.cbioportal.org/study/summary?id=ov_tcga}{cBioPortal} and the Genomic Data Commons. The underlying article PDFs are held separately.
+The full \href{https://github.com/Nafiz43/OVC-Analysis/blob/17b41b8ccae3cb180555d8c268c7e4c0585ed88e/survival/data/research_log.md}{research log} is the online supplement. TCGA-OV slides are available from the NCI Genomic Data Commons \citep{gdcslides}. The TCGA molecular and clinical data are available from \href{https://www.cbioportal.org/study/summary?id=ov_tcga}{cBioPortal} and the Genomic Data Commons. The underlying article PDFs are held separately. The \href{https://nafiz43.github.io/OVC-Analysis/explorer/}{OVC Gene Network Explorer} provides interactive access to the graph and module summaries.
 
 \section*{Code availability}
-The analysis code and saved results are available in the \href{https://github.com/Nafiz43/OVC-Analysis}{OVC-Analysis repository}.
+The analysis code and saved results are available in the \href{https://github.com/Nafiz43/OVC-Analysis}{OVC-Analysis repository}. The \href{https://github.com/Nafiz43/OVC-Analysis/tree/master/explorer}{explorer source} is a static HTML file.
 
 \bibliographystyle{unsrtnat}
 \bibliography{refs}
