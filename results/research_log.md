@@ -239,3 +239,10 @@ cannot answer this. The new step goes back to the 4,011-article corpus.
 Limits written now: this is cause as the papers state it, not cause shown from data. TCGA
 expression cannot give direction. Many stated effects are cell-line results.
 My expectation: C2 pass (about 0.75), C3 pass (about 0.7), C4 pass.
+- Change before the run (2026-12-05): the OpenAI key has no credits, so the model is local
+  qwen3:14b (Ollama on the Mac, temperature 0, no thinking). To fit a laptop run, a sentence must
+  also hold a cause verb cue (activat, inhibit, induc, regulat, ... see CUE in the script).
+  The 2,175 findings embedded in index.html (603 articles) are a second input, one finding plus
+  its evidence text per unit. Input: 1,564 corpus sentences + 102 findings = 1,666 units.
+  A 40-sentence qwen3:8b trial read co-mutation and drug-inhibitor sentences as gene effects; the
+  prompt now excludes both. Pass rules stay as written.
