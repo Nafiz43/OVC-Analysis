@@ -212,3 +212,30 @@ signal (S6), and also inside a subtype (S6b). Each control takes away a part of 
 and beyond connectivity (H7c, H7d). The network does not help as an auxiliary target for an
 ABMIL subtype model (S3), and it does not help prognosis. All of this is one cohort (TCGA-OV).
 Next: an external cohort with slides and RNA (CPTAC-OV) for S6, and with subtype calls for H7.
+
+## Round 9: from co-mention to stated cause (written 2026-12-05, before running)
+Question: the network links two genes when one sentence names both. That is association, not
+cause. Can the corpus tell which gene acts on which?
+Check of the old data first: the actionable-recommendation extraction (142 articles, 559
+recommendations) tags each recommendation with genes from a fixed list of 65 prognosis genes
+(for example, CA125 tagged as ACPP). It holds no gene-to-gene link and no direction, so it
+cannot answer this. The new step goes back to the 4,011-article corpus.
+- **Method.** Every sentence that names both genes of a network link (8,442 sentences) goes to
+  an LLM (gpt-4.1-mini, JSON schema, cached). It returns only stated effects of one gene on
+  the other (source, target, sign: activates / inhibits / unsigned) and the evidence type
+  (experiment in this paper / cited or background / hypothesis). Co-expression, correlation,
+  binding without direction and joint lists give no edge. A causal edge needs one sentence.
+- **C1 (reported, not tested).** Fraction of the 4,613 links with a stated direction, and with
+  experiment evidence.
+- **C2.** Direction agrees with curated directed interactions (OmniPath, CollecTRI, kinase
+  extra; downloaded 2026-12-05). Over causal edges whose pair has exactly one direction in the
+  reference: fraction in the same direction. Pass: > 0.5, one-sided binomial p < 0.05.
+- **C3.** Sign agrees with the reference sign (stimulation / inhibition, where the reference has
+  one sign only). Pass: > 0.5, one-sided binomial p < 0.05.
+- **C4.** Causal edges are in the reference (either direction) more often than co-mention
+  links with no causal statement, after matching on co-mention article count (quintiles).
+  Pass: Cochran-Mantel-Haenszel one-sided p < 0.05.
+- Holm x3 over C2, C3, C4.
+Limits written now: this is cause as the papers state it, not cause shown from data. TCGA
+expression cannot give direction. Many stated effects are cell-line results.
+My expectation: C2 pass (about 0.75), C3 pass (about 0.7), C4 pass.
