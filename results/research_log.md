@@ -246,3 +246,24 @@ My expectation: C2 pass (about 0.75), C3 pass (about 0.7), C4 pass.
   its evidence text per unit. Input: 1,564 corpus sentences + 102 findings = 1,666 units.
   A 40-sentence qwen3:8b trial read co-mutation and drug-inhibitor sentences as gene effects; the
   prompt now excludes both. Pass rules stay as written.
+
+## Round 10: do the tiers help predict new links? (written 2026-12-05, before running)
+Context: the paper uses tiers only to draw the network (Figure 2) and as survival panels (which
+failed). The temporal result (H1) uses link structure, not tiers. Question: does a gene's tier
+(network distance from the 10 seeds TP53, BRCA1, BRCA2, PIK3CA, KRAS, ARID1A, CCNE1, MYC, NF1,
+RB1) tell which unlinked pairs become links in later papers?
+Setup as H1: split 2022, same vocabulary and candidates (reproduced first: 305 of 124,487,
+AUC 0.842 -> 0.882). Tiers are computed on the network of papers up to 2022 only. Tier of a
+gene = its distance from the nearest seed (T0 = seed; no path = one past the last ring).
+Pair features: the smaller and the larger tier of the two genes.
+- **H8.** Tiers predict new links beyond popularity. AUC(popularity + tiers) minus
+  AUC(popularity), same 5-fold logistic model, gene bootstrap 2,000. Pass: one-sided p < 0.05
+  and 95% CI above 0.
+- **H8b.** Tiers add beyond popularity + structure. AUC(popularity + structure + tiers) minus
+  AUC(popularity + structure). Pass: as H8.
+- **H8c (reported, not tested).** New-link rate by tier pair, observed / expected, where
+  expected = the out-of-fold popularity model's summed probability in that cell. Splits 2019 to
+  2024 for H8 as robustness.
+- Holm x2 over H8, H8b.
+My expectation: H8 pass (pairs near the seeds link more than popularity says), H8b fail or small,
+because distance to the seeds is a coarse version of the structure scores.
