@@ -267,3 +267,19 @@ Pair features: the smaller and the larger tier of the two genes.
 - Holm x2 over H8, H8b.
 My expectation: H8 pass (pairs near the seeds link more than popularity says), H8b fail or small,
 because distance to the seeds is a coarse version of the structure scores.
+- Round 10 results (corpus 4,011, run on the Mac; the reproduction matched H1 exactly):
+  Tiers in the 2022 network: T0 10, T1 162, T2 116, T3 52, T4 19, T5 1, no path 149 genes.
+  - H8 FAIL. AUC popularity 0.842 -> popularity + tiers 0.857; gain +0.0151 (95% CI -0.0078 to
+    +0.0345), p = 0.095.
+  - H8b FAIL. popularity + structure 0.882 -> + tiers 0.880; gain -0.0013 (95% CI -0.0081 to
+    +0.0040), p = 0.64. Tiers add nothing beyond the structure scores.
+  - H8c (reported). New-link rate falls with tier, and much faster than popularity expects:
+    seed-seed 7/8 (123x expected), seed-T1 60/883 = 6.8% (11.2x), seed-T2 1.3% (2.3x),
+    T1-T1 0.72% (1.8x), T1-T3+ 0.08% (0.3x). Pairs that touch a seed hold 97 of 305 new links
+    from 4,100 of 124,487 candidates (3.3%).
+  - Robustness, AUC gain from tiers over popularity (no bootstrap): 2019 +0.026, 2020 +0.060,
+    2021 +0.010, 2022 +0.015, 2023 +0.017, 2024 +0.029. Positive at every split.
+  Reading: the tiers show WHERE new links come (near the seeds, far above what popularity
+  predicts), but as a ranking feature they are a coarse version of the structure scores. The
+  claim "the network helps predict new findings" rests on structure (H1), and tiers are its
+  picture. Figure: results/literature_over_time/temporal_tiers_split2022.png.

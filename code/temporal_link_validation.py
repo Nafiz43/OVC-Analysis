@@ -23,6 +23,11 @@ source file name; articles with no year (or a year after this one) are left out.
 counts) of AUC(popularity + structure) - AUC(popularity): 95% CI and one-sided p.
 --string FILE (string_network.tsv from validate_gene_modules.py): the same comparison with
 "pair is a known STRING interaction (experiments or databases >= 0.4)" as the label.
+--seeds A,B,C: tier features (each gene's distance from the nearest seed in the older network;
+no path = one past the last ring; pair = smaller and larger tier). Adds the models
+"popularity + tiers" and "popularity + structure + tiers", tests both gains with the gene
+bootstrap, and writes temporal_tier_pairs.csv (new-link rate, observed / expected by tier pair)
+and temporal_tiers.png.
 Output: <out>/temporal_links.csv (the scores table) and _top.csv (the 100 best candidates of the best score).
 """
 import argparse
@@ -37,7 +42,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
-from build_gene_tiers import read_genes
+from build_gene_tiers import link_graph, read_genes, shells
 from ovc_common import HGSOC_DIR, MD_DIR
 
 THIS_YEAR = date.today().year
@@ -52,6 +57,56 @@ def article_year(text):
     return None
 
 
+def tier_report(out, y, t_lo, t_hi, scores, split_year):
+    """New-link rate and observed / expected (popularity model) by tier pair, and the figure."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    cap = 3                                       # tiers above 3 (and no path) share one cell
+    lo, hi = np.minimum(t_lo, cap).astype(int), np.minimum(t_hi, cap).astype(int)
+    df = pd.DataFrame({"tier_lo": lo, "tier_hi": hi, "new": y, "expected": scores["popularity (logistic, CV)"]})
+    # the CV logistic model is class-balanced, so rescale its probabilities to the real base rate
+    df["expected"] *= y.sum() / df["expected"].sum()
+    t = df.groupby(["tier_lo", "tier_hi"]).agg(pairs=("new", "size"), new_links=("new", "sum"),
+                                               expected=("expected", "sum")).reset_index()
+    t["rate"] = t.new_links / t.pairs
+    t["obs_over_exp"] = t.new_links / t.expected
+    t.to_csv(out / "temporal_tier_pairs.csv", index=False)
+    print(t.round(4).to_string(index=False))
+
+    lab = [f"T{k}" for k in range(cap)] + [f"T{cap}+"]
+    fig, ax = plt.subplots(1, 3, figsize=(15, 4.4), gridspec_kw={"width_ratios": [1, 1, 1.25]})
+    for a_, col, title, fmt in ((ax[0], "rate", "New-link rate after %d (log colour)" % split_year, "{:.2%}"),
+                                (ax[1], "obs_over_exp", "Observed / expected from popularity (log colour)", "{:.1f}x")):
+        M = np.full((cap + 1, cap + 1), np.nan)
+        for r in t.itertuples():
+            M[r.tier_hi, r.tier_lo] = getattr(r, col)
+        from matplotlib.colors import LogNorm
+        norm = LogNorm(5e-4, 0.2, clip=True) if col == "rate" else LogNorm(0.25, 4, clip=True)
+        a_.imshow(M, cmap="Blues" if col == "rate" else "RdBu_r", norm=norm)
+        for (i, j), v in np.ndenumerate(M):
+            if not np.isnan(v):
+                n = t[(t.tier_hi == i) & (t.tier_lo == j)].iloc[0]
+                dark = norm(v) > 0.75 or (col != "rate" and norm(v) < 0.15)
+                a_.text(j, i, fmt.format(v) + f"\n{int(n.new_links)}/{int(n.pairs):,}", ha="center", va="center",
+                        fontsize=8, color="white" if dark else "black")
+        a_.set_xticks(range(cap + 1), lab); a_.set_yticks(range(cap + 1), lab)
+        a_.set_xlabel("tier of the gene nearer the seeds"); a_.set_ylabel("tier of the other gene"); a_.set_title(title)
+    names = ["popularity (logistic, CV)", "popularity + tiers (logistic, CV)",
+             "popularity + structure (logistic, CV)", "popularity + structure + tiers (logistic, CV)"]
+    order = np.argsort(-np.column_stack([scores[n] for n in names]), axis=0, kind="stable")
+    k = np.arange(1, 1001)
+    for c, n in enumerate(names):
+        found = np.cumsum(y[order[:1000, c]])
+        ax[2].plot(k, found, label=f"{n.replace(' (logistic, CV)', '')} (AUC {roc_auc_score(y, scores[n]):.3f})")
+    ax[2].plot(k, k * y.mean(), "k:", label="random")
+    ax[2].set_xlabel("top-k predicted pairs"); ax[2].set_ylabel("new links found")
+    ax[2].set_title("Discoveries found in the top predictions"); ax[2].legend(fontsize=8, frameon=False)
+    fig.tight_layout()
+    fig.savefig(out / "temporal_tiers.png", dpi=160)
+    print(f"-> {out / 'temporal_tier_pairs.csv'}, temporal_tiers.png")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--genes", type=Path, required=True, help='CSV with a "gene" column')
@@ -63,6 +118,7 @@ def main():
     ap.add_argument("--out", type=Path, default=HGSOC_DIR)
     ap.add_argument("--bootstrap", type=int, default=0)
     ap.add_argument("--strict", action="store_true", help="baseline also gets the pair's older co-mention count (0 or 1)")
+    ap.add_argument("--seeds", help="comma-separated seed genes: add tier features (distance from the seeds)")
     ap.add_argument("--string", type=Path, help="string_network.tsv cached by validate_gene_modules.py")
     a = ap.parse_args()
 
@@ -129,6 +185,17 @@ def main():
         popcols.append(np.array([n_old.get((nodes[i], nodes[j]), 0) for i, j in zip(iu, ju)], float))
     scores["popularity (logistic, CV)"] = cv_score(popcols)
     scores["popularity + structure (logistic, CV)"] = cv_score(popcols + struct)
+    if a.seeds:
+        seeds = [g.strip() for g in a.seeds.split(",") if g.strip() in ix]
+        rings = shells(link_graph({p: [i for i in arts if old[i]] for p, arts in pairs.items()}, a.min_articles),
+                       seeds, len(nodes))
+        tier = np.full(len(nodes), len(rings), float)          # no path: one past the last ring
+        for k, ring in enumerate(rings):
+            tier[[ix[g] for g in ring]] = k
+        t_lo, t_hi = np.minimum(tier[iu], tier[ju]), np.maximum(tier[iu], tier[ju])
+        print(f"seeds {seeds}; genes per tier: {np.bincount(tier.astype(int)).tolist()}")
+        scores["popularity + tiers (logistic, CV)"] = cv_score(popcols + [t_lo, t_hi])
+        scores["popularity + structure + tiers (logistic, CV)"] = cv_score(popcols + struct + [t_lo, t_hi])
     base = y.mean()
     rows = []
     for name, s in scores.items():
@@ -150,6 +217,11 @@ def main():
                  ).to_csv(a.out / "temporal_links_top.csv", index=False)
     print(f"-> {a.out / 'temporal_links.csv'}, temporal_links_top.csv (top 100 by {best})")
     tests = []
+    if a.seeds:
+        tier_report(a.out, y, t_lo, t_hi, scores, a.split_year)
+        tests.append(("H8 tiers beyond popularity", y, scores["popularity + tiers (logistic, CV)"], scores["popularity (logistic, CV)"]))
+        tests.append(("H8b tiers beyond popularity + structure", y, scores["popularity + structure + tiers (logistic, CV)"],
+                      scores["popularity + structure (logistic, CV)"]))
     if a.bootstrap:
         tests.append(("future literature links", y, scores["popularity + structure (logistic, CV)"], scores["popularity (logistic, CV)"]))
     if a.string:

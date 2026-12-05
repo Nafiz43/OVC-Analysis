@@ -16,3 +16,4 @@ All result files of the OVC literature-network study in one place (snapshot 2026
 Not included: the TCGA-OV input tables (`mrna`, `cna`, `mutations`, `clinical`, `targets`; get them with `survival/get_clinical.py` and `survival/get_targets.py` or from cBioPortal), the article PDFs (copyright) and the cached random-panel draws (`nulls/*.npz`, which the scripts make again).
 
 Never cite the in-sample RQ1 numbers (C 0.685, AUROC 0.765). Under cross-validation, RQ1 is null.
+| `literature_over_time/temporal_links_tiers_split*.csv`, `temporal_tier_pairs_split2022.csv`, `temporal_tiers_split2022.png` | H8, H8b, H8c: tiers (distance from the seeds) and new links | `code/temporal_link_validation.py --seeds ...` |
