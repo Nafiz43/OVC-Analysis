@@ -300,3 +300,18 @@ that touch a seed. Seed sets of 10 genes, all from the 2022 network (509 genes):
 - Holm x2 over H9, H9b.
 My expectation: H9 pass (random genes are mostly obscure), H9b unsure, popular seeds about as
 good as hand seeds.
+- Round 11 results (split 2022, 100 sets per control arm):
+  - H9 FAIL. Tier gain: hand seeds +0.0151 vs random median +0.0137, empirical p = 0.41.
+  - H9b FAIL. vs popularity-matched median +0.0191, p = 0.82 (matched sets do a little better).
+  - H9c (reported). The 10 most-named genes up to 2022 are EGFR, BRCA1, TP53, KRAS, BRAF, BRCA2,
+    ALK, PIK3CA, MET, ERBB2 (EGFR, ALK, MET: the corpus holds many lung cancer panel papers).
+    Their tier gain is +0.0244, above 99 88 of 100 random and  of 100 popularity-matched sets, and larger than the hand seeds.
+  - Reported, not tested (the O/E was a listed statistic but no pass rule): new links on pairs
+    that touch a seed, observed / expected from popularity: hand seeds 4.15, popular seeds 2.98,
+    random median 0.82 (max 3.30), popularity-matched median 1.20 (max 1.98). No control set
+    reached the hand seeds' value.
+  Reading: as a ranking feature, tiers from the hand seeds are no better than tiers from any
+  10 genes. But the hand seeds' direct neighbours are where new links appear, about 4 times
+  more than popularity predicts, and no random or matched seed set shows this. This is a
+  descriptive result found after the plan, so it needs its own pre-registered test (for
+  example on the 2023 split) before any claim.

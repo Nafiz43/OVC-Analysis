@@ -41,6 +41,7 @@ from react_gpt.text import GENE_SYMBOL_RE, co_mentions
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from tqdm import tqdm
 
 from build_gene_tiers import link_graph, read_genes, shells
 from ovc_common import HGSOC_DIR, MD_DIR
@@ -107,6 +108,57 @@ def tier_report(out, y, t_lo, t_hi, scores, split_year):
     print(f"-> {out / 'temporal_tier_pairs.csv'}, temporal_tiers.png")
 
 
+def seed_controls(a, seeds, nodes, pop, y, scores, tier_features, score_with_tiers):
+    """Tier gain (AUC popularity + tiers - AUC popularity) of the given seeds vs control seed sets."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    rng, n, base = np.random.default_rng(0), len(seeds), roc_auc_score(y, scores["popularity (logistic, CV)"])
+    ix = {g: i for i, g in enumerate(nodes)}
+    decile = pd.qcut(pd.Series(pop).rank(method="first"), 10, labels=False).values
+    others = np.array([g for g in nodes if g not in seeds])
+    sets = [("given", seeds), ("popular", [nodes[i] for i in np.argsort(-pop, kind="stable")[:n]])]
+    sets += [("random", list(rng.choice(nodes, n, replace=False))) for _ in range(a.seed_controls)]
+    for _ in range(a.seed_controls):          # each given seed -> a random non-seed gene of its popularity decile
+        s = []
+        for g in seeds:
+            pool = [x for x in others if decile[ix[x]] == decile[ix[g]] and x not in s]
+            s.append(rng.choice(pool))
+        sets.append(("popularity-matched", s))
+    rows = []
+    for kind, s in tqdm(sets, desc="seed sets"):
+        lo, hi, _ = tier_features(s)
+        touch = lo == 0
+        exp = scores["popularity (logistic, CV)"] * y.sum() / scores["popularity (logistic, CV)"].sum()
+        rows.append({"kind": kind, "seeds": ",".join(s), "tier_gain": roc_auc_score(y, score_with_tiers(lo, hi)) - base,
+                     "seed_pairs": int(touch.sum()), "seed_pair_new_links": int(y[touch].sum()),
+                     "seed_pair_obs_over_exp": y[touch].sum() / exp[touch].sum()})
+    df = pd.DataFrame(rows)
+    df.to_csv(a.out / "temporal_seed_controls.csv", index=False)
+    g = df[df.kind == "given"].iloc[0]
+    print(df.groupby("kind")[["tier_gain", "seed_pair_obs_over_exp"]].describe().round(4).T.to_string())
+    for kind in ("random", "popularity-matched"):
+        c = df[df.kind == kind]
+        p = ((c.tier_gain >= g.tier_gain).sum() + 1) / (len(c) + 1)
+        print(f"given seeds gain {g.tier_gain:+.4f} vs {kind}: median {c.tier_gain.median():+.4f}, empirical p = {p:.4f}")
+    print(f"popular seeds: {df[df.kind == 'popular'].iloc[0].seeds}, gain {df[df.kind == 'popular'].iloc[0].tier_gain:+.4f}")
+
+    fig, ax = plt.subplots(1, 2, figsize=(12, 4.2))
+    for a_, col, xl in ((ax[0], "tier_gain", "AUC gain from tiers over popularity"),
+                        (ax[1], "seed_pair_obs_over_exp", "new links on seed pairs, observed / expected")):
+        bins = np.linspace(df[col].min(), df[col].max(), 30)
+        for kind, c in (("random", "#a1a7ad"), ("popularity-matched", "#74a9cf")):
+            a_.hist(df[df.kind == kind][col], bins=bins, color=c, alpha=0.7, label=f"{kind} seeds ({a.seed_controls} sets)")
+        for kind, c in (("given", "#c92a2a"), ("popular", "#2b8a3e")):
+            a_.axvline(df[df.kind == kind][col].iloc[0], color=c, lw=2, label=f"{kind} seeds")
+        a_.set_xlabel(xl); a_.set_ylabel("seed sets")
+    ax[1].legend(fontsize=8, frameon=False, loc="upper center")
+    ax[0].set_title(f"Tiers and new links after {a.split_year}: which seeds?")
+    fig.tight_layout()
+    fig.savefig(a.out / "temporal_seed_controls.png", dpi=160)
+    print(f"-> {a.out / 'temporal_seed_controls.csv'}, temporal_seed_controls.png")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--genes", type=Path, required=True, help='CSV with a "gene" column')
@@ -119,6 +171,8 @@ def main():
     ap.add_argument("--bootstrap", type=int, default=0)
     ap.add_argument("--strict", action="store_true", help="baseline also gets the pair's older co-mention count (0 or 1)")
     ap.add_argument("--seeds", help="comma-separated seed genes: add tier features (distance from the seeds)")
+    ap.add_argument("--seed-controls", type=int, default=0,
+                    help="with --seeds: compare them with N random seed sets, N popularity-matched sets and the most-named genes")
     ap.add_argument("--string", type=Path, help="string_network.tsv cached by validate_gene_modules.py")
     a = ap.parse_args()
 
@@ -185,14 +239,19 @@ def main():
         popcols.append(np.array([n_old.get((nodes[i], nodes[j]), 0) for i, j in zip(iu, ju)], float))
     scores["popularity (logistic, CV)"] = cv_score(popcols)
     scores["popularity + structure (logistic, CV)"] = cv_score(popcols + struct)
-    if a.seeds:
-        seeds = [g.strip() for g in a.seeds.split(",") if g.strip() in ix]
-        rings = shells(link_graph({p: [i for i in arts if old[i]] for p, arts in pairs.items()}, a.min_articles),
-                       seeds, len(nodes))
+    old_graph = link_graph({p: [i for i in arts if old[i]] for p, arts in pairs.items()}, a.min_articles)
+
+    def tier_features(seeds):
+        """Smaller and larger tier of each candidate pair (tier = distance from the nearest seed)."""
+        rings = shells(old_graph, seeds, len(nodes))
         tier = np.full(len(nodes), len(rings), float)          # no path: one past the last ring
         for k, ring in enumerate(rings):
             tier[[ix[g] for g in ring]] = k
-        t_lo, t_hi = np.minimum(tier[iu], tier[ju]), np.maximum(tier[iu], tier[ju])
+        return np.minimum(tier[iu], tier[ju]), np.maximum(tier[iu], tier[ju]), tier
+
+    if a.seeds:
+        seeds = [g.strip() for g in a.seeds.split(",") if g.strip() in ix]
+        t_lo, t_hi, tier = tier_features(seeds)
         print(f"seeds {seeds}; genes per tier: {np.bincount(tier.astype(int)).tolist()}")
         scores["popularity + tiers (logistic, CV)"] = cv_score(popcols + [t_lo, t_hi])
         scores["popularity + structure + tiers (logistic, CV)"] = cv_score(popcols + struct + [t_lo, t_hi])
@@ -217,6 +276,8 @@ def main():
                  ).to_csv(a.out / "temporal_links_top.csv", index=False)
     print(f"-> {a.out / 'temporal_links.csv'}, temporal_links_top.csv (top 100 by {best})")
     tests = []
+    if a.seeds and a.seed_controls:
+        seed_controls(a, seeds, nodes, pop, y, scores, tier_features, lambda lo, hi: cv_score(popcols + [lo, hi]))
     if a.seeds:
         tier_report(a.out, y, t_lo, t_hi, scores, a.split_year)
         tests.append(("H8 tiers beyond popularity", y, scores["popularity + tiers (logistic, CV)"], scores["popularity (logistic, CV)"]))
