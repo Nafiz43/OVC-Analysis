@@ -247,6 +247,36 @@ def time_to_discovery(a, nodes, A, deg, pop, pairs, years, seed_sets, gene_tiers
     print(f"-> {a.out / 'temporal_time_to_discovery.csv'}, temporal_time_to_discovery.png")
 
 
+def seed_compare(a, seeds, nodes, ix, W, pop, y, iu, ju, scores, tier_features, score_with):
+    """AUC gain over popularity of shortest-path tiers vs all-path walk profiles, per seed set.
+    Walk profile of a gene: w_k = sum over seeds of (W^k)[seed, gene], k = 1..3 (W weighted by articles);
+    pair features: log1p of the smaller and the larger w_k of the two genes."""
+    base = roc_auc_score(y, scores["popularity (logistic, CV)"])
+    Wk = [W, W @ W, W @ W @ W]
+    def walk_cols(s):
+        sv = np.zeros(len(nodes)); sv[[ix[g] for g in s]] = 1
+        cols = []
+        for M in Wk:
+            w = np.log1p(sv @ M)
+            cols += [np.minimum(w[iu], w[ju]), np.maximum(w[iu], w[ju])]
+        return cols
+    rng = np.random.default_rng(0)
+    sets = [("hand", seeds), ("popular", [nodes[i] for i in np.argsort(-pop, kind="stable")[:len(seeds)]])]
+    sets += [("random", list(rng.choice(nodes, len(seeds), replace=False))) for _ in range(a.seed_compare)]
+    rows = []
+    for kind, s in tqdm(sets, desc="seed sets"):
+        lo, hi, _ = tier_features(s)
+        rows.append({"split": a.split_year, "kind": kind, "seeds": ",".join(s),
+                     "tier_gain": roc_auc_score(y, score_with([lo, hi])) - base,
+                     "walk_gain": roc_auc_score(y, score_with(walk_cols(s))) - base})
+    df = pd.DataFrame(rows)
+    df["structure_gain"] = roc_auc_score(y, scores["popularity + structure (logistic, CV)"]) - base
+    df["popularity_auc"] = base
+    df.to_csv(a.out / "temporal_seed_compare.csv", index=False)
+    print(df.groupby("kind")[["tier_gain", "walk_gain", "structure_gain"]].mean().round(4).to_string())
+    print(f"-> {a.out / 'temporal_seed_compare.csv'}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--genes", type=Path, required=True, help='CSV with a "gene" column')
@@ -263,6 +293,8 @@ def main():
                     help="with --seeds: compare them with N random seed sets, N popularity-matched sets and the most-named genes")
     ap.add_argument("--time-to-discovery", action="store_true",
                     help="with --seeds: years until each candidate pair becomes a link, by tier, for the given and the most-named seeds (Cox + figure)")
+    ap.add_argument("--seed-compare", type=int, default=0,
+                    help="with --seeds: tiers vs all-path walk profiles for the given, the most-named and N random seed sets")
     ap.add_argument("--string", type=Path, help="string_network.tsv cached by validate_gene_modules.py")
     a = ap.parse_args()
 
@@ -368,6 +400,12 @@ def main():
     tests = []
     if a.seeds and a.seed_controls:
         seed_controls(a, seeds, nodes, pop, y, scores, tier_features, lambda lo, hi: cv_score(popcols + [lo, hi]))
+    if a.seeds and a.seed_compare:
+        W = np.zeros_like(A)
+        for u, v in linked:
+            W[ix[u], ix[v]] = W[ix[v], ix[u]] = n_old[(u, v)]
+        seed_compare(a, seeds, nodes, ix, W, pop, y, iu, ju, scores, tier_features,
+                     lambda cols: cv_score(popcols + cols))
     if a.seeds and a.time_to_discovery:
         popular = [nodes[i] for i in np.argsort(-pop, kind="stable")[:len(seeds)]]
         time_to_discovery(a, nodes, A, deg, pop, pairs, years, {"hand": seeds, "popular": popular},

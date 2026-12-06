@@ -393,3 +393,18 @@ Caveat now: walks use 6 features against 2 for tiers; the gain of the extra feat
 of the comparison, and walks are a seed-centred cousin of the structure scores.
 My expectation: walks beat tiers at most splits for all three seed sets, with a small margin;
 neither reaches popularity + structure.
+- Round 13 results (20 random sets per split; AUC is out of fold):
+  Mean AUC over the 5 splits (2019 to 2023): popularity 0.835; + structure 0.881.
+    hand seeds:    + tiers 0.861, + all paths 0.869
+    popular seeds: + tiers 0.867, + all paths 0.869
+    random seeds:  + tiers 0.857, + all paths 0.867
+  Walks beat tiers at 5 of 5 splits for each seed set (sign test p = 0.031 each), but the
+  Holm x3 threshold cannot be met with 5 splits (0.031 x 3 = 0.094): H11, H11b and H11c all
+  FAIL after Holm. This was a design error in the plan: 5 splits cannot carry 3 tests with a
+  sign test. The direction is the same in all 15 comparisons.
+  Reading: keeping every path to the seeds helps more than keeping only the shortest one, most
+  for random seeds (+0.010) and hand seeds (+0.008), least for popular seeds (+0.002). With all
+  paths, the seed choice almost stops mattering (0.867 to 0.869). Neither beats the plain
+  structure scores (0.881), which need no seeds at all. At 2020 the hand-seed walks
+  (0.862) slightly exceed structure (0.859); at every other split structure wins.
+  Figure: results/literature_over_time/temporal_seed_compare.png.
