@@ -141,6 +141,29 @@ code{font-size:.92em;background:var(--faint);padding:1px 4px;border-radius:4px}
   </div>
 </div>
 </div></section>
+<section class="band" style="border-top:1px solid var(--rule)"><div class="wrap">
+<h2>Forecasting new links: which network features help</h2>
+<p class="lede">Each model sees only the papers up to year x (2020 to 2025) and ranks gene pairs that will get a new link after x. Two targets: a new co-mention link (two or more later articles) and a new stated causal link. Numbers are the mean out-of-fold AUC over the six splits (logistic regression, 5-fold). Sociotechnical features follow Ashok, Khan et al. (JSS 2026). Made with code/causal_vs_comention_links.py.</p>
+<div class="figs wide">
+  <div><b>0.633 → 0.858</b><span>New causal links, forecast from the co-mention network (popularity alone → + structure); p = 0.014, higher in 6 of 6 splits</span></div>
+  <div><b>0.912</b><span>Best for new co-mention links: structure + yearly sociotechnical (reported only, not yet pre-registered)</span></div>
+  <div><b>11 of 11</b><span>Pre-registered tests in rounds 18 to 23 (H15 to H21) that failed</span></div>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>Features (all add to popularity)</th><th>Test</th><th>Result</th><th>New co-mention</th><th>New causal</th></tr></thead>
+<tbody>
+<tr><td>Popularity only (articles per gene)</td><td>baseline</td><td></td><td>0.861</td><td>0.660</td></tr>
+<tr><td>+ co-mention structure</td><td>H1</td><td>pass</td><td>0.894</td><td><b>0.858</b></td></tr>
+<tr><td>+ causal structure</td><td>H15, H16</td><td>fail, fail</td><td>0.862</td><td>0.750</td></tr>
+<tr><td>+ co-mention and causal</td><td>H17a, H17b</td><td>fail, fail</td><td>0.895</td><td>0.850</td></tr>
+<tr><td>+ merged graph (causal edges added)</td><td>H19a, H19b</td><td>fail, fail</td><td>0.894</td><td>0.856</td></tr>
+<tr><td>+ sociotechnical, per year</td><td>H20a, H20b</td><td>fail, fail</td><td>0.895</td><td>0.843</td></tr>
+<tr><td>+ structure + sociotechnical, per year</td><td>reported only</td><td></td><td><b>0.912</b></td><td>0.842</td></tr>
+<tr><td>+ sociotechnical, per quarter (8 quarters)</td><td>reported only</td><td></td><td>0.862</td><td>0.716</td></tr>
+<tr><td>+ structure + sociotechnical, per quarter</td><td>H21a, H21b</td><td>fail, fail</td><td>0.877</td><td>0.761</td></tr>
+</tbody></table></div>
+<p class="note">The co-mention network forecasts which pairs later get a stated causal link, but it does not show cause beyond later discussion: with co-mentions after x in the baseline too, the gain falls to 0.877 → 0.895 (H18 fail, p = 0.249). Only 6 to 36 new causal pairs per split. Quarterly series help a little in the early splits (more than 800 new links) and overfit in the late ones. Full log: results/research_log.md, rounds 18 to 23.</p>
+</div></section>
 <section class="band" style="border-top:1px solid var(--rule)"><div class="wrap cols">
   <div>
     <h2>How far the tiers can grow</h2>

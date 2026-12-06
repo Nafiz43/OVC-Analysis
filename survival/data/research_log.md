@@ -707,3 +707,26 @@ Same splits (2020 to 2025), candidates, targets and model as round 22.
 Also reported: popularity + quarterly series alone, against popularity + yearly sociotechnical.
 My expectation: H21a fail (most genes have no article in most quarters, so the 208 columns are
 mostly zeros and add noise); H21b fail (6 to 36 new causal links per split, too few for 208 columns).
+Results (2026-12-06), mean AUC over 2020 to 2025:
+  new co-mention links: + structure + yearly sociotechnical 0.912, + structure + quarterly 0.877
+  (higher in 4 of 6 splits: 2020 to 2023; much lower in 2024 and 2025, 245 and 51 new links).
+  Alone: yearly 0.895, quarterly 0.862.
+  new causal links: yearly 0.842, quarterly 0.761 (lower in 6 of 6). Alone: 0.843, 0.716.
+  **H21a FAIL** (4 of 6, mean gain -0.036). **H21b FAIL** (0 of 6, mean gain -0.081).
+  As expected: 208 sparse columns overfit when there are few new links. Quarterly series add a
+  little in the early splits with more than 800 new co-mention links (+0.003 to +0.027).
+
+## Round 24: genes of the "activates" causal edges for survival (written 2026-12-06, before running)
+Nafiz asked if the genes of the causal network predict survival, with only the green
+(activates) edges. Panel: every gene on an "activates" edge of results/causal_network/causal_edges.csv
+(65 edges, 82 genes, all 82 in TCGA-OV mRNA + CNA). Model and CV as before (survival_cv.Cohort:
+ridge Cox, mRNA + CNA, clinical covariates age, stage, grade, residual unpenalized, 5-fold x 5
+repeats, 299 patients, OS). Null: 200 random 82-gene panels from all eligible genes, and 200
+panels matched on mRNA SD deciles (as ring_vs_random.py).
+- **H22.** OS C-index of the green panel is above clinical only and above the 95th percentile of
+  the 200 random panels (empirical one-sided p < 0.05).
+Reported only: the SD-matched null; the panel for "inhibits" edges and for all causal edges;
+PFS and DSS for the green panel against clinical only.
+Note: before I wrote this, one check run gave green panel 0.626, clinical only 0.622 (OS). The
+random null was not run. Expectation: fail (literature gene panels failed for OS in rounds 1 to 8).
+Run on the Mac (sugaree refused the SSH key on 2026-12-06).
