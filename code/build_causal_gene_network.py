@@ -222,16 +222,40 @@ def validate(edges, links, ref_path):
     return res
 
 
-def write_html(edges, path, title):
+SEEDS = "TP53,BRCA1,BRCA2,PIK3CA,KRAS,ARID1A,CCNE1,MYC,NF1,RB1"   # the paper's seed genes (tier 0)
+
+
+def tiers(links, seeds):
+    """Tier of each gene = its distance from the nearest seed in the co-mention network (None: no path)."""
+    adj = defaultdict(set)
+    for a, b in links:
+        adj[a].add(b); adj[b].add(a)
+    dist, ring = {g: 0 for g in seeds if g in adj}, [g for g in seeds if g in adj]
+    while ring:
+        nxt = []
+        for g in ring:
+            for n in adj[g]:
+                if n not in dist:
+                    dist[n] = dist[g] + 1
+                    nxt.append(n)
+        ring = nxt
+    return dist
+
+
+def write_html(edges, path, title, tier=None):
     color = {"activates": "#2b8a3e", "inhibits": "#c92a2a", "unsigned": "#868e96", "conflicting": "#e67700"}
+    tier = tier or {}
+    tcol = ["#e8590c", "#f59f00", "#74b816", "#1c7ed6", "#7048e8"]   # T0 .. T4+; no path grey
     net = Network(height="900px", width="100%", directed=True, bgcolor="#ffffff", font_color="#222222",
                   cdn_resources="in_line", heading=title)
     net.barnes_hut(gravity=-5000, spring_length=150)
     out_deg, in_deg = Counter(edges.source), Counter(edges.target)
     for g in sorted(set(edges.source) | set(edges.target)):
-        net.add_node(g, label=g, size=8 + 3 * (out_deg[g] + in_deg[g]) ** 0.5,
-                     color="#f08c00" if out_deg[g] > in_deg[g] else "#4dabf7",
-                     title=f"{g}\nacts on {out_deg[g]} genes\nis acted on by {in_deg[g]} genes")
+        t = tier.get(g)
+        net.add_node(g, label=g, size=8 + 3 * (out_deg[g] + in_deg[g]) ** 0.5, tier=99 if t is None else t,
+                     color="#adb5bd" if t is None else tcol[min(t, 4)], shape="diamond" if t == 0 else "dot",
+                     title=f"{g}\ntier {'none (no path to a seed)' if t is None else t}"
+                           f"\nacts on {out_deg[g]} genes\nis acted on by {in_deg[g]} genes")
     for r in edges.itertuples():
         ref = f"\nCurated reference: {r.in_reference}" if "in_reference" in edges else ""
         yr = "" if pd.isna(r.first_year) else f"\nfirst stated {int(r.first_year)}, last {int(r.last_year)}"
@@ -246,22 +270,30 @@ def write_html(edges, path, title):
               "the target gene. <b style='color:#2b8a3e'>green</b> activates, <b style='color:#c92a2a'>red</b> inhibits, "
               "<b style='color:#868e96'>grey</b> sign not stated, <b style='color:#e67700'>orange</b> papers disagree. "
               "Solid = at least one experiment in the paper itself; dashed = cited or hypothesis only. "
-              "Width = number of articles. Orange nodes mostly act, blue nodes are mostly acted on. "
+              "Width = number of articles. Node colour = tier, the distance from the seed genes in the co-mention "
+              "network: <b style='color:#e8590c'>T0 seeds (diamonds)</b>, <b style='color:#f59f00'>T1</b>, "
+              "<b style='color:#74b816'>T2</b>, <b style='color:#1c7ed6'>T3</b>, <b style='color:#7048e8'>T4+</b>, "
+              "<b style='color:#adb5bd'>no path</b>. "
               "Hover an edge for an example sentence.</div>")
     ys = edges.first_year.dropna()
-    if len(ys):   # year filter: show edges first stated up to the chosen year
-        lo, hi = int(ys.min()), int(ys.max())
-        legend += (f"<div style='font:14px sans-serif;margin:8px'><label>Edges first stated up to "
-                   f"<b id='yv'>{hi}</b>: <input type='range' id='yr' min='{lo}' max='{hi}' value='{hi}' "
-                   f"style='width:300px;vertical-align:middle'></label> <span id='yn'></span> "
-                   f"(edges from findings without a year always show)</div>"
-                   "<script>document.addEventListener('DOMContentLoaded',()=>{const r=document.getElementById('yr');"
-                   "function f(){const y=+r.value;document.getElementById('yv').textContent=y;"
-                   "const on=new Set();let n=0;edges.update(edges.get().map(e=>{const h=e.year!=null&&e.year>y;"
-                   "if(!h){on.add(e.from);on.add(e.to);n++;}return {id:e.id,hidden:h};}));"
-                   "nodes.update(nodes.get().map(v=>({id:v.id,hidden:!on.has(v.id)})));"
-                   "document.getElementById('yn').textContent=n+' edges, '+on.size+' genes';}"
-                   "r.addEventListener('input',f);setTimeout(f,500);});</script>")
+    lo, hi = (int(ys.min()), int(ys.max())) if len(ys) else (0, 0)
+    ts = sorted({t for t in tier.values() if t is not None})
+    topts = "".join(f"<option value='{t}'>T0 to T{t}</option>" for t in ts)
+    # filters: an edge shows if it was first stated up to the chosen year (no year: always) and both genes are
+    # within the chosen tier; a gene shows if one of its edges shows
+    legend += (f"<div style='font:14px sans-serif;margin:8px'><label>Edges first stated up to <b id='yv'>{hi}</b>: "
+               f"<input type='range' id='yr' min='{lo}' max='{hi}' value='{hi}' style='width:300px;"
+               f"vertical-align:middle'></label> &nbsp; <label>Genes in tiers: <select id='tr'>"
+               f"<option value='99'>all</option>{topts}</select></label> &nbsp; <span id='yn'></span> "
+               f"(edges from findings without a year always show)</div>"
+               "<script>document.addEventListener('DOMContentLoaded',()=>{const r=document.getElementById('yr'),"
+               "s=document.getElementById('tr');function f(){const y=+r.value,k=+s.value;"
+               "document.getElementById('yv').textContent=y;const t={};nodes.get().forEach(v=>t[v.id]=v.tier);"
+               "const on=new Set();let n=0;edges.update(edges.get().map(e=>{const h=(e.year!=null&&e.year>y)||"
+               "t[e.from]>k||t[e.to]>k;if(!h){on.add(e.from);on.add(e.to);n++;}return {id:e.id,hidden:h};}));"
+               "nodes.update(nodes.get().map(v=>({id:v.id,hidden:!on.has(v.id)})));"
+               "document.getElementById('yn').textContent=n+' edges, '+on.size+' genes';}"
+               "r.addEventListener('input',f);s.addEventListener('change',f);setTimeout(f,500);});</script>")
     html = path.read_text(encoding="utf-8")
     path.write_text(html.replace("<body>", "<body>\n" + legend, 1), encoding="utf-8")
 
@@ -278,6 +310,7 @@ def main():
     ap.add_argument("--think", action="store_true", help="let the model reason before it answers (slower)")
     ap.add_argument("--uncued-only", action="store_true", help="only units that neither cue set matches (the rest after a cued run)")
     ap.add_argument("--shard", help="i/n: only units i, i+n, i+2n, ... (split one run over n machines; merge their caches)")
+    ap.add_argument("--seeds", default=SEEDS, help="tier-0 genes for the tier colours and filter")
     ap.add_argument("--reference", type=Path, help="OmniPath interactions TSV for the agreement tests")
     ap.add_argument("--out", type=Path, default=CODE_DIR.parent / "results" / "causal_network")
     ap.add_argument("--html", type=Path, default=NETS_DIR / "gene_causal_network.html")
@@ -315,8 +348,11 @@ def main():
                      "edges_with_experiment": int((edges.experiment > 0).sum()), "signs": edges.sign.value_counts().to_dict()}
         (a.out / "validation.json").write_text(json.dumps(res, indent=2, default=str))
         print(json.dumps(res, indent=2, default=str))
+    tier = tiers(links, a.seeds.split(","))
+    edges["source_tier"] = edges.source.map(tier).astype("Int64")
+    edges["target_tier"] = edges.target.map(tier).astype("Int64")
     edges.to_csv(a.out / "causal_edges.csv", index=False)
-    write_html(edges, a.html, "Ovarian cancer gene network: stated cause and effect")
+    write_html(edges, a.html, "Ovarian cancer gene network: stated cause and effect", tier)
     print("wrote", a.out, a.html)
 
 
