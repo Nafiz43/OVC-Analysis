@@ -646,3 +646,8 @@ merged graph (the same columns as "co-mention", so the model size does not grow)
 - **H19b.** For new causal links, merged beats co-mention in all 6 splits.
 Also printed: how many causal pairs each split adds that are not already co-mention links.
 My expectation: fail; few causal pairs are new edges, so the merged graph is almost the same.
+- Round 21 results (2026-12-06). Causal pairs that are new edges: 27 (2020) to 58 (2025), on a
+  co-mention graph of thousands of links. Mean AUC over 2020 to 2025, merged vs co-mention:
+  new co-mention links 0.894 vs 0.894 (+0.0001, higher in 4 of 6): **H19a FAIL**;
+  new causal links 0.856 vs 0.858 (-0.0016, higher in 3 of 6): **H19b FAIL**.
+  The added edges are too few to change the graph's structure.

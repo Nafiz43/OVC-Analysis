@@ -120,7 +120,9 @@ def main():
                 for g in m & ix.keys():
                     art[g] += 1
         pop = np.array([art[g] for g in nodes], float)
-        feats = {"co-mention": structure(co_old, nodes, ix), "causal": structure(ca_old, nodes, ix)}
+        feats = {"co-mention": structure(co_old, nodes, ix), "causal": structure(ca_old, nodes, ix),
+                 "merged": structure(co_old | ca_old, nodes, ix)}
+        print(f"{x}: {len(ca_old - co_old)} of {len(ca_old)} causal pairs are new edges in the merged graph", flush=True)
 
         iu, ju = np.triu_indices(len(nodes), 1)
         key = [(nodes[i], nodes[j]) for i, j in zip(iu, ju)]
@@ -141,7 +143,7 @@ def main():
             for fname, (A, deg, cn, aa, ra) in feats.items():
                 r[f"links_{fname}"] = int(A.sum() // 2)
                 r[fname] = oof_auc(base + [deg[i], deg[j], cn[i, j], aa[i, j], ra[i, j]], y)
-            r["both"] = oof_auc(base + [c for A, deg, cn, aa, ra in feats.values()
+            r["both"] = oof_auc(base + [c for k_, (A, deg, cn, aa, ra) in feats.items() if k_ != "merged"
                                         for c in (deg[i], deg[j], cn[i, j], aa[i, j], ra[i, j])], y)
             rows.append(r)
             if tname == "causal":   # round 20: structure beyond discussion volume (pair co-mentions before and after x)
@@ -151,7 +153,7 @@ def main():
                 for store, cols in ((vol, vol_now_cols + [later[cand]]), (vol_now, vol_now_cols)):
                     store.append((gi, gj, y, oof_pred(cols, y), oof_pred(cols + struct, y)))
             print(f"{x} target {tname:10s} {r['candidates']:>7,} pairs {r['new']:>4} new | popularity {r['popularity']:.3f} "
-                  f"+co-mention {r['co-mention']:.3f} +causal {r['causal']:.3f} +both {r['both']:.3f}", flush=True)
+                  f"+co-mention {r['co-mention']:.3f} +causal {r['causal']:.3f} +both {r['both']:.3f} merged {r['merged']:.3f}", flush=True)
 
     df = pd.DataFrame(rows)
     a.out.mkdir(parents=True, exist_ok=True)
@@ -166,6 +168,10 @@ def main():
         print(f"{h} target {t}: both beat co-mention alone in {int((d.both > d['co-mention']).sum())} of {len(d)} splits; "
               f"mean AUC both {d.both.mean():.3f} (gain {(d.both - d['co-mention']).mean():+.4f})")
 
+    for t, h in (("co-mention", "H19a"), ("causal", "H19b")):
+        d = df[df.target == t]
+        print(f"{h} target {t}: merged beats co-mention in {int((d.merged > d['co-mention']).sum())} of {len(d)} splits; "
+              f"mean AUC merged {d.merged.mean():.3f} (gain {(d.merged - d['co-mention']).mean():+.4f})")
     genes_all = sorted({g for run in vol for g in run[0] + run[1]})
     gidx = {g: k for k, g in enumerate(genes_all)}
     for name, runs, h in (("popularity + co-mentions before and after x", vol, "H18"),
@@ -184,7 +190,8 @@ def main():
         a_.plot(d.split, d.popularity, "k:o", ms=3, label="popularity only")
         a_.plot(d.split, d["co-mention"], "-s", color="#1c7ed6", label="+ co-mention network features")
         a_.plot(d.split, d.causal, "-^", color="#c92a2a", label="+ causal network features")
-        a_.plot(d.split, d.both, "--D", color="#5f3dc4", ms=4, label="+ both")
+        a_.plot(d.split, d.both, "--D", color="#5f3dc4", ms=4, label="+ both (separate columns)")
+        a_.plot(d.split, d.merged, ":v", color="#e8590c", ms=4, label="+ merged graph (causal edges added)")
         a_.set_title(f"Predicting new {t} links")
         a_.set_xlabel("trained on papers up to this year, predicts links after it")
     ax[0].set_ylabel("AUC (5-fold, out of fold)")
