@@ -591,3 +591,13 @@ Causal network: 161 pairs from 101 articles (current causal_sentences.csv). Up t
 only 42 pairs, so its features are zero for most genes. New causal pairs after x: 112 (2020) down
 to 15 (2025).
 My expectation: H15 fail (the causal network is too small); H16 fail or weak.
+- Round 18 results (2026-12-06). Mean AUC over 2020 to 2025:
+  new co-mention links: popularity 0.861, + causal features 0.862, + co-mention features 0.894;
+  new causal links: popularity 0.660, + causal features 0.750, + co-mention features 0.858.
+  **H15 FAIL** (causal beats co-mention in 0 of 6 splits). **H16 FAIL** (0 of 6).
+  Causal features add nothing for new co-mention links. For new causal links they add to
+  popularity, but co-mention features add more. New causal pairs are few (36 in 2020 down to
+  6 in 2025), so the causal-target AUCs are noisy.
+  Note: react-gpt split_units now joins PDF line breaks (react-gpt PR #3), so sentence co-mentions
+  differ from H1 (2022 split: 189,289 candidates and 1,191 new here vs 124,487 and 305 in H1).
+  The comparison inside this round uses one splitter for all cells.
