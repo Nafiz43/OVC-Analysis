@@ -613,3 +613,17 @@ My expectation: H17a fail (causal adds nothing in round 18); H17b fail or small.
   new causal links 0.850 vs 0.858 (-0.0077; higher in 4 of 6): **H17b FAIL**.
   The causal features add nothing that the co-mention features do not already carry. In 2024
   (14 new causal pairs) the extra 5 features cost 0.07 AUC: overfit on few positives.
+
+## Round 20: does co-mention structure predict causal links beyond discussion volume? (written 2026-12-06, before running)
+Round 18 cell 3 (co-mention features -> new causal links, AUC 0.858 vs 0.660 for popularity) may
+only mean "pairs discussed more get causal sentences": every causal statement is also a
+co-mention. Same splits (2020 to 2025), candidates and causal labels as round 18.
+- Baseline: popularity of both genes + the pair's co-mention articles up to x + the pair's
+  co-mention articles after x (the later count uses future data on purpose: it is the control).
+- Model: baseline + co-mention structure (degree of both genes, common neighbours, Adamic-Adar,
+  resource allocation). Logistic regression, 5-fold out-of-fold, per split.
+- **H18.** Mean over the 6 splits of AUC(model) - AUC(baseline) > 0, one-sided gene-bootstrap
+  p < 0.05 (1,000 resamples; each resample reweights pairs in every split by the product of
+  their genes' counts).
+- Reported, not tested: the same gain over a baseline without the later count.
+My expectation: fail or small; most of the 0.858 is discussion volume.
