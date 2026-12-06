@@ -730,3 +730,10 @@ PFS and DSS for the green panel against clinical only.
 Note: before I wrote this, one check run gave green panel 0.626, clinical only 0.622 (OS). The
 random null was not run. Expectation: fail (literature gene panels failed for OS in rounds 1 to 8).
 Run on the Mac (sugaree refused the SSH key on 2026-12-06).
+Results (2026-12-06), OS C-index: activates panel (82 genes) 0.626, clinical only 0.622.
+  200 random 82-gene panels: median 0.615, 95th percentile 0.628, p = 0.090.
+  SD-matched: median 0.617, 95th percentile 0.628, p = 0.109.
+  **H22 FAIL** (above clinical only, but not above the 95th percentile of random panels).
+  Reported only: inhibits panel (25 genes) 0.610; unsigned (15) 0.623; all causal genes (104) 0.628.
+  Green panel against clinical only: PFS 0.530 vs 0.554; DSS 0.604 vs 0.622 (both lower).
+  The causal genes do not predict survival better than random genes, as for the co-mention panels.
