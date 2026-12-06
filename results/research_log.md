@@ -608,3 +608,8 @@ structure features of the co-mention network + the five of the causal network.
 - **H17a.** For new co-mention links, both beats co-mention alone in all 6 splits.
 - **H17b.** For new causal links, both beats co-mention alone in all 6 splits.
 My expectation: H17a fail (causal adds nothing in round 18); H17b fail or small.
+- Round 19 results (2026-12-06). Mean AUC over 2020 to 2025, both vs co-mention alone:
+  new co-mention links 0.895 vs 0.894 (+0.0008; higher in 5 of 6 splits): **H17a FAIL**.
+  new causal links 0.850 vs 0.858 (-0.0077; higher in 4 of 6): **H17b FAIL**.
+  The causal features add nothing that the co-mention features do not already carry. In 2024
+  (14 new causal pairs) the extra 5 features cost 0.07 AUC: overfit on few positives.

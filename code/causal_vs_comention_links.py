@@ -11,7 +11,8 @@ Each predicts two targets:
   causal: the --edges links (the full-corpus links the extraction read) with no effect up to x;
           new = a stated effect in a later article.
 Model: class-balanced logistic regression on popularity (articles naming each gene up to x) plus
-degree, common neighbours, Adamic-Adar and resource allocation of the feature network (log1p),
+degree, common neighbours, Adamic-Adar and resource allocation of the feature network, or of both
+networks together (log1p),
 5-fold out-of-fold AUC. Writes causal_vs_comention_links.csv and .png.
 """
 import argparse
@@ -120,9 +121,11 @@ def main():
             for fname, (A, deg, cn, aa, ra) in feats.items():
                 r[f"links_{fname}"] = int(A.sum() // 2)
                 r[fname] = oof_auc(base + [deg[i], deg[j], cn[i, j], aa[i, j], ra[i, j]], y)
+            r["both"] = oof_auc(base + [c for A, deg, cn, aa, ra in feats.values()
+                                        for c in (deg[i], deg[j], cn[i, j], aa[i, j], ra[i, j])], y)
             rows.append(r)
             print(f"{x} target {tname:10s} {r['candidates']:>7,} pairs {r['new']:>4} new | popularity {r['popularity']:.3f} "
-                  f"+co-mention {r['co-mention']:.3f} +causal {r['causal']:.3f}", flush=True)
+                  f"+co-mention {r['co-mention']:.3f} +causal {r['causal']:.3f} +both {r['both']:.3f}", flush=True)
 
     df = pd.DataFrame(rows)
     a.out.mkdir(parents=True, exist_ok=True)
@@ -132,6 +135,10 @@ def main():
         k = int((d.causal > d["co-mention"]).sum())
         print(f"{h} target {t}: causal features beat co-mention features in {k} of {len(d)} splits; "
               f"mean AUC causal {d.causal.mean():.3f}, co-mention {d['co-mention'].mean():.3f}, popularity {d.popularity.mean():.3f}")
+    for t, h in (("co-mention", "H17a"), ("causal", "H17b")):
+        d = df[df.target == t]
+        print(f"{h} target {t}: both beat co-mention alone in {int((d.both > d['co-mention']).sum())} of {len(d)} splits; "
+              f"mean AUC both {d.both.mean():.3f} (gain {(d.both - d['co-mention']).mean():+.4f})")
 
     fig, ax = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
     for a_, t in zip(ax, ("co-mention", "causal")):
@@ -139,6 +146,7 @@ def main():
         a_.plot(d.split, d.popularity, "k:o", ms=3, label="popularity only")
         a_.plot(d.split, d["co-mention"], "-s", color="#1c7ed6", label="+ co-mention network features")
         a_.plot(d.split, d.causal, "-^", color="#c92a2a", label="+ causal network features")
+        a_.plot(d.split, d.both, "--D", color="#5f3dc4", ms=4, label="+ both")
         a_.set_title(f"Predicting new {t} links")
         a_.set_xlabel("trained on papers up to this year, predicts links after it")
     ax[0].set_ylabel("AUC (5-fold, out of fold)")
