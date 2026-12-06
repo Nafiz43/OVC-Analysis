@@ -601,3 +601,10 @@ My expectation: H15 fail (the causal network is too small); H16 fail or weak.
   Note: react-gpt split_units now joins PDF line breaks (react-gpt PR #3), so sentence co-mentions
   differ from H1 (2022 split: 189,289 candidates and 1,191 new here vs 124,487 and 305 in H1).
   The comparison inside this round uses one splitter for all cells.
+
+## Round 19: co-mention and causal features together (written 2026-12-06, before running)
+Same splits, targets and model as round 18. New feature set "both": popularity + the five
+structure features of the co-mention network + the five of the causal network.
+- **H17a.** For new co-mention links, both beats co-mention alone in all 6 splits.
+- **H17b.** For new causal links, both beats co-mention alone in all 6 splits.
+My expectation: H17a fail (causal adds nothing in round 18); H17b fail or small.
