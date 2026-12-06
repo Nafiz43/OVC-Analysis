@@ -636,3 +636,13 @@ My expectation: fail or small; most of the 0.858 is discussion volume.
   round 18 result is discussion volume: pairs that are named together more after x get more
   causal sentences. Co-mention structure predicts future causal links in advance (0.858 with
   only data up to x), but we cannot show it predicts causation beyond later discussion.
+
+## Round 21: causal edges added to the co-mention graph (written 2026-12-06, before running)
+Same splits, candidates, targets and model as round 18. New feature network "merged": the
+co-mention links up to x plus every causal pair up to x (a stated effect in 1+ article,
+direction ignored), as one graph. Features: popularity + the five structure features of the
+merged graph (the same columns as "co-mention", so the model size does not grow).
+- **H19a.** For new co-mention links, merged beats co-mention in all 6 splits.
+- **H19b.** For new causal links, merged beats co-mention in all 6 splits.
+Also printed: how many causal pairs each split adds that are not already co-mention links.
+My expectation: fail; few causal pairs are new edges, so the merged graph is almost the same.
