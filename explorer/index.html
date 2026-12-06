@@ -108,7 +108,7 @@ code{font-size:.92em;background:var(--faint);padding:1px 4px;border-radius:4px}
 <h2>The ranking decides which genes each tier keeps</h2>
 <p class="lede" id="lede"></p>
 <div class="first">
-  <div><div class="fig" id="fig" aria-label="Radial network: seed genes in the centre, tiers T1 to T3 as rings"></div><div class="legend" id="legend"></div></div>
+  <div><div class="fig" id="fig" aria-label="Lattice network: seed genes in the top band, tiers T1 to T3 as bands below"></div><div class="legend" id="legend"></div></div>
   <div class="panel">
     <div class="figs" id="figs"></div>
     <div>
@@ -132,7 +132,7 @@ code{font-size:.92em;background:var(--faint);padding:1px 4px;border-radius:4px}
 <h2>Causal network: what the papers say one gene does to another</h2>
 <p class="lede">A language model (qwen3.8:27b, with reasoning) read every sentence that names both genes of a co-mention link and kept only stated effects: one gene raises, lowers or changes another. Each gene sits on its ring from the co-mention plate above, so the seed genes you choose there also set the rings here. Genes beyond T3, or with no path to the seeds, sit on the outer ring. In checks against curated databases, the stated direction agreed for 37 of 47 edges and the sign for 37 of 38; a hand check of 110 sampled effects found about 91% right. Exploratory: most edges rest on one article. Made with code/build_causal_gene_network.py.</p>
 <div class="first">
-  <div><div class="fig" id="cfig" aria-label="Causal network on the co-mention rings: arrows from the gene that acts to the gene it changes"></div><div class="legend" id="clegend"></div></div>
+  <div><div class="fig" id="cfig" aria-label="Causal network on the co-mention tiers: arrows from the gene that acts to the gene it changes"></div><div class="legend" id="clegend"></div></div>
   <div class="panel">
     <div class="figs" id="cfigs"></div>
     <div><label for="cyr">Edges first stated up to <b id="cyv"></b></label><input type="range" id="cyr" style="width:100%"></div>
@@ -273,17 +273,36 @@ function setRank(r) {
 const fig = document.getElementById('fig');
 const wid = w => .5 + Math.log2(w) * .45;
 document.getElementById('legend').innerHTML = 'Line width = articles that name both genes in one sentence:' + [2, 10, 50, 150].map(w => `<span><svg width="34" height="10" aria-hidden="true"><line x1="2" y1="5" x2="32" y2="5" stroke="var(--ink)" stroke-width="${wid(w)}"/></svg>${w}</span>`).join('') + '<span>Tap a gene to see the numbers on its links.</span>';
+// Lattice layout: one band per tier, top to bottom. Genes sit on a grid inside the band,
+// in ring-angle order, so a gene sits under the genes it links to in the tier above.
+function lattice(groups, names, W, H) {
+  const L = W < 520 ? 34 : 48, pad = 18, w = W - L - pad, cols = Math.max(8, Math.floor(w / (W < 520 ? 14 : 21)));
+  const rows = groups.map(g => Math.max(1, Math.ceil(g.length / cols))), gap = 1.1;
+  const rh = (H - 2 * pad) / (rows.reduce((a, b) => a + b, 0) + gap * (groups.length - 1));
+  const P = new Map(); let y = pad, bg = '';
+  groups.forEach((gs, k) => {
+    const h = rows[k] * rh;
+    bg += `<rect x="${L - 8}" y="${y}" width="${w + 16}" height="${h}" rx="6" fill="var(--faint)"/><text x="${L - 14}" y="${y + h / 2 + 4}" font-size="13" text-anchor="end" fill="var(--pr)">${names[k]}</text>`;
+    gs.forEach((g, i) => {
+      const r = Math.floor(i / cols), c = i % cols, n = rows[k] === 1 ? gs.length : cols;
+      const off = rows[k] === 1 ? 0 : (cols - Math.min(cols, gs.length - r * cols)) / 2;
+      P.set(g, [L + w * (c + off + .5) / n, y + (r + .5) * rh, c % 2 ? 1 : -1]);  // third value: label below (1) or above (-1)
+    });
+    y += h + gap * rh;
+  });
+  return { P, bg };
+}
+const ang = n => ((n.a + Math.PI / 2) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
 let P = new Map();
 function draw() {
   const W = fig.clientWidth, H = fig.clientHeight, cx = W / 2, cy = H / 2;
   if (!W) return;
-  const R = Math.min(W, H) / 2 - (W < 520 ? 26 : 44), rad = [.15, .45, .72, .97].map(f => f * R);
-  P = new Map(D.nodes.map(n => [n.g, [cx + rad[n.r] * Math.cos(n.a), cy + rad[n.r] * Math.sin(n.a)]]));
+  const lay = lattice([0, 1, 2, 3].map(k => D.nodes.filter(n => n.r === k).sort((a, b) => ang(a) - ang(b)).map(n => n.g)), ['T0', 'T1', 'T2', 'T3'], W, H);
+  P = lay.P;
   const key = M[rank][0], max = rings.map(rg => Math.max(...rg.map(n => n[key]), 1e-9));
   const modSet = selMod ? new Set(D.modules.find(m => m.module === selMod).genes) : null;
   const hot = sel ? new Set([sel, ...nbrs.get(sel).map(x => x[0])]) : modSet;
-  let s = rad.map((r, k) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--rule)" stroke-dasharray="${k ? '3 4' : '0'}"/>`).join('');
-  s += rad.slice(1).map((r, k) => `<text x="${cx + 4}" y="${cy - r - 5}" font-size="13" fill="var(--pr)">T${k + 1}</text>`).join('');
+  let s = lay.bg;
   s += D.edges.map(([u, v, w]) => {
     const a = P.get(u), b = P.get(v), on = sel ? (u === sel || v === sel) : modSet ? (modSet.has(u) && modSet.has(v)) : false;
     const bo = .03 + .4 * Math.min(1, Math.log(w) / Math.log(100));
@@ -302,8 +321,8 @@ function draw() {
     return `<circle cx="${x}" cy="${y}" r="${size}" fill="${seed ? 'var(--pr)' : k ? 'var(--cm)' : 'var(--node)'}" opacity="${dim ? .25 : 1}"${dr ? ' stroke="var(--ink)" stroke-width="2.2"' : ''}/>`;
   }).join('');
   s += labels.map(([n, x, y, sz]) => {
-    const c = Math.cos(n.a), sn = Math.sin(n.a), off = sz + 4;
-    return `<text x="${x + c * off}" y="${y + sn * off + 4}" font-size="${n.r ? 12 : 13}" font-weight="${n.g === sel ? 600 : 400}" text-anchor="${c > .3 ? 'start' : c < -.3 ? 'end' : 'middle'}" fill="var(--ink)">${esc(n.g)}</text>`;
+    const u = P.get(n.g)[2];
+    return `<text x="${x}" y="${u > 0 ? y + sz + 12 : y - sz - 4}" font-size="${n.r ? 12 : 13}" font-weight="${n.g === sel ? 600 : 400}" text-anchor="middle" fill="var(--ink)">${esc(n.g)}</text>`;
   }).join('');
   fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
 }
@@ -398,7 +417,7 @@ const nSt = MOD.filter(m => m.stable).length, nPass = MOD.filter(m => m.pass).le
 document.getElementById('mlede').textContent = `Louvain community detection splits the weighted network into ${MOD.length} modules of 3 genes or more. Each module was built again on 100 resamples of the articles, then checked against known interactions (STRING), known pathways (Reactome) and tumour co-expression (TCGA-OV), each against a random baseline. The large modules match known biology but change when the articles are resampled. Only the DNA-repair module (BRCA1, BRCA2, mismatch repair) is large and stable. Most stable small modules are one gene family (MCM, PRDX, C1Q), which papers list together. No module predicts survival: added to the clinical model, the best module score changes the C-index by +0.004, and no module beats random gene sets.`;
 document.getElementById('mfigs').innerHTML = [[(100 * D.string.real).toFixed(1) + '%', 'of all links also in STRING'], [(100 * D.string.rewired).toFixed(1) + '%', `after random rewiring (${D.string.n} runs)`], [nSt + ' of ' + MOD.length, 'modules stable'], [nPass, 'stable and beat random sets'], [nBoth, 'stable, pass Reactome and co-expression'], [MOD.filter(m => m.surv_gain > 0).length + ' of ' + MOD.length, 'raise survival C (none beat random)']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
 
-// Causal network: arrows the papers state; genes sit on their co-mention tier ring (beyond T3 or no path: outer ring)
+// Causal network: arrows the papers state; genes sit in their co-mention tier band (beyond T3 or no path: bottom band)
 const cfig = document.getElementById('cfig'), CE = D.causal.map(([s, t, sign, articles, exp, year, ex]) => ({ s, t, sign, articles, exp, year, ex }));
 const CG = [...new Set(CE.flatMap(e => [e.s, e.t]))].sort();
 const SC = { activates: 'var(--pr)', inhibits: 'var(--cm)', unsigned: 'var(--mute)', conflicting: 'var(--mute)' };
@@ -410,25 +429,23 @@ function causal() {
   const W = cfig.clientWidth, H = cfig.clientHeight, cx = W / 2, cy = H / 2;
   document.getElementById('cyv').textContent = cyr.value;
   if (!W) return;
-  const R = Math.min(W, H) / 2 - (W < 520 ? 30 : 56), rad = [.12, .35, .56, .77, .97].map(f => f * R);
   const es = cedges(), on = new Set(es.flatMap(e => [e.s, e.t]));
-  const far = CG.filter(g => !byG.has(g));
-  CP = new Map(CG.map(g => { const n = byG.get(g), k = n ? n.r : 4, a = n ? n.a : -Math.PI / 2 + 2 * Math.PI * far.indexOf(g) / Math.max(far.length, 1); return [g, [cx + rad[k] * Math.cos(a), cy + rad[k] * Math.sin(a), a, k]]; }));
+  const tier = g => byG.has(g) ? byG.get(g).r : 4, lay = lattice([0, 1, 2, 3, 4].map(k => CG.filter(g => on.has(g) && tier(g) === k).sort((a, b) => k < 4 ? ang(byG.get(a)) - ang(byG.get(b)) : a < b ? -1 : 1)), ['T0', 'T1', 'T2', 'T3', '>T3'], W, H);
+  CP = lay.P;
   const deg = new Map(); es.forEach(e => { deg.set(e.s, (deg.get(e.s) || 0) + 1); deg.set(e.t, (deg.get(e.t) || 0) + 1); });
   const size = g => (byG.get(g)?.r === 0 ? 7 : 3.5 + 1.6 * Math.sqrt(deg.get(g) || 1));
   const hot = csel ? new Set([csel, ...es.filter(e => e.s === csel || e.t === csel).flatMap(e => [e.s, e.t])]) : null;
   let s = '<defs>' + Object.entries(SC).map(([k, c]) => `<marker id="ar-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('') + '</defs>';
-  s += rad.map((r, k) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--rule)" stroke-dasharray="${k ? '3 4' : '0'}"/>`).join('');
-  s += rad.slice(1).map((r, k) => `<text x="${cx + 4}" y="${cy - r - 5}" font-size="13" fill="var(--pr)">${k < 3 ? 'T' + (k + 1) : 'beyond T3 or no path'}</text>`).join('');
+  s += lay.bg;
   s += es.map(e => {
     const [x1, y1] = CP.get(e.s), [x2, y2] = CP.get(e.t), d = Math.hypot(x2 - x1, y2 - y1) || 1, r2 = size(e.t) + 3;
     const lit = csel && (e.s === csel || e.t === csel);
     return `<line x1="${x1}" y1="${y1}" x2="${x2 - (x2 - x1) * r2 / d}" y2="${y2 - (y2 - y1) * r2 / d}" stroke="${SC[e.sign]}" stroke-width="${(1 + 1.2 * Math.log2(e.articles)) * (lit ? 1.5 : 1)}" stroke-opacity="${hot && !lit ? .12 : .85}"${e.exp ? '' : ' stroke-dasharray="5 3"'} marker-end="url(#ar-${e.sign})"/>`;
   }).join('');
   s += CG.filter(g => on.has(g)).map(g => {
-    const [x, y, a] = CP.get(g), r = size(g), seed = byG.get(g)?.r === 0, dr = showDrug && DRUG[g], c = Math.cos(a), off = r + 4;
+    const [x, y] = CP.get(g), r = size(g), seed = byG.get(g)?.r === 0, dr = showDrug && DRUG[g];
     return `<circle cx="${x}" cy="${y}" r="${r}" fill="${seed ? 'var(--pr)' : 'var(--node)'}" opacity="${hot && !hot.has(g) ? .25 : 1}"${dr ? ' stroke="var(--ink)" stroke-width="2.2"' : ''}/>`
-      + `<text x="${x + c * off}" y="${y + Math.sin(a) * off + 4}" font-size="12" font-weight="${g === csel ? 600 : 400}" opacity="${hot && !hot.has(g) ? .35 : 1}" text-anchor="${c > .3 ? 'start' : c < -.3 ? 'end' : 'middle'}" fill="var(--ink)">${esc(g)}</text>`;
+      + `<text x="${x}" y="${CP.get(g)[2] > 0 ? y + r + 12 : y - r - 4}" font-size="12" font-weight="${g === csel ? 600 : 400}" opacity="${hot && !hot.has(g) ? .35 : 1}" text-anchor="middle" fill="var(--ink)">${esc(g)}</text>`;
   }).join('');
   cfig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
   const exp = es.filter(e => e.exp).length;

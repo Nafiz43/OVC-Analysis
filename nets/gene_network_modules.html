@@ -346,7 +346,7 @@ code{font-size:.92em;background:var(--faint);padding:1px 4px;border-radius:4px}
 <h1>The ranking decides which genes each tier keeps</h1>
 <p class="lede" id="lede"></p>
 <div class="first">
-  <div><div class="fig" id="fig" aria-label="Radial network: seed genes in the centre, tiers T1 to T3 as rings"></div><div class="legend" id="legend"></div></div>
+  <div><div class="fig" id="fig" aria-label="Lattice network: seed genes in the top band, tiers T1 to T3 as bands below"></div><div class="legend" id="legend"></div></div>
   <div class="panel">
     <div class="figs" id="figs"></div>
     <div>
@@ -450,16 +450,35 @@ function setRank(r) {
 const fig = document.getElementById('fig');
 const wid = w => .5 + Math.log2(w) * .45;
 document.getElementById('legend').innerHTML = 'Line width = articles that name both genes in one sentence:' + [2, 10, 50, 150].map(w => `<span><svg width="34" height="10" aria-hidden="true"><line x1="2" y1="5" x2="32" y2="5" stroke="var(--ink)" stroke-width="${wid(w)}"/></svg>${w}</span>`).join('') + '<span>Tap a gene to see the numbers on its links.</span>';
+// Lattice layout: one band per tier, top to bottom. Genes sit on a grid inside the band,
+// in ring-angle order, so a gene sits under the genes it links to in the tier above.
+function lattice(groups, names, W, H) {
+  const L = W < 520 ? 34 : 48, pad = 18, w = W - L - pad, cols = Math.max(8, Math.floor(w / (W < 520 ? 14 : 21)));
+  const rows = groups.map(g => Math.max(1, Math.ceil(g.length / cols))), gap = 1.1;
+  const rh = (H - 2 * pad) / (rows.reduce((a, b) => a + b, 0) + gap * (groups.length - 1));
+  const P = new Map(); let y = pad, bg = '';
+  groups.forEach((gs, k) => {
+    const h = rows[k] * rh;
+    bg += `<rect x="${L - 8}" y="${y}" width="${w + 16}" height="${h}" rx="6" fill="var(--faint)"/><text x="${L - 14}" y="${y + h / 2 + 4}" font-size="13" text-anchor="end" fill="var(--pr)">${names[k]}</text>`;
+    gs.forEach((g, i) => {
+      const r = Math.floor(i / cols), c = i % cols, n = rows[k] === 1 ? gs.length : cols;
+      const off = rows[k] === 1 ? 0 : (cols - Math.min(cols, gs.length - r * cols)) / 2;
+      P.set(g, [L + w * (c + off + .5) / n, y + (r + .5) * rh, c % 2 ? 1 : -1]);  // third value: label below (1) or above (-1)
+    });
+    y += h + gap * rh;
+  });
+  return { P, bg };
+}
+const ang = n => ((n.a + Math.PI / 2) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
 let P = new Map();
 function draw() {
   const W = fig.clientWidth, H = fig.clientHeight, cx = W / 2, cy = H / 2;
-  const R = Math.min(W, H) / 2 - (W < 520 ? 26 : 44), rad = [.15, .45, .72, .97].map(f => f * R);
-  P = new Map(D.nodes.map(n => [n.g, [cx + rad[n.r] * Math.cos(n.a), cy + rad[n.r] * Math.sin(n.a)]]));
+  const lay = lattice([0, 1, 2, 3].map(k => D.nodes.filter(n => n.r === k).sort((a, b) => ang(a) - ang(b)).map(n => n.g)), ['T0', 'T1', 'T2', 'T3'], W, H);
+  P = lay.P;
   const key = M[rank][0], max = rings.map(rg => Math.max(...rg.map(n => n[key]), 1e-9));
   const modSet = selMod ? new Set(D.modules.find(m => m.module === selMod).genes) : null;
   const hot = sel ? new Set([sel, ...nbrs.get(sel).map(x => x[0])]) : modSet;
-  let s = rad.map((r, k) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--rule)" stroke-dasharray="${k ? '3 4' : '0'}"/>`).join('');
-  s += rad.slice(1).map((r, k) => `<text x="${cx + 4}" y="${cy - r - 5}" font-size="13" fill="var(--pr)">T${k + 1}</text>`).join('');
+  let s = lay.bg;
   s += D.edges.map(([u, v, w]) => {
     const a = P.get(u), b = P.get(v), on = sel ? (u === sel || v === sel) : modSet ? (modSet.has(u) && modSet.has(v)) : false;
     const base = .03 + .4 * Math.min(1, Math.log(w) / Math.log(100));
@@ -478,8 +497,8 @@ function draw() {
     return `<circle cx="${x}" cy="${y}" r="${size}" fill="${seed ? 'var(--pr)' : k ? 'var(--cm)' : 'var(--node)'}" opacity="${dim ? .25 : 1}"${dr ? ' stroke="var(--ink)" stroke-width="2.2"' : ''}/>`;
   }).join('');
   s += labels.map(([n, x, y, sz]) => {
-    const c = Math.cos(n.a), sn = Math.sin(n.a), off = sz + 4;
-    return `<text x="${x + c * off}" y="${y + sn * off + 4}" font-size="${n.r ? 12 : 13}" font-weight="${n.g === sel ? 600 : 400}" text-anchor="${c > .3 ? 'start' : c < -.3 ? 'end' : 'middle'}" fill="var(--ink)">${esc(n.g)}</text>`;
+    const u = P.get(n.g)[2];
+    return `<text x="${x}" y="${u > 0 ? y + sz + 12 : y - sz - 4}" font-size="${n.r ? 12 : 13}" font-weight="${n.g === sel ? 600 : 400}" text-anchor="middle" fill="var(--ink)">${esc(n.g)}</text>`;
   }).join('');
   fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
 }
