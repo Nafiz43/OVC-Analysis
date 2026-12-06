@@ -1,0 +1,32 @@
+{
+  "patients": 299,
+  "signed_edges_in_mrna": 81,
+  "sign": {
+    "n_activates": 65,
+    "n_inhibits": 16,
+    "median_r_activates": 0.122287874433961,
+    "median_r_inhibits": 0.08283950694964709,
+    "activates_r_pos": 0.7846153846153846,
+    "inhibits_r_neg": 0.3125,
+    "p": 0.038078225227435376,
+    "p_holm": 0.07615645045487075,
+    "pass": false
+  },
+  "direction": {
+    "n": 79,
+    "mean_forward": 0.020622375992911085,
+    "mean_reverse": -0.018623000874689943,
+    "p": 0.001470685641510559,
+    "p_holm": 0.004412056924531677,
+    "pass": true
+  },
+  "mechanism": {
+    "n_causal_links": 77,
+    "n_other": 4536,
+    "mean_absr_causal": 0.2287876012315469,
+    "mean_absr_other": 0.18244750782804986,
+    "p": 0.051994800519948,
+    "p_holm": 0.07615645045487075,
+    "pass": false
+  }
+}

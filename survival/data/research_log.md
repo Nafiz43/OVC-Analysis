@@ -538,3 +538,30 @@ Limits written now: about 100 to 150 edges, so power is low, H13 most of all. Te
 come from other cancers or cell lines; TCGA-OV is one cohort; copy number is not randomised
 (a weak instrument, not causal proof).
 My expectation: H14 pass, H12 pass, H13 fail or weak.
+- Spot check 1 (22:19, about 10% done, 0 errors): 5 sampled effects, 3 right. Wrong: a patient
+  table row read as KRAS activates SMO; "repressors in the MYC network family" read as MYC
+  inhibits TERT. Change: table rows (units starting with "|", 153 of 8,382) are skipped in the
+  final build; the run goes on (answers are cached per unit).
+- Round 16 results (2026-12-06). Both halves ended (sugaree 0 failed, jackstraw 1 failed unit:
+  thinking longer than num_predict). Final build on the Mac from the caches: 8,229 units (table
+  rows skipped), LPA edges dropped. Spot checks every 30 minutes, 11 checks: 110 sampled effects,
+  100 right, 7 wrong, 3 borderline (about 91%); no error type repeated enough to rerun.
+  - C1 (reported). 250 stated effects -> 91 directed edges on 87 of 4,613 links; 22 with
+    experiment evidence; 65 activates, 16 inhibits, 10 unsigned. 64 edges rest on one article.
+  - C2 PASS. Direction agrees on 37 of 47 edges (0.787), p = 4.9e-5. (Failed in rounds 9-15.)
+  - C3 PASS. Sign agrees on 37 of 38 edges (0.974), p = 1.4e-10.
+  - C4 PASS. 54/87 vs 629/4,526 in the reference; CMH z = 11.89, p = 7.0e-33.
+- Round 17 results (sugaree, 299 patients, 81 signed edges in the mRNA table):
+  - H12 FAIL. Median r 0.122 (activates, n=65) vs 0.083 (inhibits, n=16); p = 0.038, Holm
+    0.076. 78% of activates edges have r > 0; only 31% of inhibits edges have r < 0.
+  - H13 PASS. Signed Spearman(CNA source, mRNA target) +0.021 vs reverse -0.019 (79 pairs);
+    Wilcoxon p = 0.0015, Holm 0.0044. Small effect.
+  - H14 FAIL. Mean |r| 0.229 (77 links with a stated effect) vs 0.182 (4,536 others), matched
+    shuffles p = 0.052, Holm 0.076.
+  Reading: the stated direction leaves a trace in tumour data. The copy number of the stated
+  source shifts the target's mRNA the stated way more than the reverse, but the effect is small,
+  copy number is not randomised, and 79 pairs is a small set. Activating edges co-express
+  positively, but inhibiting edges do not co-express negatively (feedback, and only 16 such
+  edges). Links with a stated effect co-express more by 0.047, short of the rule.
+  Files: results/causal_network/ (causal_edges.csv, causal_sentences.csv, validation.json,
+  expression_tests.json), nets/gene_causal_network.html.

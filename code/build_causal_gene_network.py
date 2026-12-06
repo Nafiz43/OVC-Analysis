@@ -78,6 +78,7 @@ Sentence: {sentence}"""
 CUE = re.compile(r"activat|inhibit|suppress|induc|up-?regulat|down-?regulat|phosphorylat|increas|decreas|"
                  r"reduc|enhanc|promot|repress|degrad|stabili[sz]|knock|silenc|overexpress|target|regulat|"
                  r"block|abolish|mediat|depend|requir|driv|trigger|attenuat|restor|loss of|deplet", re.I)
+NOT_GENES = {"LPA"}   # round 16 spot check: LPA here is lysophosphatidic acid, not the gene; edges dropped after the answer
 MIN_WORDS = 6   # round 16: shorter units are table or figure fragments (8 also cut real effects)
 # Round 14: second cue set, from stems counted in the units the first set dropped.
 CUE_WIDE = re.compile(
@@ -111,7 +112,7 @@ def candidate_units(texts, links, all_sentences):
             s = " ".join(s.split())
             hit = sorted(set(GENE_SYMBOL_RE.findall(s)) & genes)
             # ponytail: fragments (table cells, figure labels) and PDF font garbage gave false edges
-            if len(s.split()) < MIN_WORDS or "\ufffd" in s:
+            if len(s.split()) < MIN_WORDS or "\ufffd" in s or s.startswith("|"):   # "|": table rows (patient tables)
                 continue
             if (len(s) < 2500 and (all_sentences or CUE.search(s) or CUE_WIDE.search(s))
                     and any((a, b) in links for i, a in enumerate(hit) for b in hit[i + 1:])):
@@ -275,7 +276,7 @@ def main():
     print(f"{len(links)} links, {len(cands)} text units name both genes of a link "
           f"({sum(c[0].startswith('finding: ') for c in cands)} from findings)")
     client = llm_client(CODE_DIR / "data" / "causal-llm-cache", think=a.think)
-    rows = extract(client, a.model, cands, a.workers)
+    rows = [r for r in extract(client, a.model, cands, a.workers) if r[1] not in NOT_GENES and r[2] not in NOT_GENES]
 
     a.out.mkdir(parents=True, exist_ok=True)
     with open(a.out / "causal_sentences.csv", "w", newline="") as f:
