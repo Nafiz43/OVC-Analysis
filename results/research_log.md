@@ -373,3 +373,23 @@ My expectation: H10 pass, H10b pass, HRs similar.
   model and a human-checked sentence set are needed before a claim.
   Files: results/causal_network/ (causal_edges.csv, causal_sentences.csv, validation.json),
   nets/gene_causal_network.html.
+
+## Round 13: shortest-path tiers vs all paths to the seeds (written 2026-12-05, before running)
+Idea (Nafiz): a tier keeps only the shortest path to a seed. Keep every path instead: a gene
+can be 1, 2 and 3 steps from the seeds at once, with a weight for each.
+- Walk profile of gene g: w_k(g) = sum over seeds s of (W^k)[s, g], k = 1, 2, 3, where W is the
+  older network weighted by article counts. Pair features: log1p of the smaller and the larger
+  w_k of the two genes, k = 1..3 (6 features). Tier features as in round 10 (2 features).
+- Models: popularity + tiers, popularity + walks; score = AUC gain over popularity, same
+  5-fold logistic model and candidates as H1.
+- Seed sets per split: hand (the paper's 10), popular (10 most-named genes in papers up to the
+  split), random (20 sets of 10 network genes, numpy seed 0; gain = mean over the 20).
+- Splits 2019, 2020, 2021, 2022, 2023 (train on papers up to the year, predict links after it);
+  the average over the 5 splits is the headline. 2024 is left out (97 new links only).
+- **H11 (hand), H11b (popular), H11c (random).** Walks give a larger gain than tiers. Pass: walk
+  gain > tier gain at all 5 splits (one-sided sign test p = 1/32 = 0.031). Holm x3.
+- Reported: popularity + structure at each split, as the reference.
+Caveat now: walks use 6 features against 2 for tiers; the gain of the extra features is part
+of the comparison, and walks are a seed-centred cousin of the structure scores.
+My expectation: walks beat tiers at most splits for all three seed sets, with a small margin;
+neither reaches popularity + structure.
