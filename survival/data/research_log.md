@@ -305,7 +305,7 @@ good as hand seeds.
   - H9b FAIL. vs popularity-matched median +0.0191, p = 0.82 (matched sets do a little better).
   - H9c (reported). The 10 most-named genes up to 2022 are EGFR, BRCA1, TP53, KRAS, BRAF, BRCA2,
     ALK, PIK3CA, MET, ERBB2 (EGFR, ALK, MET: the corpus holds many lung cancer panel papers).
-    Their tier gain is +0.0244, above 99 88 of 100 random and  of 100 popularity-matched sets, and larger than the hand seeds.
+    Their tier gain is +0.0244, above 99 of 100 random and 88 of 100 popularity-matched sets, and larger than the hand seeds.
   - Reported, not tested (the O/E was a listed statistic but no pass rule): new links on pairs
     that touch a seed, observed / expected from popularity: hand seeds 4.15, popular seeds 2.98,
     random median 0.82 (max 3.30), popularity-matched median 1.20 (max 1.98). No control set
