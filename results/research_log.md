@@ -683,3 +683,27 @@ publication dates (OpenAlex), as a time series before the cut-off.
   **H20a FAIL** (sociotechnical beats structure in 3 of 6). **H20b FAIL** (1 of 6).
   Reported only: the two sets together add +0.018 AUC for new co-mention links over structure
   alone. This is the largest gain over structure in any round. A pre-registered test is needed.
+
+## Round 14 stopped (2026-12-06)
+Nafiz stopped the round 14 rerun before it ended. Saved partial nulls (sizes 10, 39, 103; not in
+the repo): T0 C 0.554 p 0.099; T3 0.549 p 0.168; T2 0.548 p 0.426. H12 has no final result.
+
+## Round 23: sociotechnical features per quarter, as a time series (written 2026-12-06, before running)
+Nafiz asked for monthly windows grouped by 3 months. OpenAlex refused the requests (daily limit),
+so the dates come from Crossref (`published`, else `issued`) by DOI (code/fetch_article_dates.py).
+Coverage: 3,474 articles with a DOI, 3,373 dated, 3,270 with a month. The Crossref year equals the
+article's year for 2,620 of 3,049; 238 differ by one year (online vs print), the rest are probably
+wrong DOI matches. Rule: an article gets a quarter only if its Crossref year equals its year and
+Crossref gives a month (2,620 articles). The other articles stay in the yearly features and the
+targets, but are in no quarter.
+Features: for split x, the 8 quarters of years x-1 and x. Per quarter q, the 13 round 22
+features with the network window = the articles of q (a link needs 1 article), cur = q,
+prev = q-1. Pair columns: min and max per feature and quarter (8 x 26 = 208, log1p).
+Same splits (2020 to 2025), candidates, targets and model as round 22.
+- **H21a.** For new co-mention links, popularity + structure + quarterly series beats
+  popularity + structure + yearly sociotechnical (round 22) in at least 5 of 6 splits, with a
+  mean gain above 0.
+- **H21b.** Same for new causal links.
+Also reported: popularity + quarterly series alone, against popularity + yearly sociotechnical.
+My expectation: H21a fail (most genes have no article in most quarters, so the 208 columns are
+mostly zeros and add noise); H21b fail (6 to 36 new causal links per split, too few for 208 columns).
