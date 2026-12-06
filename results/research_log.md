@@ -283,3 +283,20 @@ because distance to the seeds is a coarse version of the structure scores.
   predicts), but as a ranking feature they are a coarse version of the structure scores. The
   claim "the network helps predict new findings" rests on structure (H1), and tiers are its
   picture. Figure: results/literature_over_time/temporal_tiers_split2022.png.
+
+## Round 11: are the hand-picked seeds special? (written 2026-12-05, before running)
+The 10 seeds were chosen by hand (known ovarian cancer drivers). Round 10 setup (split 2022,
+full distance rings, no top-N cut). Statistic per seed set: AUC(popularity + tiers) minus
+AUC(popularity), same 5-fold logistic model, plus the observed / expected new links over pairs
+that touch a seed. Seed sets of 10 genes, all from the 2022 network (509 genes):
+- random: 100 sets drawn uniformly (numpy seed 0);
+- popularity-matched random: 100 sets, each hand seed replaced by a random gene from the same
+  decile of older-article count (seeds excluded);
+- popular: the 10 genes named in the most articles up to 2022 (no later papers used).
+- **H9.** Hand seeds give a larger tier gain than random seeds. Empirical p = (number of random
+  sets with gain >= hand gain + 1) / 101. Pass: p < 0.05.
+- **H9b.** As H9 against the popularity-matched sets. Pass: as H9.
+- **H9c (reported, not tested).** Gain of the popular seeds, and where hand seeds fall.
+- Holm x2 over H9, H9b.
+My expectation: H9 pass (random genes are mostly obscure), H9b unsure, popular seeds about as
+good as hand seeds.
