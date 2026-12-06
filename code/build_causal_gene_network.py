@@ -35,6 +35,7 @@ from scipy.stats import binomtest, norm
 from tqdm import tqdm
 
 from ovc_common import CODE_DIR, MD_DIR, NETS_DIR, llm_client
+from temporal_link_validation import article_year
 
 EFFECTS = ["activates", "inhibits", "unsigned"]
 EVIDENCE = ["experiment", "cited_or_background", "hypothesis"]
@@ -138,8 +139,10 @@ def extract(client, model, cands, workers):
     return rows
 
 
-def aggregate(rows, links):
-    """Directed edges kept only where the pair is a co-mention link (so this is a sub-network)."""
+def aggregate(rows, links, years=None):
+    """Directed edges kept only where the pair is a co-mention link (so this is a sub-network).
+    years: {article id: publication year}; gives first_year / last_year (empty when no article has one)."""
+    years = years or {}
     d = defaultdict(lambda: {"articles": set(), "sentences": 0, **{k: 0 for k in EFFECTS + EVIDENCE}, "example": ""})
     for art, s, t, eff, ev, sent in rows:
         if tuple(sorted((s, t))) not in links:
@@ -153,12 +156,15 @@ def aggregate(rows, links):
         signed = e["activates"] + e["inhibits"]
         sign = ("unsigned" if not signed else "activates" if e["activates"] >= 2 / 3 * signed
                 else "inhibits" if e["inhibits"] >= 2 / 3 * signed else "conflicting")
+        ys = [years[a] for a in e["articles"] if years.get(a)]
         out.append({"source": s, "target": t, "sign": sign, "articles": len(e["articles"]),
+                    "first_year": min(ys) if ys else None, "last_year": max(ys) if ys else None,
                     "sentences": e["sentences"], **{k: e[k] for k in EFFECTS + EVIDENCE},
                     "comention_articles": links[tuple(sorted((s, t)))], "example": e["example"]})
     if not out:
         raise SystemExit("No stated effects found; nothing to build.")
-    return pd.DataFrame(out).sort_values(["articles", "sentences"], ascending=False)
+    df = pd.DataFrame(out).astype({"first_year": "Int64", "last_year": "Int64"})
+    return df.sort_values(["articles", "sentences"], ascending=False)
 
 
 def cmh_one_sided(tables):
@@ -228,11 +234,12 @@ def write_html(edges, path, title):
                      title=f"{g}\nacts on {out_deg[g]} genes\nis acted on by {in_deg[g]} genes")
     for r in edges.itertuples():
         ref = f"\nCurated reference: {r.in_reference}" if "in_reference" in edges else ""
+        yr = "" if pd.isna(r.first_year) else f"\nfirst stated {int(r.first_year)}, last {int(r.last_year)}"
         net.add_edge(r.source, r.target, color=color[r.sign], width=1 + 1.5 * math.log2(r.articles),
-                     dashes=r.experiment == 0,
+                     dashes=r.experiment == 0, year=None if pd.isna(r.first_year) else int(r.first_year),
                      title=(f"{r.source} {r.sign} {r.target}\n{r.articles} articles, {r.sentences} sentences "
                             f"(experiment {r.experiment}, cited {r.cited_or_background}, hypothesis {r.hypothesis})"
-                            f"\nco-mentioned in {r.comention_articles} articles{ref}\n\n\"{r.example[:400]}\""))
+                            f"\nco-mentioned in {r.comention_articles} articles{ref}{yr}\n\n\"{r.example[:400]}\""))
     path.parent.mkdir(parents=True, exist_ok=True)
     net.write_html(str(path))
     legend = ("<div style='font:14px sans-serif;margin:8px'>Arrow = the papers state that the source gene changes "
@@ -241,6 +248,20 @@ def write_html(edges, path, title):
               "Solid = at least one experiment in the paper itself; dashed = cited or hypothesis only. "
               "Width = number of articles. Orange nodes mostly act, blue nodes are mostly acted on. "
               "Hover an edge for an example sentence.</div>")
+    ys = edges.first_year.dropna()
+    if len(ys):   # year filter: show edges first stated up to the chosen year
+        lo, hi = int(ys.min()), int(ys.max())
+        legend += (f"<div style='font:14px sans-serif;margin:8px'><label>Edges first stated up to "
+                   f"<b id='yv'>{hi}</b>: <input type='range' id='yr' min='{lo}' max='{hi}' value='{hi}' "
+                   f"style='width:300px;vertical-align:middle'></label> <span id='yn'></span> "
+                   f"(edges from findings without a year always show)</div>"
+                   "<script>document.addEventListener('DOMContentLoaded',()=>{const r=document.getElementById('yr');"
+                   "function f(){const y=+r.value;document.getElementById('yv').textContent=y;"
+                   "const on=new Set();let n=0;edges.update(edges.get().map(e=>{const h=e.year!=null&&e.year>y;"
+                   "if(!h){on.add(e.from);on.add(e.to);n++;}return {id:e.id,hidden:h};}));"
+                   "nodes.update(nodes.get().map(v=>({id:v.id,hidden:!on.has(v.id)})));"
+                   "document.getElementById('yn').textContent=n+' edges, '+on.size+' genes';}"
+                   "r.addEventListener('input',f);setTimeout(f,500);});</script>")
     html = path.read_text(encoding="utf-8")
     path.write_text(html.replace("<body>", "<body>\n" + legend, 1), encoding="utf-8")
 
@@ -283,7 +304,8 @@ def main():
         w = csv.writer(f)
         w.writerow(["article", "source", "target", "effect", "evidence", "sentence"])
         w.writerows(rows)
-    edges = aggregate(rows, links)
+    years = {f.stem: article_year(f.read_text(encoding="utf-8", errors="ignore")) for f in sorted(a.md_dir.glob("*.md"))}
+    edges = aggregate(rows, links, years)
     linked = len({tuple(sorted(p)) for p in zip(edges.source, edges.target)})
     print(f"{len(rows)} stated effects -> {len(edges)} directed edges on {linked} of {len(links)} links "
           f"({(edges.experiment > 0).sum()} with experiment evidence); {client.calls} LLM calls, {client.cache_hits} cached")
