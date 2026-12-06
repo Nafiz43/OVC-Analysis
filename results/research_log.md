@@ -627,3 +627,12 @@ co-mention. Same splits (2020 to 2025), candidates and causal labels as round 18
   their genes' counts).
 - Reported, not tested: the same gain over a baseline without the later count.
 My expectation: fail or small; most of the 0.858 is discussion volume.
+- Round 20 results (2026-12-06). New causal links, mean AUC over 2020 to 2025:
+  baseline with co-mentions before and after x 0.877 -> 0.895 with co-mention structure,
+  gain +0.0181 (95% CI -0.0681 to +0.0821), p = 0.249, higher in 4 of 6 splits: **H18 FAIL**.
+  Reported only: baseline with co-mentions up to x 0.633 -> 0.858, gain +0.2244 (CI +0.0322 to
+  +0.4517), p = 0.014, 6 of 6.
+  Reading: the later co-mention count alone takes the AUC from about 0.63 to 0.877. Most of the
+  round 18 result is discussion volume: pairs that are named together more after x get more
+  causal sentences. Co-mention structure predicts future causal links in advance (0.858 with
+  only data up to x), but we cannot show it predicts causation beyond later discussion.

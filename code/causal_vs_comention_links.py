@@ -46,11 +46,30 @@ def structure(links, nodes, ix):
     return A, deg, A @ A, A @ np.diag(1 / np.log(np.maximum(deg, 2))) @ A, A @ np.diag(1 / np.maximum(deg, 1)) @ A
 
 
-def oof_auc(cols, y):
+def oof_pred(cols, y):
     X = np.log1p(np.column_stack(cols))
-    p = cross_val_predict(LogisticRegression(max_iter=2000, class_weight="balanced"), X, y,
-                          cv=StratifiedKFold(5, shuffle=True, random_state=0), method="predict_proba")[:, 1]
-    return roc_auc_score(y, p)
+    return cross_val_predict(LogisticRegression(max_iter=2000, class_weight="balanced"), X, y,
+                             cv=StratifiedKFold(5, shuffle=True, random_state=0), method="predict_proba")[:, 1]
+
+
+def oof_auc(cols, y):
+    return roc_auc_score(y, oof_pred(cols, y))
+
+
+def volume_test(runs, n_genes, n_boot=1000):
+    """Mean over splits of AUC(model) - AUC(baseline), with a gene bootstrap (one resample of genes
+    reweights the pairs of every split by the product of their genes' counts)."""
+    def gain(w=None):
+        d = [roc_auc_score(y, pm, sample_weight=None if w is None else w(i, j)) -
+             roc_auc_score(y, pb, sample_weight=None if w is None else w(i, j))
+             for i, j, y, pb, pm in runs if w is None or len(set(y[w(i, j) > 0])) == 2]
+        return np.mean(d)
+    rng, boot = np.random.default_rng(0), []
+    for _ in range(n_boot):
+        c = {g: k for g, k in zip(*np.unique(rng.choice(n_genes, n_genes), return_counts=True))}
+        boot.append(gain(lambda i, j: np.array([c.get(a, 0) * c.get(b, 0) for a, b in zip(i, j)], float)))
+    boot = np.array(boot)
+    return gain(), np.percentile(boot, 2.5), np.percentile(boot, 97.5), ((boot <= 0).sum() + 1) / (n_boot + 1)
 
 
 def main():
@@ -87,7 +106,7 @@ def main():
           f"{len(causal_year)} causal pairs ({sum(p in full_links for p in causal_year)} on links)")
 
     lo, hi = map(int, a.splits.split("-"))
-    rows = []
+    rows, vol, vol_now = [], [], []
     for x in range(lo, hi + 1):
         old = years <= x
         n_old = {p: int(old[arts].sum()) for p, arts in ((p, np.fromiter(v, int)) for p, v in pairs.items())}
@@ -105,7 +124,8 @@ def main():
 
         iu, ju = np.triu_indices(len(nodes), 1)
         key = [(nodes[i], nodes[j]) for i, j in zip(iu, ju)]
-        later = np.array([len(pairs.get(k, ())) - n_old.get(k, 0) for k in key])
+        nold = np.array([n_old.get(k, 0) for k in key])
+        later = np.array([len(pairs.get(k, ())) for k in key]) - nold
         A_co = feats["co-mention"][0][iu, ju] > 0
         A_ca = feats["causal"][0][iu, ju] > 0
         targets = {
@@ -124,6 +144,12 @@ def main():
             r["both"] = oof_auc(base + [c for A, deg, cn, aa, ra in feats.values()
                                         for c in (deg[i], deg[j], cn[i, j], aa[i, j], ra[i, j])], y)
             rows.append(r)
+            if tname == "causal":   # round 20: structure beyond discussion volume (pair co-mentions before and after x)
+                gi, gj = [nodes[k] for k in i], [nodes[k] for k in j]
+                vol_now_cols = base + [nold[cand]]
+                struct = [feats["co-mention"][1][i], feats["co-mention"][1][j]] + [m[i, j] for m in feats["co-mention"][2:]]
+                for store, cols in ((vol, vol_now_cols + [later[cand]]), (vol_now, vol_now_cols)):
+                    store.append((gi, gj, y, oof_pred(cols, y), oof_pred(cols + struct, y)))
             print(f"{x} target {tname:10s} {r['candidates']:>7,} pairs {r['new']:>4} new | popularity {r['popularity']:.3f} "
                   f"+co-mention {r['co-mention']:.3f} +causal {r['causal']:.3f} +both {r['both']:.3f}", flush=True)
 
@@ -139,6 +165,18 @@ def main():
         d = df[df.target == t]
         print(f"{h} target {t}: both beat co-mention alone in {int((d.both > d['co-mention']).sum())} of {len(d)} splits; "
               f"mean AUC both {d.both.mean():.3f} (gain {(d.both - d['co-mention']).mean():+.4f})")
+
+    genes_all = sorted({g for run in vol for g in run[0] + run[1]})
+    gidx = {g: k for k, g in enumerate(genes_all)}
+    for name, runs, h in (("popularity + co-mentions before and after x", vol, "H18"),
+                          ("popularity + co-mentions up to x (reported only)", vol_now, "   ")):
+        runs = [([gidx[g] for g in gi], [gidx[g] for g in gj], y, pb, pm) for gi, gj, y, pb, pm in runs]
+        aucs = [(roc_auc_score(y, pb), roc_auc_score(y, pm)) for _, _, y, pb, pm in runs]
+        d, lo_, hi_, p = volume_test(runs, len(genes_all))
+        print(f"{h} new causal links, baseline {name}: mean AUC {np.mean([b for b, _ in aucs]):.3f} -> "
+              f"{np.mean([m for _, m in aucs]):.3f} with co-mention structure; gain {d:+.4f} "
+              f"(95% CI {lo_:+.4f} to {hi_:+.4f}), one-sided p = {p:.4f}; higher in "
+              f"{sum(m > b for b, m in aucs)} of {len(aucs)} splits")
 
     fig, ax = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
     for a_, t in zip(ax, ("co-mention", "causal")):
