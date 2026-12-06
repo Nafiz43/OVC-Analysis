@@ -34,7 +34,7 @@ function drugTxt(g) {
 setTimeout(() => {   // after the legend is written
   document.getElementById('legend').insertAdjacentHTML('beforeend', '<span><label><input type="checkbox" id="drugBox" checked> '
     + 'Outline and label druggable genes (' + Object.keys(DRUG).length + ' in this network)</label></span>');
-  document.getElementById('drugBox').addEventListener('change', e => { showDrug = e.target.checked; draw(); });
+  document.getElementById('drugBox').addEventListener('change', e => { showDrug = e.target.checked; draw(); if (typeof causal === 'function') causal(); });
 });"""
 
 
@@ -57,9 +57,8 @@ def main():
             anchor = "const D = JSON.parse(document.getElementById('d').textContent);"
             assert h.count(anchor) == 1, f"{page}: data line not found"
             h = h.replace(anchor, anchor + "\n" + block)
-        for old, new in EDITS:
-            if new not in h:
-                assert h.count(old) == 1, f"{page}: anchor not found: {old[:50]}"
+        for old, new in EDITS:   # pages that already draw druggable genes have neither form
+            if new not in h and old in h:
                 h = h.replace(old, new)
         page.write_text(h, encoding="utf-8")
         print(f"{page.name}: {len(drug)} druggable genes of {len(genes)}")

@@ -22,6 +22,7 @@ Published pages (GitHub Pages): <https://nafiz43.github.io/OVC-Analysis/>
 | `nets/articles_to_{genes,proteins,dna,rna,meth_rna}.html` | Article to entity networks | `code/build_entity_networks.py` |
 | `nets/gene_comention_network.html` | Gene co-mention network (once you build and push it) | `code/build_gene_comention_network.py` |
 | `nets/gene_causal_network.html` | Directed network: one gene acts on another, as the papers state it (LLM-read sentences, exploratory); tiers, year filter, druggable genes | `code/build_causal_gene_network.py` |
+| `explorer/index.html` | Network explorer: choose the seed genes (paper drivers, most frequent, druggable or your own list); the co-mention tiers grow from them, and the causal network is drawn on the same rings | data: `code/build_explorer_data.py`, then `code/add_druggable_to_explorer.py` |
 | `results/druggable_genes.csv` | Druggable genes: a biomarker-by-cancer therapy table mapped to gene symbols; marked in the explorer, the results page and the causal network | `code/druggable_genes.py --xlsx <table>`, then `code/add_druggable_to_explorer.py` |
 | [`pilot_study.html`](https://nafiz43.github.io/OVC-Analysis/pilot_study.html), `pilot_study_net_graph.html` | Pilot study: article to topic graph | `Pilot_Study_Analysis.ipynb` |
 | `OLDindex.html`, `nets/actionable_gene_net_updated.html`, `nets/actionable_dictionary_group_network.html` | Older versions, kept for reference | |
