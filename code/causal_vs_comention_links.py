@@ -16,6 +16,7 @@ networks together (log1p),
 5-fold out-of-fold AUC. Writes causal_vs_comention_links.csv and .png.
 """
 import argparse
+import json
 from pathlib import Path
 
 import matplotlib
@@ -133,6 +134,7 @@ def main():
     ap.add_argument("--splits", default="2020-2025")
     ap.add_argument("--min-articles", type=int, default=2)
     ap.add_argument("--out", type=Path, default=ROOT / "results/causal_network")
+    ap.add_argument("--dates", type=Path, help="article_dates.json of fetch_article_dates.py: adds the quarterly series")
     a = ap.parse_args()
 
     genes = read_genes(a.genes)
@@ -142,6 +144,12 @@ def main():
         if y := article_year(t):
             stems.append(f.stem); texts.append(t); years.append(y)
     years = np.array(years)
+    dates = json.loads(a.dates.read_text()) if a.dates else {}
+    # quarter index year*4 + (month-1)//3, only when the dated year equals the article's year; else -1
+    quarter = np.array([d[0] * 4 + (d[1] - 1) // 3 if (d := dates.get(s)) and len(d) >= 2 and d[0] == y else -1
+                        for s, y in zip(stems, years)])
+    if a.dates:
+        print(f"{(quarter >= 0).sum()} articles with a quarter")
     pairs = co_mentions(texts, genes, "sentence")                       # pair -> article indices
     mentions = [set(GENE_SYMBOL_RE.findall(t)) & genes for t in texts]
     full_links = {tuple(sorted(p)) for p in zip(*pd.read_csv(a.edges)[["gene_a", "gene_b"]].T.values)}
@@ -176,6 +184,8 @@ def main():
                  "merged": structure(co_old | ca_old, nodes, ix)}
         ST = sociotech(nodes, ix, pair_arts, mentions, old, years == x, years == x - 1, a.min_articles,
                        {g for p in ca_old for g in p})
+        QT = [sociotech(nodes, ix, pair_arts, mentions, quarter == q, quarter == q, quarter == q - 1, 1,
+                        {g for p in ca_old for g in p}) for q in range((x - 1) * 4, x * 4 + 4)] if a.dates else []
         print(f"{x}: {len(ca_old - co_old)} of {len(ca_old)} causal pairs are new edges in the merged graph", flush=True)
 
         iu, ju = np.triu_indices(len(nodes), 1)
@@ -204,6 +214,10 @@ def main():
             struct5 = [co[1][i], co[1][j], co[2][i, j], co[3][i, j], co[4][i, j]]
             r["sociotech"] = oof_auc(base + soc, y)
             r["structure+sociotech"] = oof_auc(base + struct5 + soc, y)
+            if a.dates:
+                qs = [c for Q in QT for c in pair_cols(Q, i, j)]
+                r["quarters"] = oof_auc(base + qs, y)
+                r["structure+quarters"] = oof_auc(base + struct5 + qs, y)
             rows.append(r)
             if tname == "causal":   # round 20: structure beyond discussion volume (pair co-mentions before and after x)
                 gi, gj = [nodes[k] for k in i], [nodes[k] for k in j]
@@ -236,6 +250,14 @@ def main():
         print(f"{h} target {t}: sociotechnical beats structure in {int((d.sociotech > d['co-mention']).sum())} of {len(d)} splits; "
               f"mean AUC popularity {d.popularity.mean():.3f}, + structure {d['co-mention'].mean():.3f}, "
               f"+ sociotechnical {d.sociotech.mean():.3f}, + both {d['structure+sociotech'].mean():.3f}")
+    if a.dates:
+        for t, h in (("co-mention", "H21a"), ("causal", "H21b")):
+            d = df[df.target == t]
+            g = d["structure+quarters"] - d["structure+sociotech"]
+            print(f"{h} target {t}: structure + quarterly series beats structure + yearly sociotechnical in "
+                  f"{int((g > 0).sum())} of {len(d)} splits, mean gain {g.mean():+.4f}; mean AUC yearly "
+                  f"{d['structure+sociotech'].mean():.3f}, quarterly {d['structure+quarters'].mean():.3f}; "
+                  f"alone: yearly {d.sociotech.mean():.3f}, quarterly {d.quarters.mean():.3f}")
     genes_all = sorted({g for run in vol for g in run[0] + run[1]})
     gidx = {g: k for k, g in enumerate(genes_all)}
     for name, runs, h in (("popularity + co-mentions before and after x", vol, "H18"),
