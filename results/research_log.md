@@ -565,3 +565,29 @@ My expectation: H14 pass, H12 pass, H13 fail or weak.
   edges). Links with a stated effect co-express more by 0.047, short of the rule.
   Files: results/causal_network/ (causal_edges.csv, causal_sentences.csv, validation.json,
   expression_tests.json), nets/gene_causal_network.html.
+
+## Round 18: causal network vs co-mention network for predicting new links (written 2026-12-06, before running)
+Question: does the stated-effect (causal) network predict new links better than the co-mention
+network? Two feature networks x two target networks, at split years 2020 to 2025 (train on
+articles up to year x, predict links first seen after x; corpus runs to 2026).
+- Feature network, built from articles up to x: co-mention (H1 rules, link = 2+ articles) or
+  causal (pair with a stated effect in 1+ article, direction ignored).
+- Features: popularity (articles naming each gene up to x) and, from the feature network, degree,
+  common neighbours, Adamic-Adar, resource allocation. Class-balanced logistic regression,
+  5-fold out-of-fold probabilities (as H1).
+- Target co-mention: the H1 candidates and labels (unlinked up to x; 2+ later articles = new,
+  exactly 1 left out).
+- Target causal: pairs the extraction read (the 4,613 full-corpus co-mention links), with no
+  stated effect up to x; new = a stated effect in 1+ article after x. Restricting to links
+  removes the trivial signal "is it a co-mention link at all", because every causal pair is a
+  link by construction.
+- Cells: (1) causal -> co-mention, (2) causal -> causal, (3) co-mention -> causal,
+  (4) co-mention -> co-mention. Each also reports popularity alone.
+- **H15.** For new co-mention links, causal features beat co-mention features: AUC(1) > AUC(4)
+  in all 6 splits (sign test p = 0.016).
+- **H16.** For new causal links, causal features beat co-mention features: AUC(2) > AUC(3) in all
+  6 splits.
+Causal network: 161 pairs from 101 articles (current causal_sentences.csv). Up to 2020 it holds
+only 42 pairs, so its features are zero for most genes. New causal pairs after x: 112 (2020) down
+to 15 (2025).
+My expectation: H15 fail (the causal network is too small); H16 fail or weak.
