@@ -336,3 +336,24 @@ in the most articles up to the split year).
 Caveats now: the corpus grows fast (140 articles in 2019, 887 in 2026), so most links are found
 late in any tier; only comparisons inside one split are fair.
 My expectation: H10 pass, H10b pass, HRs similar.
+- Change during the run (2026-12-05): the first try at split 2022 stopped. A gene-bootstrap Cox
+  fit did not converge (singular matrix). All Cox fits (point estimate and bootstrap, both
+  splits) now use a ridge penalty of 0.01 (lifelines penalizer). The 2019 numbers from the
+  unpenalised first try are not used.
+- Round 12 results (Cox with penalizer 0.01, gene bootstrap 200):
+  - Split 2019 (21,523 candidate pairs, 633 found 2020 to 2026). Share found by 2026, hand seeds:
+    T0 11.2%, T1 2.9%, T2 0.5%, T3+ 0.5% (popular seeds: 10.6%, 3.1%, 0.5%, 0.6%). Among found
+    pairs, median years: T0 4, T1 3, T2 5, T3+ 5.5 (both seed sets).
+  - H10 (hand): HR per tier step 0.753 (95% CI 0.516 to 0.988), bootstrap p = 0.030. Passes
+    its CI rule, but FAILS after Holm x2 (0.060).
+  - H10b FAIL (popular): HR 0.918 (95% CI 0.792 to 1.286), p = 0.44.
+  - H10c (reported): HR hand - HR popular = -0.165 (95% CI -0.534 to -0.031).
+  - Split 2022 (reported): hand HR 0.898 (0.733 to 1.019, p 0.045); popular 0.930 (0.823 to
+    1.079, p 0.19); difference -0.032 (-0.154 to +0.014).
+  Reading: without adjustment, pairs near the seeds are found far more often (T0 about 20x T2+),
+  but that is mostly popularity. After the popularity and degree adjustment, the hand-seed tiers
+  keep a weak signal (HR about 0.75 per step at 2019) and the popular-seed tiers keep none. The
+  signal does not survive Holm. Among found pairs, tier does not change how many years it takes
+  (T1 is even a little faster than T0): tiers predict WHETHER a link comes, not how soon.
+  The corpus grows fast in late years, so "years to discovery" is mostly "when the papers
+  were written".

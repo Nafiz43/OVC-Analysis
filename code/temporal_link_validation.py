@@ -159,6 +159,94 @@ def seed_controls(a, seeds, nodes, pop, y, scores, tier_features, score_with_tie
     print(f"-> {a.out / 'temporal_seed_controls.csv'}, temporal_seed_controls.png")
 
 
+def time_to_discovery(a, nodes, A, deg, pop, pairs, years, seed_sets, gene_tiers, n_boot=200, cap=3):
+    """Years until each unlinked pair of the older network becomes a link (its --min-articles-th later
+    article), by pair tier (smaller tier of the two genes, capped at `cap`). Cox HR per tier step,
+    adjusted for popularity and degree, with a gene bootstrap CI; Kaplan-Meier curves; figure."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import warnings
+    from lifelines import CoxPHFitter, KaplanMeierFitter
+    warnings.filterwarnings("ignore")          # lifelines warns on non-integer bootstrap weights
+    yrs, end = np.array(years), max(years)
+    iu, ju = np.triu_indices(len(nodes), 1)
+    cand = A[iu, ju] == 0
+    iu, ju = iu[cand], ju[cand]
+    disc = np.full(len(iu), np.nan)
+    for k, (i, j) in enumerate(zip(iu, ju)):
+        later = np.sort([yrs[t] for t in pairs.get((nodes[i], nodes[j]), ()) if yrs[t] > a.split_year])
+        if len(later) >= a.min_articles:
+            disc[k] = later[a.min_articles - 1]
+    event = ~np.isnan(disc)
+    T = np.where(event, disc, end) - a.split_year
+    base = pd.DataFrame({"T": T, "E": event.astype(int),
+                         "pop_lo": np.log1p(np.minimum(pop[iu], pop[ju])), "pop_hi": np.log1p(np.maximum(pop[iu], pop[ju])),
+                         "deg_lo": np.log1p(np.minimum(deg[iu], deg[ju])), "deg_hi": np.log1p(np.maximum(deg[iu], deg[ju]))})
+    print(f"time to discovery: {len(T):,} candidate pairs, {event.sum()} discovered {a.split_year + 1}-{end}")
+    rng = np.random.default_rng(0)
+    boots = [np.bincount(rng.integers(len(nodes), size=len(nodes)), minlength=len(nodes)).astype(float) for _ in range(n_boot)]
+    def hr(df, w=None):
+        d = df if w is None else df.assign(w=w)[w > 0]
+        m = CoxPHFitter(penalizer=0.01).fit(d, "T", "E", weights_col=None if w is None else "w", robust=False)
+        return float(np.exp(m.params_["tier"]))
+    rows, hrs, curves = [], {}, {}
+    for name, seeds in seed_sets.items():
+        t = gene_tiers(seeds)
+        tier = np.minimum(np.minimum(t[iu], t[ju]), cap)
+        df = base.assign(tier=tier)
+        hrs[name] = (hr(df), np.array([hr(df, c[iu] * c[ju]) for c in tqdm(boots, desc=f"bootstrap {name}")]))
+        lo, hi = np.percentile(hrs[name][1], [2.5, 97.5])
+        p_boot = ((hrs[name][1] >= 1).sum() + 1) / (n_boot + 1)
+        print(f"{name} seeds {seeds}: HR per tier step {hrs[name][0]:.3f} (95% CI {lo:.3f} to {hi:.3f}), "
+              f"bootstrap one-sided p = {p_boot:.4f}")
+        for k in range(cap + 1):
+            m = tier == k
+            km = KaplanMeierFitter().fit(T[m], event[m])
+            curves[(name, k)] = km
+            rows.append({"seeds": name, "tier": k, "pairs": int(m.sum()), "discovered": int(event[m].sum()),
+                         "median_years_if_discovered": float(np.median(T[m & event])) if event[m].any() else None,
+                         "mean_years_if_discovered": float(np.mean(T[m & event])) if event[m].any() else None,
+                         "discovered_by_end": float(1 - km.survival_function_.iloc[-1, 0]),
+                         "hr_per_tier": hrs[name][0], "hr_ci_lo": lo, "hr_ci_hi": hi, "hr_p_boot": p_boot})
+    d = hrs["hand"][1] - hrs["popular"][1]
+    print(f"HR hand - HR popular: {hrs['hand'][0] - hrs['popular'][0]:+.3f} (95% CI {np.percentile(d, 2.5):+.3f} to {np.percentile(d, 97.5):+.3f})")
+    out = pd.DataFrame(rows)
+    out.to_csv(a.out / "temporal_time_to_discovery.csv", index=False)
+    print(out.round(3).to_string(index=False))
+
+    lab = [f"T{k}" for k in range(cap)] + [f"T{cap}+"]
+    color = {"hand": "#c92a2a", "popular": "#2b8a3e"}
+    fig, ax = plt.subplots(1, 3, figsize=(16, 4.6))
+    for off, name in ((-0.18, "hand"), (0.18, "popular")):
+        t = gene_tiers(seed_sets[name])
+        tier = np.minimum(np.minimum(t[iu], t[ju]), cap)
+        data = [T[(tier == k) & event] for k in range(cap + 1)]
+        pos = np.arange(cap + 1) + off
+        ax[0].boxplot([x if len(x) else [np.nan] for x in data], positions=pos, widths=0.3, showfliers=False,
+                      medianprops={"color": color[name]}, boxprops={"color": color[name]},
+                      whiskerprops={"color": color[name]}, capprops={"color": color[name]})
+        for p_, x in zip(pos, data):
+            ax[0].scatter(p_ + rng.uniform(-0.08, 0.08, len(x)), x + rng.uniform(-0.15, 0.15, len(x)),
+                          s=6, alpha=0.35, color=color[name])
+        ax[0].plot([], [], color=color[name], label=f"{name} seeds (HR per tier {hrs[name][0]:.2f})")
+        for k in range(cap + 1):
+            ax[0].text(pos[k], end - a.split_year + 0.6, f"{len(data[k])}", ha="center", fontsize=7, color=color[name])
+    ax[0].set_xticks(range(cap + 1), lab); ax[0].set_ylim(0, end - a.split_year + 1.2)
+    ax[0].set_xlabel("pair tier (the gene nearer the seeds)"); ax[0].set_ylabel(f"years after {a.split_year} until the link")
+    ax[0].set_title("Time to discovery (discovered pairs; count on top)"); ax[0].legend(fontsize=8, frameon=False, loc="lower right")
+    for a_, name in ((ax[1], "hand"), (ax[2], "popular")):
+        for k, c in zip(range(cap + 1), ["#08306b", "#2171b5", "#6baed6", "#bdd7e7"]):
+            km = curves[(name, k)]
+            a_.step(km.survival_function_.index, 1 - km.survival_function_.iloc[:, 0], where="post", color=c, lw=2, label=lab[k])
+        a_.set_yscale("log"); a_.set_ylim(1e-4, 1)
+        a_.set_xlabel(f"years after {a.split_year}"); a_.set_ylabel("share of pairs linked (log)")
+        a_.set_title(f"Cumulative discovery by tier: {name} seeds"); a_.legend(fontsize=8, frameon=False)
+    fig.tight_layout()
+    fig.savefig(a.out / "temporal_time_to_discovery.png", dpi=160)
+    print(f"-> {a.out / 'temporal_time_to_discovery.csv'}, temporal_time_to_discovery.png")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--genes", type=Path, required=True, help='CSV with a "gene" column')
@@ -173,6 +261,8 @@ def main():
     ap.add_argument("--seeds", help="comma-separated seed genes: add tier features (distance from the seeds)")
     ap.add_argument("--seed-controls", type=int, default=0,
                     help="with --seeds: compare them with N random seed sets, N popularity-matched sets and the most-named genes")
+    ap.add_argument("--time-to-discovery", action="store_true",
+                    help="with --seeds: years until each candidate pair becomes a link, by tier, for the given and the most-named seeds (Cox + figure)")
     ap.add_argument("--string", type=Path, help="string_network.tsv cached by validate_gene_modules.py")
     a = ap.parse_args()
 
@@ -278,6 +368,10 @@ def main():
     tests = []
     if a.seeds and a.seed_controls:
         seed_controls(a, seeds, nodes, pop, y, scores, tier_features, lambda lo, hi: cv_score(popcols + [lo, hi]))
+    if a.seeds and a.time_to_discovery:
+        popular = [nodes[i] for i in np.argsort(-pop, kind="stable")[:len(seeds)]]
+        time_to_discovery(a, nodes, A, deg, pop, pairs, years, {"hand": seeds, "popular": popular},
+                          lambda s: tier_features(s)[2])
     if a.seeds:
         tier_report(a.out, y, t_lo, t_hi, scores, a.split_year)
         tests.append(("H8 tiers beyond popularity", y, scores["popularity + tiers (logistic, CV)"], scores["popularity (logistic, CV)"]))
