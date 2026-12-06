@@ -484,6 +484,10 @@ fit of 150 genes takes about 50 s.
   empirical p < 0.05 after Holm x6.
 My expectation: fail; bigger panels add noise, and random large panels capture the same
 broad expression programmes.
+- Restart (2026-12-06 05:31). The first run was stopped after 9 h with no output: each of the
+  10 workers also started its own BLAS threads (load about 90 on 10 cores). Rerun with one
+  thread per worker, progress output and each null size saved when done. Same panels, same
+  null sets (numpy seed 0, same draw order), same pass rule.
 - Round 16 pilot A (qwen3.8:27b, no thinking, old line split, 232 units): 28 of 82 old-effect
   units same, about 9 fixed signs, about 30 correct drops, about 12 real effects lost, 0 effects
   on 150 random units. Too strict. Cause found: think off and a grammar-forced JSON answer

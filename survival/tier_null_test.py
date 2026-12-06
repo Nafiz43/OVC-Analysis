@@ -12,6 +12,7 @@ to the clinical model than random genes do. Writes data/tier_null_test[_lit][_cl
 """
 import argparse
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -56,11 +57,23 @@ def main():
     panels = {k: co.eligible(g) for k, g in panels.items()}
 
     rng = np.random.default_rng(0)
-    real = {k: co.cv_c(g, a.clinical) for k, g in panels.items()}
+    real = {}
+    for k, g in panels.items():
+        real[k] = co.cv_c(g, a.clinical)
+        print(f"real {k} ({len(g)} genes): C = {real[k]:.3f}", flush=True)
     base = co.cv_c([], True) if a.clinical else None
     sizes = sorted({len(g) for g in panels.values()})
-    null = {n: np.array(Parallel(n_jobs=-1)(delayed(co.cv_c)(list(rng.choice(universe, n, replace=False)), a.clinical)
-                                            for _ in range(a.n_null))) for n in sizes}
+    out = Path(a.out or DATA / ("tier_null_test" + ("_lit" if a.tiers else "") + ("_clin" if a.clinical else "") + "_" + "-".join(omics) + ".csv"))
+    null = {}
+    for n in sizes:   # each size is saved when done, so a restart skips it
+        sets = [list(rng.choice(universe, n, replace=False)) for _ in range(a.n_null)]
+        cache = out.with_suffix(f".null{n}.npy")
+        if cache.exists():
+            null[n] = np.load(cache)
+        else:
+            null[n] = np.array(Parallel(n_jobs=-1, verbose=5)(delayed(co.cv_c)(s, a.clinical) for s in sets))
+            np.save(cache, null[n])
+        print(f"null size {n}: median C = {np.median(null[n]):.3f}", flush=True)
 
     rows = []
     for k, g in panels.items():
@@ -73,7 +86,7 @@ def main():
     res = pd.DataFrame(rows)
     if a.clinical:
         res = pd.concat([pd.DataFrame([{"panel": "clinical only", "genes": 0, "in_data": 4, "C_oof": base}]), res])
-    res.to_csv(a.out or DATA / ("tier_null_test" + ("_lit" if a.tiers else "") + ("_clin" if a.clinical else "") + "_" + "-".join(omics) + ".csv"), index=False)
+    res.to_csv(out, index=False)
     pd.set_option("display.width", 140)
     print(res.round(3).to_string(index=False))
     print(f"\nnull sets per size: {a.n_null}; folds: 5 x {a.repeats} repeats; ridge Cox, alpha tuned in inner CV; "
