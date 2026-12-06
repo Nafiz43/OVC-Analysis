@@ -651,3 +651,28 @@ My expectation: fail; few causal pairs are new edges, so the merged graph is alm
   new co-mention links 0.894 vs 0.894 (+0.0001, higher in 4 of 6): **H19a FAIL**;
   new causal links 0.856 vs 0.858 (-0.0016, higher in 3 of 6): **H19b FAIL**.
   The added edges are too few to change the graph's structure.
+
+## Round 22: sociotechnical features (Ashok, Khan et al., JSS 2026) per gene (written 2026-12-06, before running)
+The JSS paper's 13 features describe a whole project network per month. Here each is computed
+on one gene's neighbourhood at split year x, so that it can rank gene pairs. Social network =
+gene co-mention graph up to x (link weight = articles); technical network = gene x article
+graph up to x; mixed = the causal graph up to x.
+ 1 s_num_nodes: neighbours; 2 s_avg_clustering_coef: clustering coefficient of the gene;
+ 3 s_graph_density: density of its ego network; 4 s_num_component: components of the ego network
+ without the gene; 5 s_weighted_mean_degree: mean link weight to its neighbours;
+ 6 s_net_overlap: neighbours named with it in year x and in year x-1;
+ 7 t_graph_density: density of the gene x article sub-network of its articles;
+ 8 t_num_dev_per_file: mean genes per article that names it; 9 t_num_dev_nodes: distinct genes in
+ those articles; 10 t_num_file_nodes: articles naming it; 11 t_num_file_per_dev: links / genes in
+ that sub-network; 12 t_net_overlap: min(its articles in year x, in year x-1);
+ 13 st_num_dev: neighbours that are also in the causal graph.
+Pair columns: the min and the max over the two genes of each feature (26 columns, log1p).
+Same splits (2020 to 2025), candidates, targets and model as round 18.
+- **H20a.** For new co-mention links, popularity + sociotechnical beats popularity + the five
+  structure features in all 6 splits.
+- **H20b.** Same for new causal links.
+Also reported: popularity + structure + sociotechnical.
+My expectation: H20a fail (these are node features; pair features such as common neighbours
+carry the link signal); H20b fail or mixed.
+Round 23 (planned after this run, written before it runs): the same features per quarter from
+publication dates (OpenAlex), as a time series before the cut-off.
