@@ -42,6 +42,7 @@ def main():
     ap.add_argument("--clinical", action="store_true",
                     help="add age, stage, grade and residual disease to every model (real and null), "
                          "and report the clinical-only C-index and each panel's gain over it")
+    ap.add_argument("--out", help="output CSV (default: data/tier_null_test[_lit][_clin]_<omics>.csv)")
     a = ap.parse_args()
 
     T = json.load(open(a.tiers)) if a.tiers else ORIGINAL_TIERS
@@ -72,7 +73,7 @@ def main():
     res = pd.DataFrame(rows)
     if a.clinical:
         res = pd.concat([pd.DataFrame([{"panel": "clinical only", "genes": 0, "in_data": 4, "C_oof": base}]), res])
-    res.to_csv(DATA / ("tier_null_test" + ("_lit" if a.tiers else "") + ("_clin" if a.clinical else "") + "_" + "-".join(omics) + ".csv"), index=False)
+    res.to_csv(a.out or DATA / ("tier_null_test" + ("_lit" if a.tiers else "") + ("_clin" if a.clinical else "") + "_" + "-".join(omics) + ".csv"), index=False)
     pd.set_option("display.width", 140)
     print(res.round(3).to_string(index=False))
     print(f"\nnull sets per size: {a.n_null}; folds: 5 x {a.repeats} repeats; ridge Cox, alpha tuned in inner CV; "

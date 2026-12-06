@@ -408,3 +408,79 @@ neither reaches popularity + structure.
   structure scores (0.881), which need no seeds at all. At 2020 the hand-seed walks
   (0.862) slightly exceed structure (0.859); at every other split structure wins.
   Figure: results/literature_over_time/temporal_seed_compare.png.
+
+## Round 14: wider cue filter for the causal network (written 2026-12-05, before running)
+Round 9 sent to the model only sentences with a cause verb cue (31 stems). Of the 8,597 units
+that name both genes of a link, it kept 1,666 and dropped 6,931 (mostly gene panel lists).
+A count of stems in the dropped units gave a second cue set (CUE_WIDE in the script): transcription
+and chromatin words (transcri, promoter, chromatin, ChIP, luciferase, reporter), binding and
+signalling (bind, ligand, recruit, sequester, signaling, axis, cascade, feedback, crosstalk,
+upstream, downstream, effector, substrate), modifications (ubiquitin, acetylat, methylat,
+sumoylat, neddylat, glycosylat, cleav, proteasom, turnover, half-life), quantity verbs
+(stimulat, elevat, augment, potentiat, boost, amplify, accumulat, diminish, impair, abrogat,
+ablat, disrupt, antagoni, counteract, dampen, prevent, limit, ...), control verbs (modulat,
+control, govern, affect, influenc, confer, contribut, facilitat, favor, protect, maintain,
+rescue, revers, compensat), outcome phrases (caus, result in, lead to, led to, give rise),
+location (translocat, nuclear, export, secret) and loss-of-function (knockout, siRNA, shRNA,
+CRISPR, lost, loss, deletion of, via). Left out on purpose: expression, level, higher/lower,
+pathway, interact, associat, correlat, role, involv (in a 5-sentence sample per stem these
+were lists or correlations).
+New units: 715 (705 sentences, 10 findings). Same model (qwen3:14b, temperature 0), prompt and
+cache, so the 1,666 round 9 units are cache hits and only the 715 new units are model calls.
+Same tests C1 to C4 and pass rules as round 9, on the union of 2,381 units.
+My expectation: about 30 to 60 more stated effects; C3 and C4 still pass; C2 unchanged.
+
+## Round 15: all remaining sentences, on the lab GPUs (written 2026-12-05, before running)
+The 6,216 units that neither cue set matches (8,597 minus 2,381) go to the same model, prompt
+and settings (qwen3:14b, same Ollama build bdbd181c33f2, temperature 0, default context).
+They run on sugaree and jackstraw (A100 40 GB each, rebooted 2026-12-05 for an NVIDIA driver
+mismatch), half on each (--uncued-only --shard 0/2 and 1/2). The server caches are then copied
+into code/data/causal-llm-cache, and the final network is built on the Mac with --all-sentences
+(all cache hits) over all 8,597 units.
+Report: stated effects and edges from the uncued units alone (the cue filter's miss rate), then
+C1 to C4 on all 8,597 units with the round 9 pass rules.
+Caveat now: a GPU can give a slightly different answer than the Mac for the same prompt; each
+unit is answered once, so this does not mix two answers for one unit.
+My expectation: the uncued units give few effects (most are lists and panels), about 20 to 50.
+- Round 14 and 15 results (2026-12-05). The Mac run of round 14 was stopped at 354 of 715 units
+  (Nafiz); sugaree answered the other 361. Round 15 ran on sugaree and jackstraw (3,108 units each,
+  about 15 minutes each at 3 to 4 units per second). Final build on the Mac: 8,597 units, all cached.
+  Stated effects by unit set: round 9 cues (1,666 units) 91; new cues (715) 7; no cue (6,216) 9.
+  The 31-stem round 9 filter found 91 of the 107 effects (85%) from 19% of the units.
+  - C1 (reported). 107 stated effects -> 62 directed edges on 61 of 4,613 links (1.3%);
+    29 with experiment evidence; signs: 32 activates, 28 inhibits, 1 unsigned, 1 conflicting.
+  - C2 FAIL. Direction agrees on 18 of 27 edges (0.667), p = 0.061.
+  - C3 PASS. Sign agrees on 19 of 20 edges (0.95), p = 2.0e-5 (Holm 4.0e-5).
+  - C4 PASS. 33/61 vs 650/4,552 in the reference; CMH z = 8.04, p = 4.6e-16.
+  Reading: the cue filter was not the limit. Wider cues and all sentences add 16 effects and 7 edges.
+  The limit is that few sentences state one gene acting on another, and the model's recall on
+  them. Round 9 outputs are kept in results/causal_network/round9/.
+
+## Round 16: fragment filter, sign rule, qwen3.8:27b (written 2026-12-05, before running)
+A read of the 7 new round 14/15 edges found 5 without support: table fragments ("22, EGFR → ALK"),
+PDF font garbage, an association, and two signs taken from a mutation ("BRCA1 mutation prevents
+recruitment of RAD51" read as BRCA1 inhibits RAD51). Changes:
+- Units with fewer than 6 words or a U+FFFD character are skipped (MIN_WORDS). 8 words was tried
+  first and cut 5 correct effects from lines that a PDF line break split. 8,597 -> 7,535 units.
+- Prompt rule: the sign is the effect of the normal source gene; the effect of a mutation, loss,
+  deletion, knockdown or inhibition of the source is reversed.
+- Model qwen3.8:27b (Ollama, digest 22130167c4c2, temperature 0), on sugaree and jackstraw.
+Pilot first (Nafiz): every unit with a round 15 effect that passes the filter, plus 150 random
+units with no round 15 effect (seed 0), through qwen3.8:27b with the new prompt. Compare by hand
+with the round 15 answers. Go on to the full run only if the new model keeps the correct edges,
+drops or fixes most wrong ones, and adds few false effects on the 150.
+Full run: all 7,535 units, --all-sentences --shard 0/2 and 1/2, then C1 to C4 as round 9.
+
+## Round 14: full rings instead of the top 10 per tier, overall survival (written 2026-12-05, before running)
+Round-1 style tier test (tier_null_test.py: ridge Cox, mRNA + CNA, alpha tuned in inner CV,
+5-fold x 5 repeats, out-of-fold C-index, TCGA-OV OS) but each tier holds ALL genes of its
+distance ring, not the top 10 by strength. Rings from the full corpus (4,011 articles), seeds
+T0, min 2 articles, cohort gene vocabulary (build_tiers.vocab): T0 10, T1 147, T2 103, T3 39
+genes (survival/data/literature_rings_full.json).
+Panels: T1, T2, T3, T0+T1, T0+T1+T2, T0..T3 (T0 is the round-1 panel). Null: 100 random gene
+sets of the same size from the same pool (numpy seed 0); fewer than round 1 (500) because one
+fit of 150 genes takes about 50 s.
+- **H12.** At least one full-ring panel beats random panels of its size. Pass: one-sided
+  empirical p < 0.05 after Holm x6.
+My expectation: fail; bigger panels add noise, and random large panels capture the same
+broad expression programmes.
