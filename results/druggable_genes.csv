@@ -1,0 +1,48 @@
+gene,kind,biomarkers,ovarian,cancers
+AKT1,target,PI3K / AKT / PTEN,,Breast
+ALK,target,ALK,,Lung
+AR,target,Androgen receptor,,Prostate
+ATM,selection marker,BRCA1/2 and other HRR genes / HRD,,Prostate
+BARD1,selection marker,BRCA1/2 and other HRR genes / HRD,,Prostate
+BRAF,target,BRAF V600E,BRAF V600E: Dabrafenib + trametinib,"Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"
+BRCA1,selection marker,BRCA1/2 and other HRR genes / HRD,"BRCA1/2 and other HRR genes / HRD: Olaparib, niraparib, rucaparib (maintenance; BRCA or HRD)","Breast, Prostate, Ovarian, Pancreatic"
+BRCA2,selection marker,BRCA1/2 and other HRR genes / HRD,"BRCA1/2 and other HRR genes / HRD: Olaparib, niraparib, rucaparib (maintenance; BRCA or HRD)","Breast, Prostate, Ovarian, Pancreatic"
+BRIP1,selection marker,BRCA1/2 and other HRR genes / HRD,,Prostate
+CD274,target,PD-L1,,"Lung, Breast, Gastric / GEJ"
+CD276,target,B7-H3,,Lung
+CDK12,selection marker,BRCA1/2 and other HRR genes / HRD,,Prostate
+CHEK1,selection marker,BRCA1/2 and other HRR genes / HRD,,Prostate
+CHEK2,selection marker,BRCA1/2 and other HRR genes / HRD,,Prostate
+CLDN18,target,Claudin 18.2,,Gastric / GEJ
+EGFR,target,EGFR,,Lung
+ERBB2,target,HER2 overexpression (IHC 3+); HER2 (ERBB2),HER2 overexpression (IHC 3+): Trastuzumab deruxtecan | HER2 (ERBB2): Tumor-agnostic route only,"Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"
+ESR1,target,ER / PR; ESR1 mutations,,Breast
+FANCL,selection marker,BRCA1/2 and other HRR genes / HRD,,Prostate
+FGFR3,target,FGFR3 alterations,,Bladder / urothelial
+FOLH1,target,PSMA,,Prostate
+FOLR1,target,Folate receptor alpha (FRα),"Folate receptor alpha (FRα): Mirvetuximab soravtansine (FRα-high, platinum-resistant)",Ovarian
+HRAS,target,RAS (multi-RAS inhibition),,Pancreatic
+KIT,target,KIT mutations,,Melanoma
+KRAS,target,KRAS G12C; RAS (multi-RAS inhibition); RAS wild-type (KRAS / NRAS); KRAS mutation (low-grade serous),KRAS mutation (low-grade serous): Avutometinib + defactinib (accelerated approval),"Lung, Colorectal, Ovarian, Pancreatic"
+MET,target,MET exon 14 skipping,,Lung
+MLH1,selection marker,MSI-H / dMMR,"MSI-H / dMMR: Pembrolizumab, dostarlimab","Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"
+MSH2,selection marker,MSI-H / dMMR,"MSI-H / dMMR: Pembrolizumab, dostarlimab","Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"
+MSH6,selection marker,MSI-H / dMMR,"MSI-H / dMMR: Pembrolizumab, dostarlimab","Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"
+NECTIN4,target,Nectin-4,,Bladder / urothelial
+NRAS,target,RAS (multi-RAS inhibition); RAS wild-type (KRAS / NRAS),,"Colorectal, Pancreatic"
+NRG1,target,NRG1 fusions,,"Lung, Pancreatic"
+NTRK1,target,NTRK fusions,"NTRK fusions: Larotrectinib, entrectinib, repotrectinib","Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"
+NTRK2,target,NTRK fusions,"NTRK fusions: Larotrectinib, entrectinib, repotrectinib","Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"
+NTRK3,target,NTRK fusions,"NTRK fusions: Larotrectinib, entrectinib, repotrectinib","Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"
+PALB2,selection marker,BRCA1/2 and other HRR genes / HRD,,Prostate
+PGR,target,ER / PR,,Breast
+PIK3CA,target,PI3K / AKT / PTEN; PIK3CA,,Breast
+PMS2,selection marker,MSI-H / dMMR,"MSI-H / dMMR: Pembrolizumab, dostarlimab","Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"
+PTEN,target,PI3K / AKT / PTEN,,Breast
+RAD51B,selection marker,BRCA1/2 and other HRR genes / HRD,,Prostate
+RAD51C,selection marker,BRCA1/2 and other HRR genes / HRD,,Prostate
+RAD51D,selection marker,BRCA1/2 and other HRR genes / HRD,,Prostate
+RAD54L,selection marker,BRCA1/2 and other HRR genes / HRD,,Prostate
+RET,target,RET fusions,RET fusions: Selpercatinib,"Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"
+ROS1,target,ROS1,,Lung
+TACSTD2,target,TROP2,,"Lung, Breast"

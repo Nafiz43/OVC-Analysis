@@ -212,3 +212,498 @@ signal (S6), and also inside a subtype (S6b). Each control takes away a part of 
 and beyond connectivity (H7c, H7d). The network does not help as an auxiliary target for an
 ABMIL subtype model (S3), and it does not help prognosis. All of this is one cohort (TCGA-OV).
 Next: an external cohort with slides and RNA (CPTAC-OV) for S6, and with subtype calls for H7.
+
+## Round 9: from co-mention to stated cause (written 2026-12-05, before running)
+Question: the network links two genes when one sentence names both. That is association, not
+cause. Can the corpus tell which gene acts on which?
+Check of the old data first: the actionable-recommendation extraction (142 articles, 559
+recommendations) tags each recommendation with genes from a fixed list of 65 prognosis genes
+(for example, CA125 tagged as ACPP). It holds no gene-to-gene link and no direction, so it
+cannot answer this. The new step goes back to the 4,011-article corpus.
+- **Method.** Every sentence that names both genes of a network link (8,442 sentences) goes to
+  an LLM (gpt-4.1-mini, JSON schema, cached). It returns only stated effects of one gene on
+  the other (source, target, sign: activates / inhibits / unsigned) and the evidence type
+  (experiment in this paper / cited or background / hypothesis). Co-expression, correlation,
+  binding without direction and joint lists give no edge. A causal edge needs one sentence.
+- **C1 (reported, not tested).** Fraction of the 4,613 links with a stated direction, and with
+  experiment evidence.
+- **C2.** Direction agrees with curated directed interactions (OmniPath, CollecTRI, kinase
+  extra; downloaded 2026-12-05). Over causal edges whose pair has exactly one direction in the
+  reference: fraction in the same direction. Pass: > 0.5, one-sided binomial p < 0.05.
+- **C3.** Sign agrees with the reference sign (stimulation / inhibition, where the reference has
+  one sign only). Pass: > 0.5, one-sided binomial p < 0.05.
+- **C4.** Causal edges are in the reference (either direction) more often than co-mention
+  links with no causal statement, after matching on co-mention article count (quintiles).
+  Pass: Cochran-Mantel-Haenszel one-sided p < 0.05.
+- Holm x3 over C2, C3, C4.
+Limits written now: this is cause as the papers state it, not cause shown from data. TCGA
+expression cannot give direction. Many stated effects are cell-line results.
+My expectation: C2 pass (about 0.75), C3 pass (about 0.7), C4 pass.
+- Change before the run (2026-12-05): the OpenAI key has no credits, so the model is local
+  qwen3:14b (Ollama on the Mac, temperature 0, no thinking). To fit a laptop run, a sentence must
+  also hold a cause verb cue (activat, inhibit, induc, regulat, ... see CUE in the script).
+  The 2,175 findings embedded in index.html (603 articles) are a second input, one finding plus
+  its evidence text per unit. Input: 1,564 corpus sentences + 102 findings = 1,666 units.
+  A 40-sentence qwen3:8b trial read co-mutation and drug-inhibitor sentences as gene effects; the
+  prompt now excludes both. Pass rules stay as written.
+
+## Round 10: do the tiers help predict new links? (written 2026-12-05, before running)
+Context: the paper uses tiers only to draw the network (Figure 2) and as survival panels (which
+failed). The temporal result (H1) uses link structure, not tiers. Question: does a gene's tier
+(network distance from the 10 seeds TP53, BRCA1, BRCA2, PIK3CA, KRAS, ARID1A, CCNE1, MYC, NF1,
+RB1) tell which unlinked pairs become links in later papers?
+Setup as H1: split 2022, same vocabulary and candidates (reproduced first: 305 of 124,487,
+AUC 0.842 -> 0.882). Tiers are computed on the network of papers up to 2022 only. Tier of a
+gene = its distance from the nearest seed (T0 = seed; no path = one past the last ring).
+Pair features: the smaller and the larger tier of the two genes.
+- **H8.** Tiers predict new links beyond popularity. AUC(popularity + tiers) minus
+  AUC(popularity), same 5-fold logistic model, gene bootstrap 2,000. Pass: one-sided p < 0.05
+  and 95% CI above 0.
+- **H8b.** Tiers add beyond popularity + structure. AUC(popularity + structure + tiers) minus
+  AUC(popularity + structure). Pass: as H8.
+- **H8c (reported, not tested).** New-link rate by tier pair, observed / expected, where
+  expected = the out-of-fold popularity model's summed probability in that cell. Splits 2019 to
+  2024 for H8 as robustness.
+- Holm x2 over H8, H8b.
+My expectation: H8 pass (pairs near the seeds link more than popularity says), H8b fail or small,
+because distance to the seeds is a coarse version of the structure scores.
+- Round 10 results (corpus 4,011, run on the Mac; the reproduction matched H1 exactly):
+  Tiers in the 2022 network: T0 10, T1 162, T2 116, T3 52, T4 19, T5 1, no path 149 genes.
+  - H8 FAIL. AUC popularity 0.842 -> popularity + tiers 0.857; gain +0.0151 (95% CI -0.0078 to
+    +0.0345), p = 0.095.
+  - H8b FAIL. popularity + structure 0.882 -> + tiers 0.880; gain -0.0013 (95% CI -0.0081 to
+    +0.0040), p = 0.64. Tiers add nothing beyond the structure scores.
+  - H8c (reported). New-link rate falls with tier, and much faster than popularity expects:
+    seed-seed 7/8 (123x expected), seed-T1 60/883 = 6.8% (11.2x), seed-T2 1.3% (2.3x),
+    T1-T1 0.72% (1.8x), T1-T3+ 0.08% (0.3x). Pairs that touch a seed hold 97 of 305 new links
+    from 4,100 of 124,487 candidates (3.3%).
+  - Robustness, AUC gain from tiers over popularity (no bootstrap): 2019 +0.026, 2020 +0.060,
+    2021 +0.010, 2022 +0.015, 2023 +0.017, 2024 +0.029. Positive at every split.
+  Reading: the tiers show WHERE new links come (near the seeds, far above what popularity
+  predicts), but as a ranking feature they are a coarse version of the structure scores. The
+  claim "the network helps predict new findings" rests on structure (H1), and tiers are its
+  picture. Figure: results/literature_over_time/temporal_tiers_split2022.png.
+
+## Round 11: are the hand-picked seeds special? (written 2026-12-05, before running)
+The 10 seeds were chosen by hand (known ovarian cancer drivers). Round 10 setup (split 2022,
+full distance rings, no top-N cut). Statistic per seed set: AUC(popularity + tiers) minus
+AUC(popularity), same 5-fold logistic model, plus the observed / expected new links over pairs
+that touch a seed. Seed sets of 10 genes, all from the 2022 network (509 genes):
+- random: 100 sets drawn uniformly (numpy seed 0);
+- popularity-matched random: 100 sets, each hand seed replaced by a random gene from the same
+  decile of older-article count (seeds excluded);
+- popular: the 10 genes named in the most articles up to 2022 (no later papers used).
+- **H9.** Hand seeds give a larger tier gain than random seeds. Empirical p = (number of random
+  sets with gain >= hand gain + 1) / 101. Pass: p < 0.05.
+- **H9b.** As H9 against the popularity-matched sets. Pass: as H9.
+- **H9c (reported, not tested).** Gain of the popular seeds, and where hand seeds fall.
+- Holm x2 over H9, H9b.
+My expectation: H9 pass (random genes are mostly obscure), H9b unsure, popular seeds about as
+good as hand seeds.
+- Round 11 results (split 2022, 100 sets per control arm):
+  - H9 FAIL. Tier gain: hand seeds +0.0151 vs random median +0.0137, empirical p = 0.41.
+  - H9b FAIL. vs popularity-matched median +0.0191, p = 0.82 (matched sets do a little better).
+  - H9c (reported). The 10 most-named genes up to 2022 are EGFR, BRCA1, TP53, KRAS, BRAF, BRCA2,
+    ALK, PIK3CA, MET, ERBB2 (EGFR, ALK, MET: the corpus holds many lung cancer panel papers).
+    Their tier gain is +0.0244, above 99 of 100 random and 88 of 100 popularity-matched sets, and larger than the hand seeds.
+  - Reported, not tested (the O/E was a listed statistic but no pass rule): new links on pairs
+    that touch a seed, observed / expected from popularity: hand seeds 4.15, popular seeds 2.98,
+    random median 0.82 (max 3.30), popularity-matched median 1.20 (max 1.98). No control set
+    reached the hand seeds' value.
+  Reading: as a ranking feature, tiers from the hand seeds are no better than tiers from any
+  10 genes. But the hand seeds' direct neighbours are where new links appear, about 4 times
+  more than popularity predicts, and no random or matched seed set shows this. This is a
+  descriptive result found after the plan, so it needs its own pre-registered test (for
+  example on the 2023 split) before any claim.
+
+## Round 12: do tiers predict how soon a link is found? (written 2026-12-05, before running)
+Network and tiers from papers up to the split year; same candidates as H1 (pairs not linked by
+then). Discovery year of a pair = year of its 2nd later article naming both genes in one
+sentence (the H1 link rule). Time to discovery = discovery year - split year. Pairs not
+discovered by 2026 are censored at 2026 - split. Primary split 2019 (7-year window: 2020 to 2026);
+2022 reported (4 years). Pair tier = the smaller tier of the two genes (T0..T3, T3 = 3 or more
+or no path). Two seed sets: hand seeds (the 10 of the paper) and popular seeds (the 10 genes named
+in the most articles up to the split year).
+- **H10.** Lower tier, sooner discovery, beyond popularity (hand seeds). Cox model: time to
+  discovery ~ pair tier (numeric) + log1p popularity and log1p degree of both genes. HR per tier
+  step with a 95% CI from a gene bootstrap (200 resamples, pair weight = product of the genes'
+  counts). Pass: CI upper bound < 1.
+- **H10b.** As H10 with the popular seeds. Pass: as H10.
+- **H10c (reported).** HR(hand) vs HR(popular), difference with its bootstrap CI (same resamples).
+- Figure: x = pair tier, y = time to discovery (median and spread over discovered pairs) for both
+  seed sets, plus cumulative discovery curves per tier (Kaplan-Meier, 1 - S).
+- Holm x2 over H10, H10b.
+Caveats now: the corpus grows fast (140 articles in 2019, 887 in 2026), so most links are found
+late in any tier; only comparisons inside one split are fair.
+My expectation: H10 pass, H10b pass, HRs similar.
+- Change during the run (2026-12-05): the first try at split 2022 stopped. A gene-bootstrap Cox
+  fit did not converge (singular matrix). All Cox fits (point estimate and bootstrap, both
+  splits) now use a ridge penalty of 0.01 (lifelines penalizer). The 2019 numbers from the
+  unpenalised first try are not used.
+- Round 12 results (Cox with penalizer 0.01, gene bootstrap 200):
+  - Split 2019 (21,523 candidate pairs, 633 found 2020 to 2026). Share found by 2026, hand seeds:
+    T0 11.2%, T1 2.9%, T2 0.5%, T3+ 0.5% (popular seeds: 10.6%, 3.1%, 0.5%, 0.6%). Among found
+    pairs, median years: T0 4, T1 3, T2 5, T3+ 5.5 (both seed sets).
+  - H10 (hand): HR per tier step 0.753 (95% CI 0.516 to 0.988), bootstrap p = 0.030. Passes
+    its CI rule, but FAILS after Holm x2 (0.060).
+  - H10b FAIL (popular): HR 0.918 (95% CI 0.792 to 1.286), p = 0.44.
+  - H10c (reported): HR hand - HR popular = -0.165 (95% CI -0.534 to -0.031).
+  - Split 2022 (reported): hand HR 0.898 (0.733 to 1.019, p 0.045); popular 0.930 (0.823 to
+    1.079, p 0.19); difference -0.032 (-0.154 to +0.014).
+  Reading: without adjustment, pairs near the seeds are found far more often (T0 about 20x T2+),
+  but that is mostly popularity. After the popularity and degree adjustment, the hand-seed tiers
+  keep a weak signal (HR about 0.75 per step at 2019) and the popular-seed tiers keep none. The
+  signal does not survive Holm. Among found pairs, tier does not change how many years it takes
+  (T1 is even a little faster than T0): tiers predict WHETHER a link comes, not how soon.
+  The corpus grows fast in late years, so "years to discovery" is mostly "when the papers
+  were written".
+- Round 9 results (qwen3:14b local, 1,666 units, 1,616 model calls + 50 cached):
+  - C1 (reported). 91 stated effects -> 55 directed edges on 54 of the 4,613 links (1.2%);
+    22 edges with experiment evidence; signs: 29 activates, 23 inhibits, 2 unsigned, 1 conflicting.
+    Only about 5% of the units held a stated gene-on-gene effect.
+  - C2 FAIL. Direction agrees with the reference on 15 of 23 edges (0.652), p = 0.105.
+  - C3 PASS. Sign agrees on 16 of 17 edges (0.941), p = 1.4e-4 (Holm 2.7e-4).
+  - C4 PASS. Links with a stated effect are in the reference 29/54 vs 654/4,559 for the others;
+    CMH over 5 article-count strata z = 7.58, p = 1.7e-14.
+  Reading: when the model says one gene acts on another, the pair is very often a curated
+  interaction and the sign is nearly always right, but the direction is right only about two
+  times in three (reversed: e.g. CCNB1 -> CDK1, SMAD3 -> TGFBR1, BRAF -> KRAS). The yield is
+  small (55 edges), and many sentences come from other cancers or diseases. A hand read of the
+  first 39 hits gave about 60 to 70% precision. Treat the network as exploratory; a bigger
+  model and a human-checked sentence set are needed before a claim.
+  Files: results/causal_network/ (causal_edges.csv, causal_sentences.csv, validation.json),
+  nets/gene_causal_network.html.
+
+## Round 13: shortest-path tiers vs all paths to the seeds (written 2026-12-05, before running)
+Idea (Nafiz): a tier keeps only the shortest path to a seed. Keep every path instead: a gene
+can be 1, 2 and 3 steps from the seeds at once, with a weight for each.
+- Walk profile of gene g: w_k(g) = sum over seeds s of (W^k)[s, g], k = 1, 2, 3, where W is the
+  older network weighted by article counts. Pair features: log1p of the smaller and the larger
+  w_k of the two genes, k = 1..3 (6 features). Tier features as in round 10 (2 features).
+- Models: popularity + tiers, popularity + walks; score = AUC gain over popularity, same
+  5-fold logistic model and candidates as H1.
+- Seed sets per split: hand (the paper's 10), popular (10 most-named genes in papers up to the
+  split), random (20 sets of 10 network genes, numpy seed 0; gain = mean over the 20).
+- Splits 2019, 2020, 2021, 2022, 2023 (train on papers up to the year, predict links after it);
+  the average over the 5 splits is the headline. 2024 is left out (97 new links only).
+- **H11 (hand), H11b (popular), H11c (random).** Walks give a larger gain than tiers. Pass: walk
+  gain > tier gain at all 5 splits (one-sided sign test p = 1/32 = 0.031). Holm x3.
+- Reported: popularity + structure at each split, as the reference.
+Caveat now: walks use 6 features against 2 for tiers; the gain of the extra features is part
+of the comparison, and walks are a seed-centred cousin of the structure scores.
+My expectation: walks beat tiers at most splits for all three seed sets, with a small margin;
+neither reaches popularity + structure.
+- Round 13 results (20 random sets per split; AUC is out of fold):
+  Mean AUC over the 5 splits (2019 to 2023): popularity 0.835; + structure 0.881.
+    hand seeds:    + tiers 0.861, + all paths 0.869
+    popular seeds: + tiers 0.867, + all paths 0.869
+    random seeds:  + tiers 0.857, + all paths 0.867
+  Walks beat tiers at 5 of 5 splits for each seed set (sign test p = 0.031 each), but the
+  Holm x3 threshold cannot be met with 5 splits (0.031 x 3 = 0.094): H11, H11b and H11c all
+  FAIL after Holm. This was a design error in the plan: 5 splits cannot carry 3 tests with a
+  sign test. The direction is the same in all 15 comparisons.
+  Reading: keeping every path to the seeds helps more than keeping only the shortest one, most
+  for random seeds (+0.010) and hand seeds (+0.008), least for popular seeds (+0.002). With all
+  paths, the seed choice almost stops mattering (0.867 to 0.869). Neither beats the plain
+  structure scores (0.881), which need no seeds at all. At 2020 the hand-seed walks
+  (0.862) slightly exceed structure (0.859); at every other split structure wins.
+  Figure: results/literature_over_time/temporal_seed_compare.png.
+
+## Round 14: wider cue filter for the causal network (written 2026-12-05, before running)
+Round 9 sent to the model only sentences with a cause verb cue (31 stems). Of the 8,597 units
+that name both genes of a link, it kept 1,666 and dropped 6,931 (mostly gene panel lists).
+A count of stems in the dropped units gave a second cue set (CUE_WIDE in the script): transcription
+and chromatin words (transcri, promoter, chromatin, ChIP, luciferase, reporter), binding and
+signalling (bind, ligand, recruit, sequester, signaling, axis, cascade, feedback, crosstalk,
+upstream, downstream, effector, substrate), modifications (ubiquitin, acetylat, methylat,
+sumoylat, neddylat, glycosylat, cleav, proteasom, turnover, half-life), quantity verbs
+(stimulat, elevat, augment, potentiat, boost, amplify, accumulat, diminish, impair, abrogat,
+ablat, disrupt, antagoni, counteract, dampen, prevent, limit, ...), control verbs (modulat,
+control, govern, affect, influenc, confer, contribut, facilitat, favor, protect, maintain,
+rescue, revers, compensat), outcome phrases (caus, result in, lead to, led to, give rise),
+location (translocat, nuclear, export, secret) and loss-of-function (knockout, siRNA, shRNA,
+CRISPR, lost, loss, deletion of, via). Left out on purpose: expression, level, higher/lower,
+pathway, interact, associat, correlat, role, involv (in a 5-sentence sample per stem these
+were lists or correlations).
+New units: 715 (705 sentences, 10 findings). Same model (qwen3:14b, temperature 0), prompt and
+cache, so the 1,666 round 9 units are cache hits and only the 715 new units are model calls.
+Same tests C1 to C4 and pass rules as round 9, on the union of 2,381 units.
+My expectation: about 30 to 60 more stated effects; C3 and C4 still pass; C2 unchanged.
+
+## Round 15: all remaining sentences, on the lab GPUs (written 2026-12-05, before running)
+The 6,216 units that neither cue set matches (8,597 minus 2,381) go to the same model, prompt
+and settings (qwen3:14b, same Ollama build bdbd181c33f2, temperature 0, default context).
+They run on sugaree and jackstraw (A100 40 GB each, rebooted 2026-12-05 for an NVIDIA driver
+mismatch), half on each (--uncued-only --shard 0/2 and 1/2). The server caches are then copied
+into code/data/causal-llm-cache, and the final network is built on the Mac with --all-sentences
+(all cache hits) over all 8,597 units.
+Report: stated effects and edges from the uncued units alone (the cue filter's miss rate), then
+C1 to C4 on all 8,597 units with the round 9 pass rules.
+Caveat now: a GPU can give a slightly different answer than the Mac for the same prompt; each
+unit is answered once, so this does not mix two answers for one unit.
+My expectation: the uncued units give few effects (most are lists and panels), about 20 to 50.
+- Round 14 and 15 results (2026-12-05). The Mac run of round 14 was stopped at 354 of 715 units
+  (Nafiz); sugaree answered the other 361. Round 15 ran on sugaree and jackstraw (3,108 units each,
+  about 15 minutes each at 3 to 4 units per second). Final build on the Mac: 8,597 units, all cached.
+  Stated effects by unit set: round 9 cues (1,666 units) 91; new cues (715) 7; no cue (6,216) 9.
+  The 31-stem round 9 filter found 91 of the 107 effects (85%) from 19% of the units.
+  - C1 (reported). 107 stated effects -> 62 directed edges on 61 of 4,613 links (1.3%);
+    29 with experiment evidence; signs: 32 activates, 28 inhibits, 1 unsigned, 1 conflicting.
+  - C2 FAIL. Direction agrees on 18 of 27 edges (0.667), p = 0.061.
+  - C3 PASS. Sign agrees on 19 of 20 edges (0.95), p = 2.0e-5 (Holm 4.0e-5).
+  - C4 PASS. 33/61 vs 650/4,552 in the reference; CMH z = 8.04, p = 4.6e-16.
+  Reading: the cue filter was not the limit. Wider cues and all sentences add 16 effects and 7 edges.
+  The limit is that few sentences state one gene acting on another, and the model's recall on
+  them. Round 9 outputs are kept in results/causal_network/round9/.
+
+## Round 16: fragment filter, sign rule, qwen3.8:27b (written 2026-12-05, before running)
+A read of the 7 new round 14/15 edges found 5 without support: table fragments ("22, EGFR → ALK"),
+PDF font garbage, an association, and two signs taken from a mutation ("BRCA1 mutation prevents
+recruitment of RAD51" read as BRCA1 inhibits RAD51). Changes:
+- Units with fewer than 6 words or a U+FFFD character are skipped (MIN_WORDS). 8 words was tried
+  first and cut 5 correct effects from lines that a PDF line break split. 8,597 -> 7,535 units.
+- Prompt rule: the sign is the effect of the normal source gene; the effect of a mutation, loss,
+  deletion, knockdown or inhibition of the source is reversed.
+- Model qwen3.8:27b (Ollama, digest 22130167c4c2, temperature 0), on sugaree and jackstraw.
+Pilot first (Nafiz): every unit with a round 15 effect that passes the filter, plus 150 random
+units with no round 15 effect (seed 0), through qwen3.8:27b with the new prompt. Compare by hand
+with the round 15 answers. Go on to the full run only if the new model keeps the correct edges,
+drops or fixes most wrong ones, and adds few false effects on the 150.
+Full run: all 7,535 units, --all-sentences --shard 0/2 and 1/2, then C1 to C4 as round 9.
+
+## Round 14: full rings instead of the top 10 per tier, overall survival (written 2026-12-05, before running)
+Round-1 style tier test (tier_null_test.py: ridge Cox, mRNA + CNA, alpha tuned in inner CV,
+5-fold x 5 repeats, out-of-fold C-index, TCGA-OV OS) but each tier holds ALL genes of its
+distance ring, not the top 10 by strength. Rings from the full corpus (4,011 articles), seeds
+T0, min 2 articles, cohort gene vocabulary (build_tiers.vocab): T0 10, T1 147, T2 103, T3 39
+genes (survival/data/literature_rings_full.json).
+Panels: T1, T2, T3, T0+T1, T0+T1+T2, T0..T3 (T0 is the round-1 panel). Null: 100 random gene
+sets of the same size from the same pool (numpy seed 0); fewer than round 1 (500) because one
+fit of 150 genes takes about 50 s.
+- **H12.** At least one full-ring panel beats random panels of its size. Pass: one-sided
+  empirical p < 0.05 after Holm x6.
+My expectation: fail; bigger panels add noise, and random large panels capture the same
+broad expression programmes.
+- Restart (2026-12-06 05:31). The first run was stopped after 9 h with no output: each of the
+  10 workers also started its own BLAS threads (load about 90 on 10 cores). Rerun with one
+  thread per worker, progress output and each null size saved when done. Same panels, same
+  null sets (numpy seed 0, same draw order), same pass rule.
+- Round 16 pilot A (qwen3.8:27b, no thinking, old line split, 232 units): 28 of 82 old-effect
+  units same, about 9 fixed signs, about 30 correct drops, about 12 real effects lost, 0 effects
+  on 150 random units. Too strict. Cause found: think off and a grammar-forced JSON answer
+  (typical answer 6 tokens); and the sentence split cut at every line break (82% of text lines
+  end mid-sentence), so many units were fragments.
+- Fixes: react-gpt PR #3 (join_lines/split_units; with think on, no format, schema in the prompt,
+  lenient JSON parse, thinking kept in the cache). Units are now whole sentences: 8,382 units
+  (8,249 sentences + 133 findings) from 1,519 articles. Script: --think, MIN_WORDS 6.
+- Pilot B (qwen3.8:27b, think on, whole sentences, 235 units = 85 with an old effect + 150
+  random): effects on 54 of 85 and 4 of 150. Hand read of all 89 units with an answer: about 88%
+  of edges right (old prompt about 60 to 70%). Pain points: ligand-receptor pairs dropped (5),
+  arrows in test-order lists read as effects (2), pathway names handled both ways (about 8),
+  a drug sentence leaked (1), one answer as a Markdown table (1).
+- Pilot C plan: prompt rules for all four (ligand activates receptor; pathway or axis name alone
+  gives nothing; arrows in lists/tables give nothing; drug reminder at the end), per-unit
+  failure handling, same 235 units through the real pipeline. Go to the full run (all 8,382
+  units, think on, about 12 hours on two A100s) if no systematic error type remains.
+- Pilot C results (same 235 units, real pipeline, think on): 0 errors, 0 unparsed; effects on
+  54 of 85 and 2 of 150. Of the 20 changes from pilot B, all four pain points are fixed
+  (ligand-receptor found 5x, list arrows 0, pathway names 0 in all 6, drug sentence 0). Weak
+  edges left: ARID1A -> EZH2 (drug sensitivity), KRAS -> EGFR (target is the downstream
+  pathway). Hand estimate about 95% of edges right. Go: full run.
+- Full run (round 16): 8,382 units, qwen3.8:27b, think on, --all-sentences --shard 0/2 (sugaree)
+  and 1/2 (jackstraw), started 2026-12-05 about 22:00 PT. Spot checks every 30 minutes.
+- 2026-12-05: all earlier causal outputs (rounds 9, 14, 15: qwen3:14b, line-piece units) were
+  deleted (Nafiz): their edges were about 60 to 70% right. Rounds 9 to 15 above stay as history
+  only; do not use their numbers. Round 16 is the only causal network.
+
+## Round 17: does the stated cause and sign add to the paper's expression results? (written 2026-12-05, before the round 16 network exists)
+The paper says a co-mention leaves direction and mechanism open. The round 16 network gives a
+sign (activates / inhibits) and a direction for some links. TCGA-OV data as in H5/H6:
+mrna_ov_tcga.csv (z-scores), cna_ov_tcga.csv (copy number), patients with both. Edges: round 16
+causal_edges.csv, consensus sign activates or inhibits, both genes in the tables.
+- **H12 (sign).** Tumour co-expression follows the stated sign: Pearson r of the two genes is
+  higher for "activates" edges than for "inhibits" edges. One-sided Mann-Whitney. Pass: p < 0.05.
+  Reported: fraction of activates edges with r > 0 and of inhibits edges with r < 0.
+- **H13 (direction).** Copy number of the source moves the target's mRNA in the stated direction
+  more than the reverse. For each signed edge: f = sign x Spearman(CNA source, mRNA target),
+  r = sign x Spearman(CNA target, mRNA source). One-sided Wilcoxon signed-rank on f - r. Pairs
+  whose two CNA profiles correlate above 0.5 (co-amplified neighbours) are dropped first.
+  Pass: p < 0.05.
+- **H14 (mechanism links).** Links with a stated effect have stronger tumour co-expression than
+  co-mention links without one, matched on article count (the 5 quintile strata of C4).
+  Statistic: mean |r| difference; null: 10,000 shuffles of the causal label inside strata.
+  Pass: one-sided p < 0.05.
+- Holm x3 over H12, H13, H14.
+Limits written now: about 100 to 150 edges, so power is low, H13 most of all. Text states can
+come from other cancers or cell lines; TCGA-OV is one cohort; copy number is not randomised
+(a weak instrument, not causal proof).
+My expectation: H14 pass, H12 pass, H13 fail or weak.
+- Spot check 1 (22:19, about 10% done, 0 errors): 5 sampled effects, 3 right. Wrong: a patient
+  table row read as KRAS activates SMO; "repressors in the MYC network family" read as MYC
+  inhibits TERT. Change: table rows (units starting with "|", 153 of 8,382) are skipped in the
+  final build; the run goes on (answers are cached per unit).
+- Round 16 results (2026-12-06). Both halves ended (sugaree 0 failed, jackstraw 1 failed unit:
+  thinking longer than num_predict). Final build on the Mac from the caches: 8,229 units (table
+  rows skipped), LPA edges dropped. Spot checks every 30 minutes, 11 checks: 110 sampled effects,
+  100 right, 7 wrong, 3 borderline (about 91%); no error type repeated enough to rerun.
+  - C1 (reported). 250 stated effects -> 91 directed edges on 87 of 4,613 links; 22 with
+    experiment evidence; 65 activates, 16 inhibits, 10 unsigned. 64 edges rest on one article.
+  - C2 PASS. Direction agrees on 37 of 47 edges (0.787), p = 4.9e-5. (Failed in rounds 9-15.)
+  - C3 PASS. Sign agrees on 37 of 38 edges (0.974), p = 1.4e-10.
+  - C4 PASS. 54/87 vs 629/4,526 in the reference; CMH z = 11.89, p = 7.0e-33.
+- Round 17 results (sugaree, 299 patients, 81 signed edges in the mRNA table):
+  - H12 FAIL. Median r 0.122 (activates, n=65) vs 0.083 (inhibits, n=16); p = 0.038, Holm
+    0.076. 78% of activates edges have r > 0; only 31% of inhibits edges have r < 0.
+  - H13 PASS. Signed Spearman(CNA source, mRNA target) +0.021 vs reverse -0.019 (79 pairs);
+    Wilcoxon p = 0.0015, Holm 0.0044. Small effect.
+  - H14 FAIL. Mean |r| 0.229 (77 links with a stated effect) vs 0.182 (4,536 others), matched
+    shuffles p = 0.052, Holm 0.076.
+  Reading: the stated direction leaves a trace in tumour data. The copy number of the stated
+  source shifts the target's mRNA the stated way more than the reverse, but the effect is small,
+  copy number is not randomised, and 79 pairs is a small set. Activating edges co-express
+  positively, but inhibiting edges do not co-express negatively (feedback, and only 16 such
+  edges). Links with a stated effect co-express more by 0.047, short of the rule.
+  Files: results/causal_network/ (causal_edges.csv, causal_sentences.csv, validation.json,
+  expression_tests.json), nets/gene_causal_network.html.
+
+## Round 18: causal network vs co-mention network for predicting new links (written 2026-12-06, before running)
+Question: does the stated-effect (causal) network predict new links better than the co-mention
+network? Two feature networks x two target networks, at split years 2020 to 2025 (train on
+articles up to year x, predict links first seen after x; corpus runs to 2026).
+- Feature network, built from articles up to x: co-mention (H1 rules, link = 2+ articles) or
+  causal (pair with a stated effect in 1+ article, direction ignored).
+- Features: popularity (articles naming each gene up to x) and, from the feature network, degree,
+  common neighbours, Adamic-Adar, resource allocation. Class-balanced logistic regression,
+  5-fold out-of-fold probabilities (as H1).
+- Target co-mention: the H1 candidates and labels (unlinked up to x; 2+ later articles = new,
+  exactly 1 left out).
+- Target causal: pairs the extraction read (the 4,613 full-corpus co-mention links), with no
+  stated effect up to x; new = a stated effect in 1+ article after x. Restricting to links
+  removes the trivial signal "is it a co-mention link at all", because every causal pair is a
+  link by construction.
+- Cells: (1) causal -> co-mention, (2) causal -> causal, (3) co-mention -> causal,
+  (4) co-mention -> co-mention. Each also reports popularity alone.
+- **H15.** For new co-mention links, causal features beat co-mention features: AUC(1) > AUC(4)
+  in all 6 splits (sign test p = 0.016).
+- **H16.** For new causal links, causal features beat co-mention features: AUC(2) > AUC(3) in all
+  6 splits.
+Causal network: 161 pairs from 101 articles (current causal_sentences.csv). Up to 2020 it holds
+only 42 pairs, so its features are zero for most genes. New causal pairs after x: 112 (2020) down
+to 15 (2025).
+My expectation: H15 fail (the causal network is too small); H16 fail or weak.
+- Round 18 results (2026-12-06). Mean AUC over 2020 to 2025:
+  new co-mention links: popularity 0.861, + causal features 0.862, + co-mention features 0.894;
+  new causal links: popularity 0.660, + causal features 0.750, + co-mention features 0.858.
+  **H15 FAIL** (causal beats co-mention in 0 of 6 splits). **H16 FAIL** (0 of 6).
+  Causal features add nothing for new co-mention links. For new causal links they add to
+  popularity, but co-mention features add more. New causal pairs are few (36 in 2020 down to
+  6 in 2025), so the causal-target AUCs are noisy.
+  Note: react-gpt split_units now joins PDF line breaks (react-gpt PR #3), so sentence co-mentions
+  differ from H1 (2022 split: 189,289 candidates and 1,191 new here vs 124,487 and 305 in H1).
+  The comparison inside this round uses one splitter for all cells.
+
+## Round 19: co-mention and causal features together (written 2026-12-06, before running)
+Same splits, targets and model as round 18. New feature set "both": popularity + the five
+structure features of the co-mention network + the five of the causal network.
+- **H17a.** For new co-mention links, both beats co-mention alone in all 6 splits.
+- **H17b.** For new causal links, both beats co-mention alone in all 6 splits.
+My expectation: H17a fail (causal adds nothing in round 18); H17b fail or small.
+- Round 19 results (2026-12-06). Mean AUC over 2020 to 2025, both vs co-mention alone:
+  new co-mention links 0.895 vs 0.894 (+0.0008; higher in 5 of 6 splits): **H17a FAIL**.
+  new causal links 0.850 vs 0.858 (-0.0077; higher in 4 of 6): **H17b FAIL**.
+  The causal features add nothing that the co-mention features do not already carry. In 2024
+  (14 new causal pairs) the extra 5 features cost 0.07 AUC: overfit on few positives.
+
+## Round 20: does co-mention structure predict causal links beyond discussion volume? (written 2026-12-06, before running)
+Round 18 cell 3 (co-mention features -> new causal links, AUC 0.858 vs 0.660 for popularity) may
+only mean "pairs discussed more get causal sentences": every causal statement is also a
+co-mention. Same splits (2020 to 2025), candidates and causal labels as round 18.
+- Baseline: popularity of both genes + the pair's co-mention articles up to x + the pair's
+  co-mention articles after x (the later count uses future data on purpose: it is the control).
+- Model: baseline + co-mention structure (degree of both genes, common neighbours, Adamic-Adar,
+  resource allocation). Logistic regression, 5-fold out-of-fold, per split.
+- **H18.** Mean over the 6 splits of AUC(model) - AUC(baseline) > 0, one-sided gene-bootstrap
+  p < 0.05 (1,000 resamples; each resample reweights pairs in every split by the product of
+  their genes' counts).
+- Reported, not tested: the same gain over a baseline without the later count.
+My expectation: fail or small; most of the 0.858 is discussion volume.
+- Round 20 results (2026-12-06). New causal links, mean AUC over 2020 to 2025:
+  baseline with co-mentions before and after x 0.877 -> 0.895 with co-mention structure,
+  gain +0.0181 (95% CI -0.0681 to +0.0821), p = 0.249, higher in 4 of 6 splits: **H18 FAIL**.
+  Reported only: baseline with co-mentions up to x 0.633 -> 0.858, gain +0.2244 (CI +0.0322 to
+  +0.4517), p = 0.014, 6 of 6.
+  Reading: the later co-mention count alone takes the AUC from about 0.63 to 0.877. Most of the
+  round 18 result is discussion volume: pairs that are named together more after x get more
+  causal sentences. Co-mention structure predicts future causal links in advance (0.858 with
+  only data up to x), but we cannot show it predicts causation beyond later discussion.
+
+## Round 21: causal edges added to the co-mention graph (written 2026-12-06, before running)
+Same splits, candidates, targets and model as round 18. New feature network "merged": the
+co-mention links up to x plus every causal pair up to x (a stated effect in 1+ article,
+direction ignored), as one graph. Features: popularity + the five structure features of the
+merged graph (the same columns as "co-mention", so the model size does not grow).
+- **H19a.** For new co-mention links, merged beats co-mention in all 6 splits.
+- **H19b.** For new causal links, merged beats co-mention in all 6 splits.
+Also printed: how many causal pairs each split adds that are not already co-mention links.
+My expectation: fail; few causal pairs are new edges, so the merged graph is almost the same.
+- Round 21 results (2026-12-06). Causal pairs that are new edges: 27 (2020) to 58 (2025), on a
+  co-mention graph of thousands of links. Mean AUC over 2020 to 2025, merged vs co-mention:
+  new co-mention links 0.894 vs 0.894 (+0.0001, higher in 4 of 6): **H19a FAIL**;
+  new causal links 0.856 vs 0.858 (-0.0016, higher in 3 of 6): **H19b FAIL**.
+  The added edges are too few to change the graph's structure.
+
+## Round 22: sociotechnical features (Ashok, Khan et al., JSS 2026) per gene (written 2026-12-06, before running)
+The JSS paper's 13 features describe a whole project network per month. Here each is computed
+on one gene's neighbourhood at split year x, so that it can rank gene pairs. Social network =
+gene co-mention graph up to x (link weight = articles); technical network = gene x article
+graph up to x; mixed = the causal graph up to x.
+ 1 s_num_nodes: neighbours; 2 s_avg_clustering_coef: clustering coefficient of the gene;
+ 3 s_graph_density: density of its ego network; 4 s_num_component: components of the ego network
+ without the gene; 5 s_weighted_mean_degree: mean link weight to its neighbours;
+ 6 s_net_overlap: neighbours named with it in year x and in year x-1;
+ 7 t_graph_density: density of the gene x article sub-network of its articles;
+ 8 t_num_dev_per_file: mean genes per article that names it; 9 t_num_dev_nodes: distinct genes in
+ those articles; 10 t_num_file_nodes: articles naming it; 11 t_num_file_per_dev: links / genes in
+ that sub-network; 12 t_net_overlap: min(its articles in year x, in year x-1);
+ 13 st_num_dev: neighbours that are also in the causal graph.
+Pair columns: the min and the max over the two genes of each feature (26 columns, log1p).
+Same splits (2020 to 2025), candidates, targets and model as round 18.
+- **H20a.** For new co-mention links, popularity + sociotechnical beats popularity + the five
+  structure features in all 6 splits.
+- **H20b.** Same for new causal links.
+Also reported: popularity + structure + sociotechnical.
+My expectation: H20a fail (these are node features; pair features such as common neighbours
+carry the link signal); H20b fail or mixed.
+Round 23 (planned after this run, written before it runs): the same features per quarter from
+publication dates (OpenAlex), as a time series before the cut-off.
+- Round 22 results (2026-12-06). Mean AUC over 2020 to 2025:
+  new co-mention links: popularity 0.861, + structure 0.894, + sociotechnical 0.895,
+  + structure + sociotechnical 0.912 (above structure alone in 5 of 6 splits; 2025 lower, 51 new).
+  new causal links: 0.660, 0.858, 0.843, 0.842.
+  **H20a FAIL** (sociotechnical beats structure in 3 of 6). **H20b FAIL** (1 of 6).
+  Reported only: the two sets together add +0.018 AUC for new co-mention links over structure
+  alone. This is the largest gain over structure in any round. A pre-registered test is needed.
+
+## Round 14 stopped (2026-12-06)
+Nafiz stopped the round 14 rerun before it ended. Saved partial nulls (sizes 10, 39, 103; not in
+the repo): T0 C 0.554 p 0.099; T3 0.549 p 0.168; T2 0.548 p 0.426. H12 has no final result.
+
+## Round 23: sociotechnical features per quarter, as a time series (written 2026-12-06, before running)
+Nafiz asked for monthly windows grouped by 3 months. OpenAlex refused the requests (daily limit),
+so the dates come from Crossref (`published`, else `issued`) by DOI (code/fetch_article_dates.py).
+Coverage: 3,474 articles with a DOI, 3,373 dated, 3,270 with a month. The Crossref year equals the
+article's year for 2,620 of 3,049; 238 differ by one year (online vs print), the rest are probably
+wrong DOI matches. Rule: an article gets a quarter only if its Crossref year equals its year and
+Crossref gives a month (2,620 articles). The other articles stay in the yearly features and the
+targets, but are in no quarter.
+Features: for split x, the 8 quarters of years x-1 and x. Per quarter q, the 13 round 22
+features with the network window = the articles of q (a link needs 1 article), cur = q,
+prev = q-1. Pair columns: min and max per feature and quarter (8 x 26 = 208, log1p).
+Same splits (2020 to 2025), candidates, targets and model as round 22.
+- **H21a.** For new co-mention links, popularity + structure + quarterly series beats
+  popularity + structure + yearly sociotechnical (round 22) in at least 5 of 6 splits, with a
+  mean gain above 0.
+- **H21b.** Same for new causal links.
+Also reported: popularity + quarterly series alone, against popularity + yearly sociotechnical.
+My expectation: H21a fail (most genes have no article in most quarters, so the 208 columns are
+mostly zeros and add noise); H21b fail (6 to 36 new causal links per split, too few for 208 columns).
