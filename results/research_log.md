@@ -484,3 +484,53 @@ fit of 150 genes takes about 50 s.
   empirical p < 0.05 after Holm x6.
 My expectation: fail; bigger panels add noise, and random large panels capture the same
 broad expression programmes.
+- Round 16 pilot A (qwen3.8:27b, no thinking, old line split, 232 units): 28 of 82 old-effect
+  units same, about 9 fixed signs, about 30 correct drops, about 12 real effects lost, 0 effects
+  on 150 random units. Too strict. Cause found: think off and a grammar-forced JSON answer
+  (typical answer 6 tokens); and the sentence split cut at every line break (82% of text lines
+  end mid-sentence), so many units were fragments.
+- Fixes: react-gpt PR #3 (join_lines/split_units; with think on, no format, schema in the prompt,
+  lenient JSON parse, thinking kept in the cache). Units are now whole sentences: 8,382 units
+  (8,249 sentences + 133 findings) from 1,519 articles. Script: --think, MIN_WORDS 6.
+- Pilot B (qwen3.8:27b, think on, whole sentences, 235 units = 85 with an old effect + 150
+  random): effects on 54 of 85 and 4 of 150. Hand read of all 89 units with an answer: about 88%
+  of edges right (old prompt about 60 to 70%). Pain points: ligand-receptor pairs dropped (5),
+  arrows in test-order lists read as effects (2), pathway names handled both ways (about 8),
+  a drug sentence leaked (1), one answer as a Markdown table (1).
+- Pilot C plan: prompt rules for all four (ligand activates receptor; pathway or axis name alone
+  gives nothing; arrows in lists/tables give nothing; drug reminder at the end), per-unit
+  failure handling, same 235 units through the real pipeline. Go to the full run (all 8,382
+  units, think on, about 12 hours on two A100s) if no systematic error type remains.
+- Pilot C results (same 235 units, real pipeline, think on): 0 errors, 0 unparsed; effects on
+  54 of 85 and 2 of 150. Of the 20 changes from pilot B, all four pain points are fixed
+  (ligand-receptor found 5x, list arrows 0, pathway names 0 in all 6, drug sentence 0). Weak
+  edges left: ARID1A -> EZH2 (drug sensitivity), KRAS -> EGFR (target is the downstream
+  pathway). Hand estimate about 95% of edges right. Go: full run.
+- Full run (round 16): 8,382 units, qwen3.8:27b, think on, --all-sentences --shard 0/2 (sugaree)
+  and 1/2 (jackstraw), started 2026-12-05 about 22:00 PT. Spot checks every 30 minutes.
+- 2026-12-05: all earlier causal outputs (rounds 9, 14, 15: qwen3:14b, line-piece units) were
+  deleted (Nafiz): their edges were about 60 to 70% right. Rounds 9 to 15 above stay as history
+  only; do not use their numbers. Round 16 is the only causal network.
+
+## Round 17: does the stated cause and sign add to the paper's expression results? (written 2026-12-05, before the round 16 network exists)
+The paper says a co-mention leaves direction and mechanism open. The round 16 network gives a
+sign (activates / inhibits) and a direction for some links. TCGA-OV data as in H5/H6:
+mrna_ov_tcga.csv (z-scores), cna_ov_tcga.csv (copy number), patients with both. Edges: round 16
+causal_edges.csv, consensus sign activates or inhibits, both genes in the tables.
+- **H12 (sign).** Tumour co-expression follows the stated sign: Pearson r of the two genes is
+  higher for "activates" edges than for "inhibits" edges. One-sided Mann-Whitney. Pass: p < 0.05.
+  Reported: fraction of activates edges with r > 0 and of inhibits edges with r < 0.
+- **H13 (direction).** Copy number of the source moves the target's mRNA in the stated direction
+  more than the reverse. For each signed edge: f = sign x Spearman(CNA source, mRNA target),
+  r = sign x Spearman(CNA target, mRNA source). One-sided Wilcoxon signed-rank on f - r. Pairs
+  whose two CNA profiles correlate above 0.5 (co-amplified neighbours) are dropped first.
+  Pass: p < 0.05.
+- **H14 (mechanism links).** Links with a stated effect have stronger tumour co-expression than
+  co-mention links without one, matched on article count (the 5 quintile strata of C4).
+  Statistic: mean |r| difference; null: 10,000 shuffles of the causal label inside strata.
+  Pass: one-sided p < 0.05.
+- Holm x3 over H12, H13, H14.
+Limits written now: about 100 to 150 edges, so power is low, H13 most of all. Text states can
+come from other cancers or cell lines; TCGA-OV is one cohort; copy number is not randomised
+(a weak instrument, not causal proof).
+My expectation: H14 pass, H12 pass, H13 fail or weak.

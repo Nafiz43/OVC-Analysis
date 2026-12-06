@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pandas as pd
 from pyvis.network import Network
-from react_gpt.text import GENE_SYMBOL_RE, UNIT_SPLIT
+from react_gpt.text import GENE_SYMBOL_RE, split_units
 from scipy.stats import binomtest, norm
 from tqdm import tqdm
 
@@ -54,11 +54,21 @@ effect: activates (source raises target), inhibits (source lowers target), unsig
 clear, sign not). evidence: experiment (this paper's own result, "we found/showed", knockdown,
 overexpression), cited_or_background (known biology or another study), hypothesis (may, could,
 we propose, is thought to).
+The sign is the effect of the normal (working) source gene. When the sentence states what a
+mutation, loss, deletion, knockdown or inhibition of the source does, reverse it: "loss of X
+lowers Y" and "X mutation prevents Y" mean X activates Y; "knockdown of X raised Y" means
+X inhibits Y.
+A ligand that binds or acts on its receptor counts as a relation: the ligand activates the
+receptor ("EGF binds EGFR and activates it", "SPP1 acts on CD44", "CCL2 acts upon CCR2").
 Give NO relation for: correlation, co-expression, association, joint mutation or co-occurrence,
 binding or interaction without a direction, both genes only in one list, both acting on a third
 thing, a drug or inhibitor acting on a gene (that is not a gene acting on a gene), mutations
-found together ("KRAS-mutant cases also had PIK3CA mutations" gives nothing). When unsure, give
-nothing. Use the gene symbols exactly as listed. If none, return an empty list.
+found together ("KRAS-mutant cases also had PIK3CA mutations" gives nothing), a pathway or axis
+name alone ("the JAK2/STAT3 pathway", "IL6/JAK1/STAT3 signalling", "the CXCL12/CXCR4 axis") when
+the sentence does not state that one gene acts on the other, and arrows or an order in a list,
+table, test sequence or figure label ("EGFR → ALK → ROS → panel"). When unsure, give nothing.
+Remember: a drug, antibody or treatment is never the source. "Gefitinib, an EGFR inhibitor,
+activated STAT3" gives nothing; "knockdown of EGFR lowered STAT3" gives EGFR activates STAT3. Use the gene symbols exactly as listed. If none, return an empty list.
 
 Sentence: {sentence}"""
 
@@ -68,6 +78,18 @@ Sentence: {sentence}"""
 CUE = re.compile(r"activat|inhibit|suppress|induc|up-?regulat|down-?regulat|phosphorylat|increas|decreas|"
                  r"reduc|enhanc|promot|repress|degrad|stabili[sz]|knock|silenc|overexpress|target|regulat|"
                  r"block|abolish|mediat|depend|requir|driv|trigger|attenuat|restor|loss of|deplet", re.I)
+MIN_WORDS = 6   # round 16: shorter units are table or figure fragments (8 also cut real effects)
+# Round 14: second cue set, from stems counted in the units the first set dropped.
+CUE_WIDE = re.compile(
+    r"transcri|promoter|chromatin|chip\b|luciferase|reporter|bind|ligand|recruit|sequester|"
+    r"signal+ing|axis|cascade|feedback|cross-?talk|downstream|upstream|effector|substrate|"
+    r"ubiquitin|acetylat|methylat|sumoylat|neddylat|glycosylat|cleav|proteasom|turnover|half-life|"
+    r"stimulat|elevat|augment|potentiat|boost|amplif(?:y|ies|ied)|accumulat|rais|fuel|foster|spur|"
+    r"diminish|impair|abrogat|ablat|disrupt|antagoni|counteract|dampen|alleviat|amelior|prevent|limit|"
+    r"modulat|control|govern|orchestrat|affect|influenc|confer|contribut|facilitat|accelerat|favou?r|"
+    r"protect|maintain|sustain|rescue|revers|compensat|mimic|phenocop|fail(?:s|ed)? to|no longer|"
+    r"caus|result(?:s|ed)? in|lead(?:s|ing)? to|led to|give rise|via\b|secret|translocat|nuclear|export|"
+    r"knock-?out|si-?rna|sh-?rna|crispr|lost|loss\b|delet(?:ion|ed|ing) of|mutant .{0,40}(?:fail|lack)", re.I)
 
 
 def findings_texts(html_path):
@@ -84,24 +106,35 @@ def candidate_units(texts, links, all_sentences):
     genes = {g for p in links for g in p}
     out = []
     for src, text in texts:
-        units = [text] if src.startswith("finding: ") else re.split(UNIT_SPLIT["sentence"], text)
+        units = [text] if src.startswith("finding: ") else split_units(text)
         for s in units:
             s = " ".join(s.split())
             hit = sorted(set(GENE_SYMBOL_RE.findall(s)) & genes)
-            if (len(s) < 2500 and (all_sentences or CUE.search(s))
+            # ponytail: fragments (table cells, figure labels) and PDF font garbage gave false edges
+            if len(s.split()) < MIN_WORDS or "\ufffd" in s:
+                continue
+            if (len(s) < 2500 and (all_sentences or CUE.search(s) or CUE_WIDE.search(s))
                     and any((a, b) in links for i, a in enumerate(hit) for b in hit[i + 1:])):
                 out.append((src, s, hit))
     return out
 
 
 def extract(client, model, cands, workers):
+    failed = []
     def one(c):
         art, s, hit = c
-        rels = client.ask(model, PROMPT.format(genes=", ".join(hit), sentence=s), "json", schema=SCHEMA)["relations"]
+        try:
+            rels = client.ask(model, PROMPT.format(genes=", ".join(hit), sentence=s), "json", schema=SCHEMA)["relations"]
+        except Exception as exc:   # one bad answer must not stop a long run; listed at the end
+            failed.append((art, s, str(exc)[:200]))
+            return []
         return [(art, r["source"], r["target"], r["effect"], r["evidence"], s) for r in rels
                 if r["source"] in hit and r["target"] in hit and r["source"] != r["target"]]
     with ThreadPoolExecutor(workers) as ex:
-        return [row for rows in tqdm(ex.map(one, cands), total=len(cands)) for row in rows]
+        rows = [row for rows in tqdm(ex.map(one, cands), total=len(cands)) for row in rows]
+    if failed:
+        print(f"{len(failed)} units failed (no JSON after retries); first: {failed[0]}")
+    return rows
 
 
 def aggregate(rows, links):
@@ -220,6 +253,9 @@ def main():
     ap.add_argument("--all-sentences", action="store_true", help="skip the verb cue prefilter")
     ap.add_argument("--workers", type=int, default=16)
     ap.add_argument("--limit", type=int, help="only the first N sentences (a trial run)")
+    ap.add_argument("--think", action="store_true", help="let the model reason before it answers (slower)")
+    ap.add_argument("--uncued-only", action="store_true", help="only units that neither cue set matches (the rest after a cued run)")
+    ap.add_argument("--shard", help="i/n: only units i, i+n, i+2n, ... (split one run over n machines; merge their caches)")
     ap.add_argument("--reference", type=Path, help="OmniPath interactions TSV for the agreement tests")
     ap.add_argument("--out", type=Path, default=CODE_DIR.parent / "results" / "causal_network")
     ap.add_argument("--html", type=Path, default=NETS_DIR / "gene_causal_network.html")
@@ -229,10 +265,16 @@ def main():
     texts = [(f.stem, f.read_text(encoding="utf-8", errors="ignore")) for f in sorted(a.md_dir.glob("*.md"))]
     if a.findings_html:
         texts += findings_texts(a.findings_html)
-    cands = candidate_units(texts, links, a.all_sentences)[: a.limit]
+    cands = candidate_units(texts, links, a.all_sentences or a.uncued_only)
+    if a.uncued_only:
+        cands = [c for c in cands if not (CUE.search(c[1]) or CUE_WIDE.search(c[1]))]
+    if a.shard:
+        i, n = map(int, a.shard.split("/"))
+        cands = cands[i::n]
+    cands = cands[: a.limit]
     print(f"{len(links)} links, {len(cands)} text units name both genes of a link "
           f"({sum(c[0].startswith('finding: ') for c in cands)} from findings)")
-    client = llm_client(CODE_DIR / "data" / "causal-llm-cache")
+    client = llm_client(CODE_DIR / "data" / "causal-llm-cache", think=a.think)
     rows = extract(client, a.model, cands, a.workers)
 
     a.out.mkdir(parents=True, exist_ok=True)
