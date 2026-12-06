@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Directed (cause -> effect) gene network from what the papers state, not from co-mention.
+
+    python build_causal_gene_network.py --edges links.csv [--model openai:gpt-4.1-mini] [--reference omnipath.tsv]
+
+A co-mention link says only that two genes appear in one sentence. This script reads every
+sentence that names both genes of a link and asks an LLM whether the sentence states that one
+gene changes the other (expression, activity, phosphorylation, stability ...). Correlation,
+co-expression, joint lists and binding without a direction give no edge.
+Input:  --edges CSV with gene_a, gene_b, articles (a co-mention network, for example
+        build_gene_modules.py's *_edges.csv) and the Markdown articles in --md-dir.
+Output (in --out):
+    causal_sentences.csv   one row per stated effect: article, source, target, effect, evidence, sentence
+    causal_edges.csv       one row per directed edge: counts by effect and evidence, consensus sign
+    validation.json        with --reference: direction / sign agreement and enrichment tests
+and --html (default ../nets/gene_causal_network.html): interactive directed network.
+--reference takes an OmniPath interactions TSV (columns source_genesymbol, target_genesymbol,
+consensus_direction, consensus_stimulation, consensus_inhibition), e.g. from
+https://omnipathdb.org/interactions?genesymbols=yes&datasets=omnipath,collectri,kinaseextra
+Note: "causal" here means stated by the papers. Text cannot prove a cause; many are cell-line results.
+"""
+import argparse
+import csv
+import json
+import math
+import re
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import pandas as pd
+from pyvis.network import Network
+from react_gpt.text import GENE_SYMBOL_RE, UNIT_SPLIT
+from scipy.stats import binomtest, norm
+from tqdm import tqdm
+
+from ovc_common import CODE_DIR, MD_DIR, NETS_DIR, llm_client
+
+EFFECTS = ["activates", "inhibits", "unsigned"]
+EVIDENCE = ["experiment", "cited_or_background", "hypothesis"]
+SCHEMA = {"type": "object", "additionalProperties": False, "required": ["relations"], "properties": {
+    "relations": {"type": "array", "items": {"type": "object", "additionalProperties": False,
+        "required": ["source", "target", "effect", "evidence"], "properties": {
+            "source": {"type": "string"}, "target": {"type": "string"},
+            "effect": {"type": "string", "enum": EFFECTS},
+            "evidence": {"type": "string", "enum": EVIDENCE}}}}}}
+
+PROMPT = """You read one sentence from an ovarian cancer paper. Genes named in it: {genes}.
+List every relation where the sentence STATES that one of these genes (source) changes another
+of these genes (target): its expression, activity, phosphorylation, stability, localisation or
+signalling. The direction must come from the sentence (e.g. "X activates Y", "Y is induced by X",
+"knockdown of X reduced Y", "X-mediated degradation of Y", "X is a transcription factor of Y").
+effect: activates (source raises target), inhibits (source lowers target), unsigned (direction
+clear, sign not). evidence: experiment (this paper's own result, "we found/showed", knockdown,
+overexpression), cited_or_background (known biology or another study), hypothesis (may, could,
+we propose, is thought to).
+Give NO relation for: correlation, co-expression, association, joint mutation or co-occurrence,
+binding or interaction without a direction, both genes only in one list, both acting on a third
+thing, a drug or inhibitor acting on a gene (that is not a gene acting on a gene), mutations
+found together ("KRAS-mutant cases also had PIK3CA mutations" gives nothing). When unsure, give
+nothing. Use the gene symbols exactly as listed. If none, return an empty list.
+
+Sentence: {sentence}"""
+
+
+# ponytail: a verb cue prefilter keeps the LLM run to hours on a laptop; it drops sentences
+# with an unusual verb. Pass --all-sentences when a GPU server runs it.
+CUE = re.compile(r"activat|inhibit|suppress|induc|up-?regulat|down-?regulat|phosphorylat|increas|decreas|"
+                 r"reduc|enhanc|promot|repress|degrad|stabili[sz]|knock|silenc|overexpress|target|regulat|"
+                 r"block|abolish|mediat|depend|requir|driv|trigger|attenuat|restor|loss of|deplet", re.I)
+
+
+def findings_texts(html_path):
+    """(article title, text) of each finding embedded in a findings explorer page (index.html)."""
+    h = html_path.read_text(encoding="utf-8")
+    meta, _ = json.JSONDecoder().raw_decode(h[h.index("=", h.index("const ALL_NODE_META")) + 1:].lstrip())
+    return [("finding: " + m["article_title"], f'{m["actionable"]} {m["evidence"]}')
+            for m in meta if m.get("node_type") == "actionable"]
+
+
+def candidate_units(texts, links, all_sentences):
+    """(source, unit, genes) for each text unit that names both genes of a link.
+    texts: [(source id, text)]; Markdown articles are split into sentences, findings stay whole."""
+    genes = {g for p in links for g in p}
+    out = []
+    for src, text in texts:
+        units = [text] if src.startswith("finding: ") else re.split(UNIT_SPLIT["sentence"], text)
+        for s in units:
+            s = " ".join(s.split())
+            hit = sorted(set(GENE_SYMBOL_RE.findall(s)) & genes)
+            if (len(s) < 2500 and (all_sentences or CUE.search(s))
+                    and any((a, b) in links for i, a in enumerate(hit) for b in hit[i + 1:])):
+                out.append((src, s, hit))
+    return out
+
+
+def extract(client, model, cands, workers):
+    def one(c):
+        art, s, hit = c
+        rels = client.ask(model, PROMPT.format(genes=", ".join(hit), sentence=s), "json", schema=SCHEMA)["relations"]
+        return [(art, r["source"], r["target"], r["effect"], r["evidence"], s) for r in rels
+                if r["source"] in hit and r["target"] in hit and r["source"] != r["target"]]
+    with ThreadPoolExecutor(workers) as ex:
+        return [row for rows in tqdm(ex.map(one, cands), total=len(cands)) for row in rows]
+
+
+def aggregate(rows, links):
+    """Directed edges kept only where the pair is a co-mention link (so this is a sub-network)."""
+    d = defaultdict(lambda: {"articles": set(), "sentences": 0, **{k: 0 for k in EFFECTS + EVIDENCE}, "example": ""})
+    for art, s, t, eff, ev, sent in rows:
+        if tuple(sorted((s, t))) not in links:
+            continue
+        e = d[(s, t)]
+        e["articles"].add(art); e["sentences"] += 1; e[eff] += 1; e[ev] += 1
+        if ev == "experiment" or not e["example"]:
+            e["example"] = sent
+    out = []
+    for (s, t), e in d.items():
+        signed = e["activates"] + e["inhibits"]
+        sign = ("unsigned" if not signed else "activates" if e["activates"] >= 2 / 3 * signed
+                else "inhibits" if e["inhibits"] >= 2 / 3 * signed else "conflicting")
+        out.append({"source": s, "target": t, "sign": sign, "articles": len(e["articles"]),
+                    "sentences": e["sentences"], **{k: e[k] for k in EFFECTS + EVIDENCE},
+                    "comention_articles": links[tuple(sorted((s, t)))], "example": e["example"]})
+    if not out:
+        raise SystemExit("No stated effects found; nothing to build.")
+    return pd.DataFrame(out).sort_values(["articles", "sentences"], ascending=False)
+
+
+def cmh_one_sided(tables):
+    """Cochran-Mantel-Haenszel test, one-sided (odds ratio > 1). tables: [(a, b, c, d)] per stratum,
+    a = exposed & outcome, b = exposed & no outcome, c = unexposed & outcome, d = unexposed & none."""
+    num = var = 0.0
+    for a, b, c, d in tables:
+        n = a + b + c + d
+        if n < 2:
+            continue
+        num += a - (a + b) * (a + c) / n
+        var += (a + b) * (c + d) * (a + c) * (b + d) / (n * n * (n - 1))
+    z = num / math.sqrt(var) if var else 0.0
+    return z, float(norm.sf(z))
+
+
+def validate(edges, links, ref_path):
+    ref = pd.read_csv(ref_path, sep="\t", dtype=str)
+    truth = lambda col: ref[col].str.lower() == "true"
+    directed = ref[truth("consensus_direction")]
+    ref_dir = set(zip(directed.source_genesymbol, directed.target_genesymbol))
+    ref_any = {tuple(sorted(p)) for p in zip(ref.source_genesymbol, ref.target_genesymbol)}
+    pairs = lambda m: set(zip(directed[m].source_genesymbol, directed[m].target_genesymbol))
+    stim = pairs(truth("consensus_stimulation") & ~truth("consensus_inhibition"))
+    inh = pairs(truth("consensus_inhibition") & ~truth("consensus_stimulation"))
+
+    # C2: direction, over edges whose pair has exactly one direction in the reference
+    c2 = [(s, t) in ref_dir for s, t in zip(edges.source, edges.target) if ((s, t) in ref_dir) != ((t, s) in ref_dir)]
+    # C3: sign, over signed edges whose ordered pair has one reference sign
+    c3 = [(sg == "activates") == ((s, t) in stim) for s, t, sg in zip(edges.source, edges.target, edges.sign)
+          if sg in ("activates", "inhibits") and ((s, t) in stim) != ((s, t) in inh)]
+    # C4: co-mention links with a stated effect vs links without, in the reference, matched on article count
+    causal = {tuple(sorted(p)) for p in zip(edges.source, edges.target)}
+    lk = pd.DataFrame([(p, n) for p, n in links.items()], columns=["pair", "articles"])
+    lk["causal"] = lk.pair.isin(causal); lk["in_ref"] = lk.pair.isin(ref_any)
+    lk["stratum"] = pd.qcut(lk.articles.rank(method="first"), 5, labels=False)
+    tables = [(int((g.causal & g.in_ref).sum()), int((g.causal & ~g.in_ref).sum()),
+               int((~g.causal & g.in_ref).sum()), int((~g.causal & ~g.in_ref).sum())) for _, g in lk.groupby("stratum")]
+    z, p4 = cmh_one_sided(tables)
+
+    def binom(x):
+        return {"n": len(x), "agree": sum(x), "fraction": round(sum(x) / len(x), 3) if x else None,
+                "p": binomtest(sum(x), len(x), 0.5, alternative="greater").pvalue if x else None}
+    res = {"C2_direction": binom(c2), "C3_sign": binom(c3),
+           "C4_enrichment": {"causal_in_ref": f"{lk[lk.causal].in_ref.sum()}/{lk.causal.sum()}",
+                             "other_in_ref": f"{lk[~lk.causal].in_ref.sum()}/{(~lk.causal).sum()}",
+                             "strata": tables, "cmh_z": round(z, 2), "p": p4}}
+    ps = sorted((v["p"], k) for k, v in res.items() if v["p"] is not None)
+    for i, (p, k) in enumerate(ps):   # Holm
+        res[k]["p_holm"] = min(1.0, max(ps[j][0] * (len(ps) - j) for j in range(i + 1)))
+        res[k]["pass"] = res[k]["p_holm"] < 0.05
+    edges["in_reference"] = [("same direction" if (s, t) in ref_dir else "reverse direction" if (t, s) in ref_dir
+                              else "undirected" if tuple(sorted((s, t))) in ref_any else "no")
+                             for s, t in zip(edges.source, edges.target)]
+    return res
+
+
+def write_html(edges, path, title):
+    color = {"activates": "#2b8a3e", "inhibits": "#c92a2a", "unsigned": "#868e96", "conflicting": "#e67700"}
+    net = Network(height="900px", width="100%", directed=True, bgcolor="#ffffff", font_color="#222222",
+                  cdn_resources="in_line", heading=title)
+    net.barnes_hut(gravity=-5000, spring_length=150)
+    out_deg, in_deg = Counter(edges.source), Counter(edges.target)
+    for g in sorted(set(edges.source) | set(edges.target)):
+        net.add_node(g, label=g, size=8 + 3 * (out_deg[g] + in_deg[g]) ** 0.5,
+                     color="#f08c00" if out_deg[g] > in_deg[g] else "#4dabf7",
+                     title=f"{g}\nacts on {out_deg[g]} genes\nis acted on by {in_deg[g]} genes")
+    for r in edges.itertuples():
+        ref = f"\nCurated reference: {r.in_reference}" if "in_reference" in edges else ""
+        net.add_edge(r.source, r.target, color=color[r.sign], width=1 + 1.5 * math.log2(r.articles),
+                     dashes=r.experiment == 0,
+                     title=(f"{r.source} {r.sign} {r.target}\n{r.articles} articles, {r.sentences} sentences "
+                            f"(experiment {r.experiment}, cited {r.cited_or_background}, hypothesis {r.hypothesis})"
+                            f"\nco-mentioned in {r.comention_articles} articles{ref}\n\n\"{r.example[:400]}\""))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    net.write_html(str(path))
+    legend = ("<div style='font:14px sans-serif;margin:8px'>Arrow = the papers state that the source gene changes "
+              "the target gene. <b style='color:#2b8a3e'>green</b> activates, <b style='color:#c92a2a'>red</b> inhibits, "
+              "<b style='color:#868e96'>grey</b> sign not stated, <b style='color:#e67700'>orange</b> papers disagree. "
+              "Solid = at least one experiment in the paper itself; dashed = cited or hypothesis only. "
+              "Width = number of articles. Orange nodes mostly act, blue nodes are mostly acted on. "
+              "Hover an edge for an example sentence.</div>")
+    html = path.read_text(encoding="utf-8")
+    path.write_text(html.replace("<body>", "<body>\n" + legend, 1), encoding="utf-8")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--edges", type=Path, required=True, help="co-mention links CSV: gene_a, gene_b, articles")
+    ap.add_argument("--md-dir", type=Path, default=MD_DIR)
+    ap.add_argument("--model", default="openai:gpt-4.1-mini", help="react-gpt model name")
+    ap.add_argument("--findings-html", type=Path, help="also read the findings embedded in this explorer page, e.g. ../index.html")
+    ap.add_argument("--all-sentences", action="store_true", help="skip the verb cue prefilter")
+    ap.add_argument("--workers", type=int, default=16)
+    ap.add_argument("--limit", type=int, help="only the first N sentences (a trial run)")
+    ap.add_argument("--reference", type=Path, help="OmniPath interactions TSV for the agreement tests")
+    ap.add_argument("--out", type=Path, default=CODE_DIR.parent / "results" / "causal_network")
+    ap.add_argument("--html", type=Path, default=NETS_DIR / "gene_causal_network.html")
+    a = ap.parse_args()
+
+    links = {tuple(sorted((r.gene_a, r.gene_b))): int(r.articles) for r in pd.read_csv(a.edges).itertuples()}
+    texts = [(f.stem, f.read_text(encoding="utf-8", errors="ignore")) for f in sorted(a.md_dir.glob("*.md"))]
+    if a.findings_html:
+        texts += findings_texts(a.findings_html)
+    cands = candidate_units(texts, links, a.all_sentences)[: a.limit]
+    print(f"{len(links)} links, {len(cands)} text units name both genes of a link "
+          f"({sum(c[0].startswith('finding: ') for c in cands)} from findings)")
+    client = llm_client(CODE_DIR / "data" / "causal-llm-cache")
+    rows = extract(client, a.model, cands, a.workers)
+
+    a.out.mkdir(parents=True, exist_ok=True)
+    with open(a.out / "causal_sentences.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["article", "source", "target", "effect", "evidence", "sentence"])
+        w.writerows(rows)
+    edges = aggregate(rows, links)
+    linked = len({tuple(sorted(p)) for p in zip(edges.source, edges.target)})
+    print(f"{len(rows)} stated effects -> {len(edges)} directed edges on {linked} of {len(links)} links "
+          f"({(edges.experiment > 0).sum()} with experiment evidence); {client.calls} LLM calls, {client.cache_hits} cached")
+    if a.reference:
+        res = validate(edges, links, a.reference)
+        res["C1"] = {"links": len(links), "links_with_stated_effect": linked, "directed_edges": len(edges),
+                     "edges_with_experiment": int((edges.experiment > 0).sum()), "signs": edges.sign.value_counts().to_dict()}
+        (a.out / "validation.json").write_text(json.dumps(res, indent=2, default=str))
+        print(json.dumps(res, indent=2, default=str))
+    edges.to_csv(a.out / "causal_edges.csv", index=False)
+    write_html(edges, a.html, "Ovarian cancer gene network: stated cause and effect")
+    print("wrote", a.out, a.html)
+
+
+if __name__ == "__main__":
+    main()

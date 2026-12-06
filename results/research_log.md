@@ -357,3 +357,19 @@ My expectation: H10 pass, H10b pass, HRs similar.
   (T1 is even a little faster than T0): tiers predict WHETHER a link comes, not how soon.
   The corpus grows fast in late years, so "years to discovery" is mostly "when the papers
   were written".
+- Round 9 results (qwen3:14b local, 1,666 units, 1,616 model calls + 50 cached):
+  - C1 (reported). 91 stated effects -> 55 directed edges on 54 of the 4,613 links (1.2%);
+    22 edges with experiment evidence; signs: 29 activates, 23 inhibits, 2 unsigned, 1 conflicting.
+    Only about 5% of the units held a stated gene-on-gene effect.
+  - C2 FAIL. Direction agrees with the reference on 15 of 23 edges (0.652), p = 0.105.
+  - C3 PASS. Sign agrees on 16 of 17 edges (0.941), p = 1.4e-4 (Holm 2.7e-4).
+  - C4 PASS. Links with a stated effect are in the reference 29/54 vs 654/4,559 for the others;
+    CMH over 5 article-count strata z = 7.58, p = 1.7e-14.
+  Reading: when the model says one gene acts on another, the pair is very often a curated
+  interaction and the sign is nearly always right, but the direction is right only about two
+  times in three (reversed: e.g. CCNB1 -> CDK1, SMAD3 -> TGFBR1, BRAF -> KRAS). The yield is
+  small (55 edges), and many sentences come from other cancers or diseases. A hand read of the
+  first 39 hits gave about 60 to 70% precision. Treat the network as exploratory; a bigger
+  model and a human-checked sentence set are needed before a claim.
+  Files: results/causal_network/ (causal_edges.csv, causal_sentences.csv, validation.json),
+  nets/gene_causal_network.html.

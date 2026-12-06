@@ -21,6 +21,7 @@ Published pages (GitHub Pages): <https://nafiz43.github.io/OVC-Analysis/>
 | [`nets/actionable_gene_network.html`](https://nafiz43.github.io/OVC-Analysis/nets/actionable_gene_network.html) | Recommendation to gene network (65 good-prognosis genes) | `code/build_gene_recommendation_network.py` |
 | `nets/articles_to_{genes,proteins,dna,rna,meth_rna}.html` | Article to entity networks | `code/build_entity_networks.py` |
 | `nets/gene_comention_network.html` | Gene co-mention network (once you build and push it) | `code/build_gene_comention_network.py` |
+| `nets/gene_causal_network.html` | Directed network: one gene acts on another, as the papers state it (LLM-read sentences, exploratory) | `code/build_causal_gene_network.py` |
 | [`pilot_study.html`](https://nafiz43.github.io/OVC-Analysis/pilot_study.html), `pilot_study_net_graph.html` | Pilot study: article to topic graph | `Pilot_Study_Analysis.ipynb` |
 | `OLDindex.html`, `nets/actionable_gene_net_updated.html`, `nets/actionable_dictionary_group_network.html` | Older versions, kept for reference | |
 

@@ -1,0 +1,56 @@
+source,target,sign,articles,sentences,activates,inhibits,unsigned,experiment,cited_or_background,hypothesis,comention_articles,example,in_reference
+IL6,STAT3,activates,3,4,4,0,0,0,4,0,17,"OCA, which is an FXR agonist, reduces the proliferation and metastatic properties of HCC cells, and this is due to the inhibition of the IL6/STAT3 signalling [47].",same direction
+JAK2,STAT3,activates,2,7,5,0,2,0,7,0,13,"**Conclusion:** Saikosaponin D suppresses psoriasis by dual-targeting STAT3/CCNB1, disrupting JAK2/STAT3 signaling and oxidative",same direction
+YAP1,TAZ,inhibits,2,5,0,4,1,3,2,0,2,"Exosomal miR-141 reprograms stromal fibroblasts into cancer-associated fibroblasts (CAFs) via YAP1/TAZ/TEAD1 signaling, increasing GROα production (Fig. 3C-F, p<0.01). Exact statement(s): ""Western blot analysis showed that knockdown of YAP1 in WPMY-1 stromal cells led to enhanced localization of TAZ within the nucleus (Fig. 3D). [...] Chromatin immunoprecipitation (ChIP) and Dual-luciferase assay (DLA) analyses demonstrated that TEAD1 had the most potent binding capacity on CBE1 of the _GROα_ promoter (Fig. 3F and G)."" | Inference: miR-141-mediated YAP1 downregulation activates TAZ/TEAD1 transcriptional complex binding to GROα promoters, establishing a proinflammatory tumor microenvironment. This mechanism links exosomal miR-141 to CAF activation and metastatic niche formation.",no
+PTGIS,STAT1,inhibits,2,2,0,2,0,2,0,0,2,"PTGIS silencing promoted JAK/STAT1 activation in M1-polarized macrophages and inhibited JAK/STAT6 activation in M2polarized macrophages, with interleukin-6 as the intervening regulator.",no
+PTGIS,STAT6,activates,2,2,2,0,0,2,0,0,2,"PTGIS silencing promoted JAK/STAT1 activation in M1-polarized macrophages and inhibited JAK/STAT6 activation in M2polarized macrophages, with interleukin-6 as the intervening regulator.",no
+ALK,LTK,inhibits,2,2,0,2,0,2,0,0,3,"The kinase activity of the CLIP1–LTK fusion protein is constitutively activated with transformational properties, and cells expressing the fusion treated with lorlatinib, an ALK inhibitor, inhibited activity and suppressed proliferation and induced apoptosis.",no
+CXCL16,CXCR6,conflicting,2,2,1,1,0,1,1,0,2,"bacteria convert primary bile acids to secondary bile acids, enhancing CXCL16 expression in liver endothelial cells, which attracts CXCR6 + NKT cells to",same direction
+CDK6,FOXO3,inhibits,2,2,0,1,1,0,2,0,2,CDK6 protects epithelial ovarian cancer from platinum-induced death via FOXO3 regulation.,same direction
+SPP1,CD44,activates,2,2,1,0,1,1,1,0,3,"Specifically, tumorderived SPP1 acts on alveolar epithelial CD44 to induce",same direction
+EGF,EGFR,activates,2,2,2,0,0,1,1,0,12,Phosphorylated EGFR occurred robustly in response to EGF stimulation in both,same direction
+EZH2,MUS81,inhibits,2,2,0,2,0,1,1,0,3,"and patients with BRCA2 mutation, EZH2 downregulation leads to inhibition of the MUS81 nuclease, which",no
+ARID1A,EZH2,inhibits,2,2,0,2,0,1,0,1,3,"wild-type ARID1A cells, its knockdown confers EZH2 sensitivity.",no
+BRAF,EGFR,inhibits,1,2,0,2,0,0,2,0,154,It is well established that this limited activity of BRAF inhibitor monotherapy in BRAFmutant colorectal cancer is associated with activation of epidermal growth factor receptor (EGFR)-mediated signaling [103].,undirected
+CXCR4,STAT3,activates,1,2,2,0,0,0,2,0,3,"interacts with CXCR4 to activate AKT, ERK, and JAK2–STAT3 signaling, enhancing tumor",no
+IL6,JAK1,activates,1,2,2,0,0,0,2,0,2,"and signal transducer CD126 and GP130 expression, while the blockade of the IL6 receptor dramatically suppresses downstream effector IL6/JAK1/STAT3 signaling, eventually",no
+EZH2,ARID1A,inhibits,1,2,0,2,0,1,1,0,3,"Importantly, in wild-type ARID1A cells EZH2 inhibition did",no
+RHOA,ROCK1,activates,1,2,2,0,0,1,0,1,2,RHOA available to activate ROCK1 activity (Fig.,same direction
+TNF,STAT3,activates,1,1,1,0,0,0,1,0,3,"Wang et al., “TNF- _α_ -inducing protein of _Helicobacter pylori_ induces epithelial-mesenchymal transition (EMT) in gastric cancer cells through activation of IL-6/STAT3 signaling pathway,” _Biochemical and Biophysical Research Communications_ , vol.",reverse direction
+MYC,TERT,activates,1,1,1,0,0,1,0,0,3,Ectopic expression of c-MYC in human fibroblasts or epithelial cells robustly induced TERT expression and telomerase activity [34].,same direction
+CTNNB1,CDH1,inhibits,1,1,0,1,0,0,1,0,5,"During this process called epithelial mesenchymal transition (EMT), activation of WNT/ CTNNB1 signalling occurs in tumour cells, which lose expression of epithelial markers such as CDH1 expression and instead express genes more commonly associated with mesenchymal cells, such as CDH2 (cadherin 2, N-cadherin) and VIM (vimentin) [2,37,38].",reverse direction
+ZFHX3,MYC,inhibits,1,1,0,1,0,0,1,0,2,"Hu et al., “ZFHX3 is indispensable for ER beta to inhibit cell proliferation via MYC downregulation in prostate cancer cells,” _Oncogenesis_ , vol.",no
+FGFR2,KRAS,activates,1,1,1,0,0,0,0,1,8,"Thus, we propose that the increase in KRAS signaling seen in EMT tumor 1356 is due to the large, focal amplification of FGFR2 and subsequent activation of RAS signaling.",no
+MET,EGFR,inhibits,1,1,0,1,0,0,1,0,90,"MET exon 14 skipping mutations may be detected by DNA-based NGS, but RNA-based NGS may also identify additional cases missed by DNA sequencing.<sup>7</sup> MET amplification is an important resistance mechanism driving acquired resistance to EGFR (including osimertinib) and ALK inhibitors.",undirected
+MET,ALK,inhibits,1,1,0,1,0,0,1,0,81,"MET exon 14 skipping mutations may be detected by DNA-based NGS, but RNA-based NGS may also identify additional cases missed by DNA sequencing.<sup>7</sup> MET amplification is an important resistance mechanism driving acquired resistance to EGFR (including osimertinib) and ALK inhibitors.",no
+CCNB1,CDK1,activates,1,1,1,0,0,0,1,0,6,"CCNB1 could activate cyclin-dependent kinase (CDK1), which controlled key early mitotic",reverse direction
+CD276,CD44,activates,1,1,1,0,0,1,0,0,2,Jiang and colleagues [36] have shown that upregulated CD276 in primary colon adenocarcinoma can enhance the expression of CD133 and CD44 associated with the EMT in colorectal cancer.,no
+SOCS3,STAT3,inhibits,1,1,0,1,0,0,1,0,3,"In fact, BAs are strong STAT3 inducers [45], and one of the target genes of FXR, the suppressor of cytokine signalling 3 (SOCS3) [46], is a feedback inhibitor of STAT3.",same direction
+MSH2,MSH6,unsigned,1,1,0,0,1,0,1,0,101,the stability of MSH6 depends on MSH2 [38].,no
+IL2,CD4,inhibits,1,1,0,1,0,1,0,0,2,(vi) Tacrolimus – Inhibition of IL2 mediated CD4+ T cells,no
+SMAD3,TGFBR1,activates,1,1,1,0,0,0,1,0,2,"TGFBR1/2, and transcription factors SMAD and SMAD3, which mechanistically induce",reverse direction
+GPX4,SLC7A11,inhibits,1,1,0,1,0,1,0,0,2,by upregulating GPX4 and downregulating SLC7A11.,no
+ALOX15,GPX4,inhibits,1,1,0,1,0,1,0,0,2,ALOX15 protein levels while reducing GPX4 expression (Fig.,no
+PTBP1,PTBP2,inhibits,1,1,0,1,0,1,0,0,2,"PTBP1 knockdown upregulates PTBP2 (Figure 3B and C),",no
+PIK3CA,EGFR,activates,1,1,1,0,0,0,1,0,51,"are suggested by mutations such PIK3CA activation, EGFR",no
+MYC,CCNA2,activates,1,1,1,0,0,0,1,0,3,"CCNA2 is regulated by SP1, MYC, and TP53, and is critical for cell cycle progression and proliferation;",same direction
+TP53,CCNA2,inhibits,1,1,0,1,0,0,1,0,2,"CCNA2 is regulated by SP1, MYC, and TP53, and is critical for cell cycle progression and proliferation;",same direction
+CXCR4,CD44,inhibits,1,1,0,1,0,1,0,0,4,"Accordingly, the CXCR4 effects on expression of CSC-related CD44, CD133 and NANOG proteins in both CXCR4-knockdowned OVCA420 and",no
+CXCR4,NANOG,inhibits,1,1,0,1,0,1,0,0,2,"Accordingly, the CXCR4 effects on expression of CSC-related CD44, CD133 and NANOG proteins in both CXCR4-knockdowned OVCA420 and",reverse direction
+CCL2,CCR2,activates,1,1,1,0,0,0,1,0,5,promoting tumor progression in addition to CCL2 ʹ s action upon CCR2.,same direction
+STAT1,CXCL10,activates,1,1,1,0,0,0,1,0,5,"of STAT1 leads to the expression of the downstream target CXCL10, which is key to the trafficking and differentiation of effector Th1 CD4 + cells, natural killer (NK)",same direction
+GAS6,AXL,activates,1,1,1,0,0,0,1,0,2,"Furthermore, GAS6/AXL signaling promotes the generation of an immunosuppressive",same direction
+BRAF,KRAS,activates,1,1,1,0,0,0,1,0,218,"found mutations in BRAF and KRAS, kinases that activate",reverse direction
+CXCL12,CXCR4,activates,1,1,1,0,0,0,1,0,10,induced by CXCL12–chemokine receptor 4 (CXCR4),same direction
+CCNE1,CDK2,activates,1,1,1,0,0,1,0,0,3,CCNE1 is essential for CDK2 activation and its overexpression,reverse direction
+ATM,AKT1,activates,1,1,1,0,0,0,1,0,6,ATM and ATR have also been linked to indirect activation of AKT1 [58] and MAPK14 [59] in DNA repair (dashed arrows).,same direction
+RIF1,BRCA1,inhibits,1,1,0,1,0,0,1,0,2,"DSB sites and interacts with RIF1, to block the recruitment of BRCA1 [72, 73].",no
+KRAS,EGFR,activates,1,1,1,0,0,0,1,0,180,KRAS mutation contributes to the resistance through constitutive activation of epidermal growth factor receptor (EGFR) downstream signalling cascades regardless,no
+FOXM1,ESR1,unsigned,1,1,0,0,1,0,1,0,2,FoxA2) or FOXM1 mediated ESR1.,same direction
+PAX8,MYC,inhibits,1,1,0,1,0,1,0,0,2,down of PAX8 (siPAX8) in HGSOC cells resulted in a reduction in MYC expression,no
+PVT1,MYC,activates,1,1,1,0,0,0,1,0,3,PVT1 was suggested as a MYC activator [98].,no
+BRCA2,RAD51,activates,1,1,1,0,0,0,1,0,13,**BCRA2** BRCA2 regulates RAD51 activity and is indispensable for the HR repair pathway.,same direction
+FANCE,FANCD2,activates,1,1,1,0,0,0,1,0,4,**FANCE** FANCE is a part of the FA core complex responsible for sensing DNA damage and activating FANCD2.,no
+ATM,ATR,inhibits,1,1,0,1,0,0,1,0,29,ATM activation with subdued ATR activity (unchanged pCHK1 S345),reverse direction
+EGFR,STAT3,activates,1,1,1,0,0,0,1,0,7,"EGFR overexpression can activate NFκB and STAT3, which leads to chemoresistance and",same direction
+YAP1,EGFR,activates,1,1,1,0,0,1,0,0,2,YAP1 mediated EGFR overexpression and conferred the,no
