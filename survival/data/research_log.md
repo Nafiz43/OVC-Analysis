@@ -315,3 +315,24 @@ good as hand seeds.
   more than popularity predicts, and no random or matched seed set shows this. This is a
   descriptive result found after the plan, so it needs its own pre-registered test (for
   example on the 2023 split) before any claim.
+
+## Round 12: do tiers predict how soon a link is found? (written 2026-12-05, before running)
+Network and tiers from papers up to the split year; same candidates as H1 (pairs not linked by
+then). Discovery year of a pair = year of its 2nd later article naming both genes in one
+sentence (the H1 link rule). Time to discovery = discovery year - split year. Pairs not
+discovered by 2026 are censored at 2026 - split. Primary split 2019 (7-year window: 2020 to 2026);
+2022 reported (4 years). Pair tier = the smaller tier of the two genes (T0..T3, T3 = 3 or more
+or no path). Two seed sets: hand seeds (the 10 of the paper) and popular seeds (the 10 genes named
+in the most articles up to the split year).
+- **H10.** Lower tier, sooner discovery, beyond popularity (hand seeds). Cox model: time to
+  discovery ~ pair tier (numeric) + log1p popularity and log1p degree of both genes. HR per tier
+  step with a 95% CI from a gene bootstrap (200 resamples, pair weight = product of the genes'
+  counts). Pass: CI upper bound < 1.
+- **H10b.** As H10 with the popular seeds. Pass: as H10.
+- **H10c (reported).** HR(hand) vs HR(popular), difference with its bootstrap CI (same resamples).
+- Figure: x = pair tier, y = time to discovery (median and spread over discovered pairs) for both
+  seed sets, plus cumulative discovery curves per tier (Kaplan-Meier, 1 - S).
+- Holm x2 over H10, H10b.
+Caveats now: the corpus grows fast (140 articles in 2019, 887 in 2026), so most links are found
+late in any tier; only comparisons inside one split are fair.
+My expectation: H10 pass, H10b pass, HRs similar.
