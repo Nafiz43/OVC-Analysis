@@ -676,3 +676,10 @@ My expectation: H20a fail (these are node features; pair features such as common
 carry the link signal); H20b fail or mixed.
 Round 23 (planned after this run, written before it runs): the same features per quarter from
 publication dates (OpenAlex), as a time series before the cut-off.
+- Round 22 results (2026-12-06). Mean AUC over 2020 to 2025:
+  new co-mention links: popularity 0.861, + structure 0.894, + sociotechnical 0.895,
+  + structure + sociotechnical 0.912 (above structure alone in 5 of 6 splits; 2025 lower, 51 new).
+  new causal links: 0.660, 0.858, 0.843, 0.842.
+  **H20a FAIL** (sociotechnical beats structure in 3 of 6). **H20b FAIL** (1 of 6).
+  Reported only: the two sets together add +0.018 AUC for new co-mention links over structure
+  alone. This is the largest gain over structure in any round. A pre-registered test is needed.

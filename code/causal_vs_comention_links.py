@@ -25,6 +25,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from react_gpt.text import GENE_SYMBOL_RE, co_mentions
+from scipy.sparse.csgraph import connected_components
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
@@ -44,6 +45,56 @@ def structure(links, nodes, ix):
             A[ix[u], ix[v]] = A[ix[v], ix[u]] = 1
     deg = A.sum(1)
     return A, deg, A @ A, A @ np.diag(1 / np.log(np.maximum(deg, 2))) @ A, A @ np.diag(1 / np.maximum(deg, 1)) @ A
+
+
+SOCIOTECH = ["s_num_nodes", "s_avg_clustering_coef", "s_graph_density", "s_num_component", "s_weighted_mean_degree",
+             "s_net_overlap", "t_graph_density", "t_num_dev_per_file", "t_num_dev_nodes", "t_num_file_nodes",
+             "t_num_file_per_dev", "t_net_overlap", "st_num_dev"]
+
+
+def sociotech(nodes, ix, pair_arts, mentions, win, cur, prev, min_links, causal_genes):
+    """The 13 sociotechnical features of Ashok, Khan et al. (JSS 2026), per gene instead of per project.
+    win: articles of the network window; cur / prev: articles of the latest and the previous period.
+    Social = gene co-mention links (min_links articles in the window), technical = gene x article graph."""
+    n = len(nodes)
+    A, W, over = np.zeros((n, n)), np.zeros((n, n)), np.zeros((n, n))
+    for (u, v), arts in pair_arts:
+        if u in ix and v in ix:
+            c = int(win[arts].sum())
+            if c >= min_links:
+                i, j = ix[u], ix[v]
+                A[i, j] = A[j, i] = 1
+                W[i, j] = W[j, i] = c
+                over[i, j] = over[j, i] = cur[arts].any() and prev[arts].any()
+    deg = A.sum(1)
+    tri = ((A @ A) * A).sum(1) / 2
+    k2 = np.maximum(deg * (deg - 1), 1)
+    comp = np.zeros(n)
+    for g in range(n):
+        nb = np.flatnonzero(A[g])
+        if len(nb):
+            comp[g] = connected_components(A[np.ix_(nb, nb)], directed=False)[0]
+    t = np.zeros((n, 6))                                  # files, edges, devs, files cur, files prev
+    devs = [set() for _ in range(n)]
+    for a_, m in enumerate(mentions):
+        if win[a_]:
+            hit = [ix[g] for g in m if g in ix]
+            for g in hit:
+                t[g, 0] += 1; t[g, 1] += len(m); t[g, 3] += cur[a_]; t[g, 4] += prev[a_]
+                devs[g] |= m
+    t[:, 2] = [len(d) for d in devs]
+    files, edges, ndev = t[:, 0], t[:, 1], t[:, 2]
+    cg = np.array([g in causal_genes for g in nodes], float)
+    return np.column_stack([
+        deg, 2 * tri / k2, (deg + tri) / np.maximum((deg + 1) * deg / 2, 1), comp,
+        W.sum(1) / np.maximum(deg, 1), over.sum(1),
+        edges / np.maximum(files * ndev, 1), edges / np.maximum(files, 1), ndev, files,
+        edges / np.maximum(ndev, 1), np.minimum(t[:, 3], t[:, 4]), A @ cg])
+
+
+def pair_cols(F, i, j):
+    """Orientation-free pair columns: min and max over the two genes of every feature column."""
+    return list(np.minimum(F[i], F[j]).T) + list(np.maximum(F[i], F[j]).T)
 
 
 def oof_pred(cols, y):
@@ -105,6 +156,7 @@ def main():
     print(f"{len(texts)} articles with a year; {len(full_links)} links read by the extraction; "
           f"{len(causal_year)} causal pairs ({sum(p in full_links for p in causal_year)} on links)")
 
+    pair_arts = [(p, np.fromiter(v, int)) for p, v in pairs.items()]
     lo, hi = map(int, a.splits.split("-"))
     rows, vol, vol_now = [], [], []
     for x in range(lo, hi + 1):
@@ -122,6 +174,8 @@ def main():
         pop = np.array([art[g] for g in nodes], float)
         feats = {"co-mention": structure(co_old, nodes, ix), "causal": structure(ca_old, nodes, ix),
                  "merged": structure(co_old | ca_old, nodes, ix)}
+        ST = sociotech(nodes, ix, pair_arts, mentions, old, years == x, years == x - 1, a.min_articles,
+                       {g for p in ca_old for g in p})
         print(f"{x}: {len(ca_old - co_old)} of {len(ca_old)} causal pairs are new edges in the merged graph", flush=True)
 
         iu, ju = np.triu_indices(len(nodes), 1)
@@ -145,6 +199,11 @@ def main():
                 r[fname] = oof_auc(base + [deg[i], deg[j], cn[i, j], aa[i, j], ra[i, j]], y)
             r["both"] = oof_auc(base + [c for k_, (A, deg, cn, aa, ra) in feats.items() if k_ != "merged"
                                         for c in (deg[i], deg[j], cn[i, j], aa[i, j], ra[i, j])], y)
+            soc = pair_cols(ST, i, j)
+            co = feats["co-mention"]
+            struct5 = [co[1][i], co[1][j], co[2][i, j], co[3][i, j], co[4][i, j]]
+            r["sociotech"] = oof_auc(base + soc, y)
+            r["structure+sociotech"] = oof_auc(base + struct5 + soc, y)
             rows.append(r)
             if tname == "causal":   # round 20: structure beyond discussion volume (pair co-mentions before and after x)
                 gi, gj = [nodes[k] for k in i], [nodes[k] for k in j]
@@ -153,7 +212,7 @@ def main():
                 for store, cols in ((vol, vol_now_cols + [later[cand]]), (vol_now, vol_now_cols)):
                     store.append((gi, gj, y, oof_pred(cols, y), oof_pred(cols + struct, y)))
             print(f"{x} target {tname:10s} {r['candidates']:>7,} pairs {r['new']:>4} new | popularity {r['popularity']:.3f} "
-                  f"+co-mention {r['co-mention']:.3f} +causal {r['causal']:.3f} +both {r['both']:.3f} merged {r['merged']:.3f}", flush=True)
+                  f"+co-mention {r['co-mention']:.3f} +causal {r['causal']:.3f} +both {r['both']:.3f} merged {r['merged']:.3f} sociotech {r['sociotech']:.3f} struct+soc {r['structure+sociotech']:.3f}", flush=True)
 
     df = pd.DataFrame(rows)
     a.out.mkdir(parents=True, exist_ok=True)
@@ -172,6 +231,11 @@ def main():
         d = df[df.target == t]
         print(f"{h} target {t}: merged beats co-mention in {int((d.merged > d['co-mention']).sum())} of {len(d)} splits; "
               f"mean AUC merged {d.merged.mean():.3f} (gain {(d.merged - d['co-mention']).mean():+.4f})")
+    for t, h in (("co-mention", "H20a"), ("causal", "H20b")):
+        d = df[df.target == t]
+        print(f"{h} target {t}: sociotechnical beats structure in {int((d.sociotech > d['co-mention']).sum())} of {len(d)} splits; "
+              f"mean AUC popularity {d.popularity.mean():.3f}, + structure {d['co-mention'].mean():.3f}, "
+              f"+ sociotechnical {d.sociotech.mean():.3f}, + both {d['structure+sociotech'].mean():.3f}")
     genes_all = sorted({g for run in vol for g in run[0] + run[1]})
     gidx = {g: k for k, g in enumerate(genes_all)}
     for name, runs, h in (("popularity + co-mentions before and after x", vol, "H18"),
