@@ -242,20 +242,26 @@ def tiers(links, seeds):
     return dist
 
 
-def write_html(edges, path, title, tier=None):
+def write_html(edges, path, title, tier=None, drug=None):
     color = {"activates": "#2b8a3e", "inhibits": "#c92a2a", "unsigned": "#868e96", "conflicting": "#e67700"}
-    tier = tier or {}
+    tier, drug = tier or {}, drug or {}
     tcol = ["#e8590c", "#f59f00", "#74b816", "#1c7ed6", "#7048e8"]   # T0 .. T4+; no path grey
     net = Network(height="900px", width="100%", directed=True, bgcolor="#ffffff", font_color="#222222",
                   cdn_resources="in_line", heading=title)
     net.barnes_hut(gravity=-5000, spring_length=150)
     out_deg, in_deg = Counter(edges.source), Counter(edges.target)
     for g in sorted(set(edges.source) | set(edges.target)):
-        t = tier.get(g)
-        net.add_node(g, label=g, size=8 + 3 * (out_deg[g] + in_deg[g]) ** 0.5, tier=99 if t is None else t,
-                     color="#adb5bd" if t is None else tcol[min(t, 4)], shape="diamond" if t == 0 else "dot",
+        t, d = tier.get(g), drug.get(g)
+        fill = "#adb5bd" if t is None else tcol[min(t, 4)]
+        dtxt = ("" if not d else f"\nDRUGGABLE ({d['kind']}): {d['biomarkers']}"
+                + (f"\nOvarian: {d['ovarian']}" if d["ovarian"] else "\nOvarian: no approved therapy in the table")
+                + (f"\nApproved in: {d['cancers']}" if d["cancers"] else ""))
+        net.add_node(g, label=g + (" Rx" if d else ""), size=8 + 3 * (out_deg[g] + in_deg[g]) ** 0.5,
+                     tier=99 if t is None else t, drug=bool(d), borderWidth=4 if d else 1,
+                     color={"background": fill, "border": "#000000" if d else fill},
+                     shape="diamond" if t == 0 else "dot",
                      title=f"{g}\ntier {'none (no path to a seed)' if t is None else t}"
-                           f"\nacts on {out_deg[g]} genes\nis acted on by {in_deg[g]} genes")
+                           f"\nacts on {out_deg[g]} genes\nis acted on by {in_deg[g]} genes{dtxt}")
     for r in edges.itertuples():
         ref = f"\nCurated reference: {r.in_reference}" if "in_reference" in edges else ""
         yr = "" if pd.isna(r.first_year) else f"\nfirst stated {int(r.first_year)}, last {int(r.last_year)}"
@@ -273,7 +279,8 @@ def write_html(edges, path, title, tier=None):
               "Width = number of articles. Node colour = tier, the distance from the seed genes in the co-mention "
               "network: <b style='color:#e8590c'>T0 seeds (diamonds)</b>, <b style='color:#f59f00'>T1</b>, "
               "<b style='color:#74b816'>T2</b>, <b style='color:#1c7ed6'>T3</b>, <b style='color:#7048e8'>T4+</b>, "
-              "<b style='color:#adb5bd'>no path</b>. "
+              "<b style='color:#adb5bd'>no path</b>. Thick black outline and \"Rx\" = druggable "
+              "(a therapy is selected by or acts on the gene; hover for the drugs). "
               "Hover an edge for an example sentence.</div>")
     ys = edges.first_year.dropna()
     lo, hi = (int(ys.min()), int(ys.max())) if len(ys) else (0, 0)
@@ -284,16 +291,17 @@ def write_html(edges, path, title, tier=None):
     legend += (f"<div style='font:14px sans-serif;margin:8px'><label>Edges first stated up to <b id='yv'>{hi}</b>: "
                f"<input type='range' id='yr' min='{lo}' max='{hi}' value='{hi}' style='width:300px;"
                f"vertical-align:middle'></label> &nbsp; <label>Genes in tiers: <select id='tr'>"
-               f"<option value='99'>all</option>{topts}</select></label> &nbsp; <span id='yn'></span> "
+               f"<option value='99'>all</option>{topts}</select></label> &nbsp; <label><input type='checkbox' id='dr'> "
+               f"only edges with a druggable gene</label> &nbsp; <span id='yn'></span> "
                f"(edges from findings without a year always show)</div>"
                "<script>document.addEventListener('DOMContentLoaded',()=>{const r=document.getElementById('yr'),"
-               "s=document.getElementById('tr');function f(){const y=+r.value,k=+s.value;"
-               "document.getElementById('yv').textContent=y;const t={};nodes.get().forEach(v=>t[v.id]=v.tier);"
+               "s=document.getElementById('tr'),c=document.getElementById('dr');function f(){const y=+r.value,k=+s.value;"
+               "document.getElementById('yv').textContent=y;const t={},dg={};nodes.get().forEach(v=>{t[v.id]=v.tier;dg[v.id]=v.drug;});"
                "const on=new Set();let n=0;edges.update(edges.get().map(e=>{const h=(e.year!=null&&e.year>y)||"
-               "t[e.from]>k||t[e.to]>k;if(!h){on.add(e.from);on.add(e.to);n++;}return {id:e.id,hidden:h};}));"
+               "t[e.from]>k||t[e.to]>k||(c.checked&&!dg[e.from]&&!dg[e.to]);if(!h){on.add(e.from);on.add(e.to);n++;}return {id:e.id,hidden:h};}));"
                "nodes.update(nodes.get().map(v=>({id:v.id,hidden:!on.has(v.id)})));"
                "document.getElementById('yn').textContent=n+' edges, '+on.size+' genes';}"
-               "r.addEventListener('input',f);s.addEventListener('change',f);setTimeout(f,500);});</script>")
+               "r.addEventListener('input',f);s.addEventListener('change',f);c.addEventListener('change',f);setTimeout(f,500);});</script>")
     html = path.read_text(encoding="utf-8")
     path.write_text(html.replace("<body>", "<body>\n" + legend, 1), encoding="utf-8")
 
@@ -310,6 +318,8 @@ def main():
     ap.add_argument("--think", action="store_true", help="let the model reason before it answers (slower)")
     ap.add_argument("--uncued-only", action="store_true", help="only units that neither cue set matches (the rest after a cued run)")
     ap.add_argument("--shard", help="i/n: only units i, i+n, i+2n, ... (split one run over n machines; merge their caches)")
+    ap.add_argument("--druggable", type=Path, default=CODE_DIR.parent / "results" / "druggable_genes.csv",
+                    help="druggable_genes.py output; genes in it get a mark and their drugs (skipped if missing)")
     ap.add_argument("--seeds", default=SEEDS, help="tier-0 genes for the tier colours and filter")
     ap.add_argument("--reference", type=Path, help="OmniPath interactions TSV for the agreement tests")
     ap.add_argument("--out", type=Path, default=CODE_DIR.parent / "results" / "causal_network")
@@ -351,8 +361,11 @@ def main():
     tier = tiers(links, a.seeds.split(","))
     edges["source_tier"] = edges.source.map(tier).astype("Int64")
     edges["target_tier"] = edges.target.map(tier).astype("Int64")
+    drug = (pd.read_csv(a.druggable).fillna("").set_index("gene").to_dict("index") if a.druggable.exists() else {})
+    edges["source_druggable"] = edges.source.isin(drug)
+    edges["target_druggable"] = edges.target.isin(drug)
     edges.to_csv(a.out / "causal_edges.csv", index=False)
-    write_html(edges, a.html, "Ovarian cancer gene network: stated cause and effect", tier)
+    write_html(edges, a.html, "Ovarian cancer gene network: stated cause and effect", tier, drug)
     print("wrote", a.out, a.html)
 
 

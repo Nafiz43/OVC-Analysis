@@ -156,6 +156,20 @@ code{font-size:.92em;background:var(--faint);padding:1px 4px;border-radius:4px}
 <script>
 {
 const D = JSON.parse(document.getElementById('d').textContent);
+/*DRUG*/
+const DRUG = {"AKT1": {"k": "target", "b": "PI3K / AKT / PTEN", "o": "", "c": "Breast"}, "ALK": {"k": "target", "b": "ALK", "o": "", "c": "Lung"}, "ATM": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "", "c": "Prostate"}, "BARD1": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "", "c": "Prostate"}, "BRAF": {"k": "target", "b": "BRAF V600E", "o": "BRAF V600E: Dabrafenib + trametinib", "c": "Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"}, "BRCA1": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "BRCA1/2 and other HRR genes / HRD: Olaparib, niraparib, rucaparib (maintenance; BRCA or HRD)", "c": "Breast, Prostate, Ovarian, Pancreatic"}, "BRCA2": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "BRCA1/2 and other HRR genes / HRD: Olaparib, niraparib, rucaparib (maintenance; BRCA or HRD)", "c": "Breast, Prostate, Ovarian, Pancreatic"}, "BRIP1": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "", "c": "Prostate"}, "CD274": {"k": "target", "b": "PD-L1", "o": "", "c": "Lung, Breast, Gastric / GEJ"}, "CD276": {"k": "target", "b": "B7-H3", "o": "", "c": "Lung"}, "CDK12": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "", "c": "Prostate"}, "CHEK1": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "", "c": "Prostate"}, "CHEK2": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "", "c": "Prostate"}, "CLDN18": {"k": "target", "b": "Claudin 18.2", "o": "", "c": "Gastric / GEJ"}, "EGFR": {"k": "target", "b": "EGFR", "o": "", "c": "Lung"}, "ERBB2": {"k": "target", "b": "HER2 overexpression (IHC 3+); HER2 (ERBB2)", "o": "HER2 overexpression (IHC 3+): Trastuzumab deruxtecan | HER2 (ERBB2): Tumor-agnostic route only", "c": "Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"}, "ESR1": {"k": "target", "b": "ER / PR; ESR1 mutations", "o": "", "c": "Breast"}, "FANCL": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "", "c": "Prostate"}, "FGFR3": {"k": "target", "b": "FGFR3 alterations", "o": "", "c": "Bladder / urothelial"}, "FOLR1": {"k": "target", "b": "Folate receptor alpha (FRα)", "o": "Folate receptor alpha (FRα): Mirvetuximab soravtansine (FRα-high, platinum-resistant)", "c": "Ovarian"}, "HRAS": {"k": "target", "b": "RAS (multi-RAS inhibition)", "o": "", "c": "Pancreatic"}, "KIT": {"k": "target", "b": "KIT mutations", "o": "", "c": "Melanoma"}, "KRAS": {"k": "target", "b": "KRAS G12C; RAS (multi-RAS inhibition); RAS wild-type (KRAS / NRAS); KRAS mutation (low-grade serous)", "o": "KRAS mutation (low-grade serous): Avutometinib + defactinib (accelerated approval)", "c": "Lung, Colorectal, Ovarian, Pancreatic"}, "MET": {"k": "target", "b": "MET exon 14 skipping", "o": "", "c": "Lung"}, "MLH1": {"k": "selection marker", "b": "MSI-H / dMMR", "o": "MSI-H / dMMR: Pembrolizumab, dostarlimab", "c": "Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"}, "MSH2": {"k": "selection marker", "b": "MSI-H / dMMR", "o": "MSI-H / dMMR: Pembrolizumab, dostarlimab", "c": "Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"}, "MSH6": {"k": "selection marker", "b": "MSI-H / dMMR", "o": "MSI-H / dMMR: Pembrolizumab, dostarlimab", "c": "Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"}, "NRAS": {"k": "target", "b": "RAS (multi-RAS inhibition); RAS wild-type (KRAS / NRAS)", "o": "", "c": "Colorectal, Pancreatic"}, "NTRK1": {"k": "target", "b": "NTRK fusions", "o": "NTRK fusions: Larotrectinib, entrectinib, repotrectinib", "c": "Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"}, "NTRK2": {"k": "target", "b": "NTRK fusions", "o": "NTRK fusions: Larotrectinib, entrectinib, repotrectinib", "c": "Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"}, "NTRK3": {"k": "target", "b": "NTRK fusions", "o": "NTRK fusions: Larotrectinib, entrectinib, repotrectinib", "c": "Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"}, "PALB2": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "", "c": "Prostate"}, "PGR": {"k": "target", "b": "ER / PR", "o": "", "c": "Breast"}, "PIK3CA": {"k": "target", "b": "PI3K / AKT / PTEN; PIK3CA", "o": "", "c": "Breast"}, "PMS2": {"k": "selection marker", "b": "MSI-H / dMMR", "o": "MSI-H / dMMR: Pembrolizumab, dostarlimab", "c": "Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"}, "RAD51B": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "", "c": "Prostate"}, "RAD51C": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "", "c": "Prostate"}, "RAD51D": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "", "c": "Prostate"}, "RAD54L": {"k": "selection marker", "b": "BRCA1/2 and other HRR genes / HRD", "o": "", "c": "Prostate"}, "RET": {"k": "target", "b": "RET fusions", "o": "RET fusions: Selpercatinib", "c": "Lung, Breast, Prostate, Colorectal, Melanoma, Ovarian, Gastric / GEJ, Pancreatic, Bladder / urothelial"}, "ROS1": {"k": "target", "b": "ROS1", "o": "", "c": "Lung"}};
+let showDrug = true;
+function drugTxt(g) {
+  const d = DRUG[g]; if (!d) return '';
+  return `<br><b>Druggable</b> (${esc(d.k)}): ${esc(d.b)}<br>Ovarian: ${esc(d.o || 'no approved therapy in the table')}`
+    + (d.c ? `<br>Approved in: ${esc(d.c)}` : '');
+}
+setTimeout(() => {   // after the legend is written
+  document.getElementById('legend').insertAdjacentHTML('beforeend', '<span><label><input type="checkbox" id="drugBox" checked> '
+    + 'Outline and label druggable genes (' + Object.keys(DRUG).length + ' in this network)</label></span>');
+  document.getElementById('drugBox').addEventListener('change', e => { showDrug = e.target.checked; draw(); });
+});
+/*/DRUG*/
 const M = {
   'strength': ['in_weight', 'Articles linking the gene to the tier before', 'In-strength'],
   'in-degree': ['in_degree', 'Different genes of the tier before it links to', 'In-degree'],
@@ -167,7 +181,7 @@ const M = {
   'pagerank': ['pagerank', 'Linked to genes that are themselves well linked', 'PageRank'],
   'eigenvector': ['eigenvector', 'Like PageRank; measured on the largest connected part', 'Eigenvector']
 };
-const COLS = [['g','Gene'],['r','Ring'],['kept','Kept'],['articles','Articles'],['module','Module'],['degree','Degree'],['weighted_degree','W. degree'],['in_degree','In'],['in_weight','In-str.'],['out_degree','Out'],['out_weight','Out-str.'],['within_degree','Within'],['betweenness','Betweenness'],['pagerank','PageRank'],['eigenvector','Eigenvector']];
+const COLS = [['g','Gene'],['r','Ring'],['kept','Kept'],['drug','Druggable'],['articles','Articles'],['module','Module'],['degree','Degree'],['weighted_degree','W. degree'],['in_degree','In'],['in_weight','In-str.'],['out_degree','Out'],['out_weight','Out-str.'],['within_degree','Within'],['betweenness','Betweenness'],['pagerank','PageRank'],['eigenvector','Eigenvector']];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = v => typeof v !== 'number' ? v : Number.isInteger(v) ? v.toLocaleString() : v.toPrecision(3);
 const byG = new Map(D.nodes.map(n => [n.g, n]));
@@ -219,10 +233,10 @@ function draw() {
   const labels = [];
   s += D.nodes.map(n => {
     const [x, y] = P.get(n.g), k = kept.has(n.g) || !!(modSet && modSet.has(n.g)), seed = n.r === 0;
-    const size = seed ? 7 : k ? 3.5 + 6 * Math.sqrt(Math.min(1, n[key] / max[n.r])) : 2.2;
+    const dr = showDrug && DRUG[n.g], size = seed ? 7 : k ? 3.5 + 6 * Math.sqrt(Math.min(1, n[key] / max[n.r])) : dr ? 4 : 2.2;
     const dim = hot && !hot.has(n.g);
-    if (k || n.g === sel || (sel && hot.has(n.g) && nbrs.get(sel).some(([v, w]) => v === n.g && w >= 5))) labels.push([n, x, y, size]);
-    return `<circle cx="${x}" cy="${y}" r="${size}" fill="${seed ? 'var(--pr)' : k ? 'var(--cm)' : 'var(--node)'}" opacity="${dim ? .25 : 1}"/>`;
+    if (k || dr || n.g === sel || (sel && hot.has(n.g) && nbrs.get(sel).some(([v, w]) => v === n.g && w >= 5))) labels.push([n, x, y, size]);
+    return `<circle cx="${x}" cy="${y}" r="${size}" fill="${seed ? 'var(--pr)' : k ? 'var(--cm)' : 'var(--node)'}" opacity="${dim ? .25 : 1}"${dr ? ' stroke="var(--ink)" stroke-width="2.2"' : ''}/>`;
   }).join('');
   s += labels.map(([n, x, y, sz]) => {
     const c = Math.cos(n.a), sn = Math.sin(n.a), off = sz + 4;
@@ -242,7 +256,7 @@ function pick(g) {
   const box = document.getElementById('detail');
   if (!g) { box.textContent = 'Point at or tap a gene in the plate to see its links and metrics.'; return; }
   const n = byG.get(g), top = nbrs.get(g).slice().sort((a, b) => b[1] - a[1]).slice(0, 10);
-  box.innerHTML = `<b>${esc(g)}</b> · ring T${n.r}${kept.has(g) ? ', kept in ' + kept.get(g) : ', not kept'}${n.module ? ' · module ' + esc(n.module) : ''}<br>Named in ${fmt(n.articles)} articles · ${n.degree} links carried by ${fmt(n.weighted_degree)} articles in all<br>In ${n.in_degree} · out ${n.out_degree} · betweenness ${fmt(n.betweenness)} · PageRank ${fmt(n.pagerank)}<br>Strongest links (articles): ${top.map(([v, w]) => esc(v) + ' ' + w).join(', ') || 'none drawn'}`;
+  box.innerHTML = `<b>${esc(g)}</b> · ring T${n.r}${kept.has(g) ? ', kept in ' + kept.get(g) : ', not kept'}${n.module ? ' · module ' + esc(n.module) : ''}<br>Named in ${fmt(n.articles)} articles · ${n.degree} links carried by ${fmt(n.weighted_degree)} articles in all<br>In ${n.in_degree} · out ${n.out_degree} · betweenness ${fmt(n.betweenness)} · PageRank ${fmt(n.pagerank)}<br>Strongest links (articles): ${top.map(([v, w]) => esc(v) + ' ' + w).join(', ') || 'none drawn'}` + drugTxt(g);
 }
 let pinned = false;   // a searched gene stays selected until the user taps the plate
 fig.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !pinned) pick(nearest(e)); });
@@ -253,7 +267,7 @@ function table() {
   const thead = document.querySelector('#tbl thead'), tbody = document.querySelector('#tbl tbody');
   thead.innerHTML = '<tr>' + COLS.map(([k, l]) => `<th data-k="${k}"${k === sortKey ? ' aria-sort="' + (sortDir > 0 ? 'ascending' : 'descending') + '"' : ''}>${l}</th>`).join('') + '</tr>';
   const rows = D.nodes.filter(n => (ringFilter < 0 || n.r === ringFilter) && (!keptOnly || kept.has(n.g)))
-    .map(n => ({ ...n, kept: kept.get(n.g) || '' }))
+    .map(n => ({ ...n, kept: kept.get(n.g) || '', drug: DRUG[n.g] ? DRUG[n.g].k : '' }))
     .sort((a, b) => { const x = a[sortKey], y = b[sortKey]; return (x < y ? -1 : x > y ? 1 : 0) * sortDir || (b.in_weight - a.in_weight); });
   tbody.innerHTML = rows.map(n => `<tr class="${n.kept ? 'kept' : ''}">` + COLS.map(([k]) => `<td>${k === 'r' ? 'T' + n.r : esc(fmt(n[k]))}</td>`).join('') + '</tr>').join('');
 }
