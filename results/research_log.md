@@ -752,3 +752,13 @@ in no tier panel (numpy seed 0). Script: survival/tier_tcga_split.py.
 Reported only: the same for the "all" and "TCGA" tiers; T0 (the seeds) is the same panel in every group.
 Expectation: fail, as for every literature panel before; if the "TCGA" tiers do better than the
 "other" tiers, that points to circularity.
+Results (2026-12-07; run on the Mac, 4.4 min). The script's regex found 1,068 TCGA articles, not the
+1,079 written above (that count came from a shell grep without word boundaries); "other" = 2,943.
+Null: 500 random 10-gene panels, median C 0.519, 95th percentile 0.564.
+  "other" tiers (no TCGA articles): T1 0.477 (p 0.92), T2 0.488 (p 0.85), T3 0.539 (p 0.24).
+  **H23 FAIL** (no tier near p 0.05; Holm not needed).
+  Reported only: T0 seeds 0.554 (p 0.10, same panel in every group). "all" tiers: T1 0.487 (0.86),
+  T2 0.544 (0.20), T3 0.537 (0.27). "TCGA" tiers: T1 0.488 (0.85), T2 0.484 (0.88), T3 0.550 (0.13).
+  Reading: tiers from articles that never touch TCGA do not predict TCGA-OV survival, and tiers from the
+  TCGA articles do not do better either. No sign of circularity, and no prognostic signal in any group.
+  The T1 panels (EGFR, BRAF, ERBB2, ALK, MET ...) are mostly lung and colon cancer drivers.
