@@ -737,3 +737,18 @@ Results (2026-12-06), OS C-index: activates panel (82 genes) 0.626, clinical onl
   Reported only: inhibits panel (25 genes) 0.610; unsigned (15) 0.623; all causal genes (104) 0.628.
   Green panel against clinical only: PFS 0.530 vs 0.554; DSS 0.604 vs 0.622 (both lower).
   The causal genes do not predict survival better than random genes, as for the co-mention panels.
+
+## Round 25: literature tiers without the articles that use TCGA data (written 2026-12-07, before running)
+The CPMDS talk abstract says that we separate independent knowledge from findings that come from
+TCGA itself. A tier gene can predict TCGA-OV survival only because an article found it in TCGA-OV.
+Article groups: "TCGA" = the article text matches `\bTCGA\b|Cancer Genome Atlas` (case-insensitive;
+1,079 of 4,011 articles), "other" = the remaining 2,932. Tiers as in build_tiers.build (sentence
+co-mentions, links in 2+ articles, the 10 T0 seeds, ranked by link strength, 10 genes per tier,
+T1 to T3) from all articles, from "other" only and from "TCGA" only. Score: out-of-fold OS C-index
+(survival_cv.Cohort, mRNA + CNA, 299 patients). Null: 500 random 10-gene panels from the eligible genes
+in no tier panel (numpy seed 0). Script: survival/tier_tcga_split.py.
+- **H23.** At least one of T1, T2, T3 built from the "other" articles beats the random panels:
+  empirical one-sided p < 0.05 after Holm x3.
+Reported only: the same for the "all" and "TCGA" tiers; T0 (the seeds) is the same panel in every group.
+Expectation: fail, as for every literature panel before; if the "TCGA" tiers do better than the
+"other" tiers, that points to circularity.
