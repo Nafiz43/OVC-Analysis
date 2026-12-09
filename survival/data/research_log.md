@@ -784,3 +784,17 @@ after 2020 is a positive here and in rounds 18 to 20, so the labels overlap. The
 were chosen on 2020 to 2025. The early networks are small (127 to 269 genes up to 2017 to 2019). A
 fully independent test needs articles from after 2026 or another corpus.
 My expectation: H24 pass; H24b fail (as H18).
+- Round 26 results (2026-12-09; run on the Mac, 33 s; sugaree was not reachable). Candidates and new
+  pairs match the counts written above. New causal links, mean over 2016 to 2019:
+  **H24 PASS.** popularity + prior co-mention count 0.656 -> 0.845 with co-mention structure, gain
+  +0.1896 (95% CI +0.0201 to +0.4249), one-sided p = 0.0150 (Holm 0.030), higher in 4 of 4 cutoffs.
+  **H24b FAIL.** with the later count in the baseline: 0.797 -> 0.879, gain +0.0826 (95% CI -0.0115
+  to +0.1990), p = 0.0509 (Holm 0.0509), higher in 4 of 4 cutoffs.
+  Also printed (same models as rounds 18 to 22): popularity 0.684, + co-mention structure 0.844,
+  + causal structure 0.741 (0 of 4 above co-mention), both 0.843, merged 0.844.
+  Reading: the round 20 forecast now holds as a pre-registered result on cutoffs that no causal-link
+  model had seen: co-mention structure, from earlier papers only, forecasts which links later get a
+  stated effect beyond the pair's prior co-mention count. Beyond later discussion the gain is larger
+  than at 2020 to 2025 (+0.083 vs +0.018) and positive at every cutoff, but it misses the rule
+  (p = 0.051). The labels overlap with rounds 18 to 20, so this is not an independent corpus.
+  Files: results/causal_network/round26/.
