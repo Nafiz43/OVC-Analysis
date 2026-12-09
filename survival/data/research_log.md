@@ -762,3 +762,25 @@ Null: 500 random 10-gene panels, median C 0.519, 95th percentile 0.564.
   Reading: tiers from articles that never touch TCGA do not predict TCGA-OV survival, and tiers from the
   TCGA articles do not do better either. No sign of circularity, and no prognostic signal in any group.
   The T1 panels (EGFR, BRAF, ERBB2, ALK, MET ...) are mostly lung and colon cancer drivers.
+
+## Round 26: pre-registered test of the causal forecast on new cutoffs (written 2026-12-09, before running)
+Round 20 reported, but did not test, that co-mention structure forecasts new causal links beyond the
+pair's prior co-mention count (mean AUC 0.633 -> 0.858, splits 2020 to 2025). This round tests that
+claim on cutoffs that no causal-link model has seen: 2016, 2017, 2018 and 2019 (2015 has only 9 new
+pairs). Same script, candidates, labels, features and model as rounds 18 and 20
+(code/causal_vs_comention_links.py --splits 2016-2019 --out results/causal_network/round26).
+Gene list: symbols in both TCGA-OV mRNA and CNA headers (17,463); it reproduces the round 18 2020
+counts exactly (3,285 candidates, 36 new).
+Known before writing (counts only, no model fit): candidates / new causal pairs per cutoff:
+2016 1,239 / 27; 2017 1,672 / 26; 2018 2,131 / 31; 2019 2,696 / 33.
+- **H24 (primary).** New causal links: AUC(popularity + prior co-mention count + co-mention structure)
+  minus AUC(popularity + prior co-mention count), mean over the 4 cutoffs > 0. One-sided gene-bootstrap
+  p < 0.05 (1,000 resamples, as H18), and the gain is positive at 3 or more of the 4 cutoffs.
+- **H24b.** As H24 with the pair's co-mention count after the cutoff added to the baseline (the H18
+  control on the new cutoffs). Pass: one-sided gene-bootstrap p < 0.05.
+- Holm x2 over H24, H24b.
+Limits written now: the cutoffs are new, but the corpus is not. A pair with its first stated effect
+after 2020 is a positive here and in rounds 18 to 20, so the labels overlap. The features and model
+were chosen on 2020 to 2025. The early networks are small (127 to 269 genes up to 2017 to 2019). A
+fully independent test needs articles from after 2026 or another corpus.
+My expectation: H24 pass; H24b fail (as H18).
