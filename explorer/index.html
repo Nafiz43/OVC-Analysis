@@ -298,8 +298,24 @@ const wid = w => .5 + Math.log2(w) * .45;
 document.getElementById('legend').innerHTML = 'Line width = articles that name both genes in one sentence:' + [2, 10, 50, 150].map(w => `<span><svg width="34" height="10" aria-hidden="true"><line x1="2" y1="5" x2="32" y2="5" stroke="var(--ink)" stroke-width="${wid(w)}"/></svg>${w}</span>`).join('') + '<span>Tap a gene to see the numbers on its links.</span>';
 // Lattice layout: one band per tier, top to bottom. Genes sit on a grid inside the band,
 // in ring-angle order, so a gene sits under the genes it links to in the tier above.
-function lattice(groups, names, W, H) {
-  const L = W < 520 ? 34 : 48, pad = 18, w = W - L - pad, cols = Math.max(8, Math.floor(w / (W < 520 ? 14 : 21)));
+// Label slots without overlap: try the preferred side, then the other side, then farther levels. ponytail: greedy, O(n^2) over labels; fine for a few hundred.
+function placeLabels(items) {
+  const boxes = [], out = new Map();
+  items.slice().sort((a, b) => a.x - b.x).forEach(it => {
+    const wd = .7 * it.fs * it.g.length + 6, sides = [it.u, -it.u];
+    let best = null;
+    for (let lvl = 0; lvl < 4 && !best; lvl++) for (const sd of sides) {
+      const y = sd > 0 ? it.y + it.r + 12 + lvl * 13 : it.y - it.r - 4 - lvl * 13;
+      const b = [it.x - wd / 2, y - it.fs + 2, it.x + wd / 2, y + 2];
+      if (!boxes.some(o => b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3])) { best = [y, b]; break; }
+    }
+    if (!best) { const y = it.u > 0 ? it.y + it.r + 12 : it.y - it.r - 4; best = [y, [it.x - wd / 2, y - it.fs + 2, it.x + wd / 2, y + 2]]; }
+    boxes.push(best[1]); out.set(it.g, best[0]);
+  });
+  return out;
+}
+function lattice(groups, names, W, H, cw) {
+  const L = W < 520 ? 34 : 48, pad = 18, w = W - L - pad, cols = Math.max(8, Math.floor(w / (cw || (W < 520 ? 14 : 21))));
   const rows = groups.map(g => Math.max(1, Math.ceil(g.length / cols))), gap = 1.1;
   const rh = (H - 2 * pad) / (rows.reduce((a, b) => a + b, 0) + gap * (groups.length - 1));
   const P = new Map(); let y = pad, bg = '';
@@ -343,9 +359,9 @@ function draw() {
     if (k || dr || n.g === sel || (sel && hot.has(n.g) && nbrs.get(sel).some(([v, w]) => v === n.g && w >= 5))) labels.push([n, x, y, size]);
     return `<circle cx="${x}" cy="${y}" r="${size}" fill="${seed ? 'var(--pr)' : k ? 'var(--cm)' : 'var(--node)'}" opacity="${dim ? .25 : 1}"${dr ? ' stroke="var(--ink)" stroke-width="2.2"' : ''}/>`;
   }).join('');
+  const ly = placeLabels(labels.map(([n, x, y, sz]) => ({ g: n.g, x, y, r: sz, u: P.get(n.g)[2], fs: n.r ? 12 : 13 })));
   s += labels.map(([n, x, y, sz]) => {
-    const u = P.get(n.g)[2];
-    return `<text x="${x}" y="${u > 0 ? y + sz + 12 : y - sz - 4}" font-size="${n.r ? 12 : 13}" font-weight="${n.g === sel ? 600 : 400}" text-anchor="middle" fill="var(--ink)">${esc(n.g)}</text>`;
+    return `<text x="${x}" y="${ly.get(n.g)}" font-size="${n.r ? 12 : 13}" font-weight="${n.g === sel ? 600 : 400}" text-anchor="middle" fill="var(--ink)">${esc(n.g)}</text>`;
   }).join('');
   fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
 }
@@ -453,7 +469,7 @@ function causal() {
   document.getElementById('cyv').textContent = cyr.value;
   if (!W) return;
   const es = cedges(), on = new Set(es.flatMap(e => [e.s, e.t]));
-  const tier = g => byG.has(g) ? byG.get(g).r : 4, lay = lattice([0, 1, 2, 3, 4].map(k => CG.filter(g => on.has(g) && tier(g) === k).sort((a, b) => k < 4 ? ang(byG.get(a)) - ang(byG.get(b)) : a < b ? -1 : 1)), ['T0', 'T1', 'T2', 'T3', '>T3'], W, H);
+  const tier = g => byG.has(g) ? byG.get(g).r : 4, lay = lattice([0, 1, 2, 3, 4].map(k => CG.filter(g => on.has(g) && tier(g) === k).sort((a, b) => k < 4 ? ang(byG.get(a)) - ang(byG.get(b)) : a < b ? -1 : 1)), ['T0', 'T1', 'T2', 'T3', '>T3'], W, H, W < 520 ? 30 : 46);
   CP = lay.P;
   const deg = new Map(); es.forEach(e => { deg.set(e.s, (deg.get(e.s) || 0) + 1); deg.set(e.t, (deg.get(e.t) || 0) + 1); });
   const size = g => (byG.get(g)?.r === 0 ? 7 : 3.5 + 1.6 * Math.sqrt(deg.get(g) || 1));
@@ -465,10 +481,11 @@ function causal() {
     const lit = csel && (e.s === csel || e.t === csel);
     return `<line x1="${x1}" y1="${y1}" x2="${x2 - (x2 - x1) * r2 / d}" y2="${y2 - (y2 - y1) * r2 / d}" stroke="${SC[e.sign]}" stroke-width="${(1 + 1.2 * Math.log2(e.articles)) * (lit ? 1.5 : 1)}" stroke-opacity="${hot && !lit ? .12 : .85}"${e.exp ? '' : ' stroke-dasharray="5 3"'} marker-end="url(#ar-${e.sign})"/>`;
   }).join('');
+  const cly = placeLabels(CG.filter(g => on.has(g)).map(g => ({ g, x: CP.get(g)[0], y: CP.get(g)[1], r: size(g), u: CP.get(g)[2], fs: 12 })));
   s += CG.filter(g => on.has(g)).map(g => {
     const [x, y] = CP.get(g), r = size(g), seed = byG.get(g)?.r === 0, dr = showDrug && DRUG[g];
     return `<circle cx="${x}" cy="${y}" r="${r}" fill="${seed ? 'var(--pr)' : 'var(--node)'}" opacity="${hot && !hot.has(g) ? .25 : 1}"${dr ? ' stroke="var(--ink)" stroke-width="2.2"' : ''}/>`
-      + `<text x="${x}" y="${CP.get(g)[2] > 0 ? y + r + 12 : y - r - 4}" font-size="12" font-weight="${g === csel ? 600 : 400}" opacity="${hot && !hot.has(g) ? .35 : 1}" text-anchor="middle" fill="var(--ink)">${esc(g)}</text>`;
+      + `<text x="${x}" y="${cly.get(g)}" font-size="12" font-weight="${g === csel ? 600 : 400}" opacity="${hot && !hot.has(g) ? .35 : 1}" text-anchor="middle" fill="var(--ink)">${esc(g)}</text>`;
   }).join('');
   cfig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
   const exp = es.filter(e => e.exp).length;
