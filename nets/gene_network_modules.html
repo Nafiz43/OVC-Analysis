@@ -452,6 +452,22 @@ const wid = w => .5 + Math.log2(w) * .45;
 document.getElementById('legend').innerHTML = 'Line width = articles that name both genes in one sentence:' + [2, 10, 50, 150].map(w => `<span><svg width="34" height="10" aria-hidden="true"><line x1="2" y1="5" x2="32" y2="5" stroke="var(--ink)" stroke-width="${wid(w)}"/></svg>${w}</span>`).join('') + '<span>Tap a gene to see the numbers on its links.</span>';
 // Lattice layout: one band per tier, top to bottom. Genes sit on a grid inside the band,
 // in ring-angle order, so a gene sits under the genes it links to in the tier above.
+// Label slots without overlap: try the preferred side, then the other side, then farther levels. ponytail: greedy, O(n^2) over labels; fine for a few hundred.
+function placeLabels(items) {
+  const boxes = [], out = new Map();
+  items.slice().sort((a, b) => a.x - b.x).forEach(it => {
+    const wd = .7 * it.fs * it.g.length + 6, sides = [it.u, -it.u];
+    let best = null;
+    for (let lvl = 0; lvl < 4 && !best; lvl++) for (const sd of sides) {
+      const y = sd > 0 ? it.y + it.r + 12 + lvl * 13 : it.y - it.r - 4 - lvl * 13;
+      const b = [it.x - wd / 2, y - it.fs + 2, it.x + wd / 2, y + 2];
+      if (!boxes.some(o => b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3])) { best = [y, b]; break; }
+    }
+    if (!best) { const y = it.u > 0 ? it.y + it.r + 12 : it.y - it.r - 4; best = [y, [it.x - wd / 2, y - it.fs + 2, it.x + wd / 2, y + 2]]; }
+    boxes.push(best[1]); out.set(it.g, best[0]);
+  });
+  return out;
+}
 function lattice(groups, names, W, H) {
   const L = W < 520 ? 34 : 48, pad = 18, w = W - L - pad, cols = Math.max(8, Math.floor(w / (W < 520 ? 14 : 21)));
   const rows = groups.map(g => Math.max(1, Math.ceil(g.length / cols))), gap = 1.1;
@@ -496,9 +512,9 @@ function draw() {
     if (k || dr || n.g === sel || (sel && hot.has(n.g) && nbrs.get(sel).some(([v, w]) => v === n.g && w >= 5))) labels.push([n, x, y, size]);
     return `<circle cx="${x}" cy="${y}" r="${size}" fill="${seed ? 'var(--pr)' : k ? 'var(--cm)' : 'var(--node)'}" opacity="${dim ? .25 : 1}"${dr ? ' stroke="var(--ink)" stroke-width="2.2"' : ''}/>`;
   }).join('');
+  const ly = placeLabels(labels.map(([n, x, y, sz]) => ({ g: n.g, x, y, r: sz, u: P.get(n.g)[2], fs: n.r ? 12 : 13 })));
   s += labels.map(([n, x, y, sz]) => {
-    const u = P.get(n.g)[2];
-    return `<text x="${x}" y="${u > 0 ? y + sz + 12 : y - sz - 4}" font-size="${n.r ? 12 : 13}" font-weight="${n.g === sel ? 600 : 400}" text-anchor="middle" fill="var(--ink)">${esc(n.g)}</text>`;
+    return `<text x="${x}" y="${ly.get(n.g)}" font-size="${n.r ? 12 : 13}" font-weight="${n.g === sel ? 600 : 400}" text-anchor="middle" fill="var(--ink)">${esc(n.g)}</text>`;
   }).join('');
   fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
 }
