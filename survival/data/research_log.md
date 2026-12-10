@@ -838,3 +838,21 @@ corpus; SemMedDB covers titles and abstracts only and SemRep precision is modest
 May 2024, so the 2022 cutoff has about 1.4 years; a link in SemMedDB is literature attention, not
 biology. Any change forced by the data format (for example gene coding) is logged here before the run.
 My expectation: H25 pass; H26 small or fail (SemMedDB structure carries most of the signal); H26b fail.
+- Round 27 data-format decisions (2026-12-10, after the download and the gene mapping counts, before any
+  model fit). Files: the MySQL dumps semmedVER43_2024_R_PREDICATION.sql.gz and _CITATIONS.sql.gz (same
+  content as the CSV files), parsed by code/semmeddb_extract.py: 130,480,189 of 130,480,195 predications
+  and 37,233,341 of 37,233,341 citations read; 29,109,382 predications have a gngm or aapp argument.
+  Gene list: the round 26 list (symbols in both TCGA-OV mRNA and CNA headers, 17,463; read_genes drops
+  the 50 ambiguous symbols, as before). Some well-known genes are not in it (for example PTEN, TGFB1,
+  MTOR), and none of them are in our 900-gene network either.
+  Entrez IDs map with NCBI Homo_sapiens.gene_info (downloaded 2026-12-10). Argument rows: one Entrez ID
+  mapped to a list symbol 9,972,835; several Entrez IDs with exactly one list symbol 255,612 (kept);
+  several list symbols 827,322 (dropped: an argument that maps to more than one gene is left out);
+  Entrez ID not on the list 1,743,072; gngm with no Entrez ID: 74 rows match a symbol by name,
+  3,831,284 do not; aapp with no Entrez ID 16,521,121 (dropped, as the rule says).
+  "No SemMedDB link up to x" for H1-type candidates means no citation up to x with any predicate between
+  the two genes (stricter than the 2+ citations of a graph link). Labels count citations with PYEAR from
+  x+1 to 2024 (some PYEAR values are invalid, up to 5664; they are dropped). H2-type candidates keep the
+  rounds 18 to 26 restriction that both genes are in our network up to x. The bootstrap keeps the
+  out-of-fold predictions fixed and resamples the genes of the candidate pairs (as H18). Pass uses the
+  Holm-adjusted p. Code: code/semmeddb_baseline.py.
