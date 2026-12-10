@@ -798,3 +798,43 @@ My expectation: H24 pass; H24b fail (as H18).
   than at 2020 to 2025 (+0.083 vs +0.018) and positive at every cutoff, but it misses the rule
   (p = 0.051). The labels overlap with rounds 18 to 20, so this is not an independent corpus.
   Files: results/causal_network/round26/.
+
+## Round 27: SemMedDB as an outside outcome and baseline (written 2026-12-09, before any SemMedDB data was downloaded)
+Question: does our co-mention network forecast new gene links in the wider literature, beyond
+PubMed-wide gene popularity and beyond a network built from all of MEDLINE? Choices made with Nafiz
+(2026-12-09): SemMedDB, cutoffs 2016 to 2022, H1 and H2 outcomes split by predicate type, our 4,011
+articles kept in the labels, main claim "ours adds beyond SemMedDB".
+Data: SemMedDB semmedVER43 (final release; MEDLINE baseline 2022 + updates to 2024-05-08), tables
+PREDICATION and CITATIONS. The UMLS licence request was submitted on 2026-12-09; this rule is written
+before the files exist on any of our machines.
+- Genes. Subject and object concepts with a gene semantic type (gngm; aapp only if it carries an Entrez
+  Gene ID), mapped by Entrez Gene ID to human symbols (NCBI gene_info, taxon 9606). If an Entrez ID is
+  missing, an exact match of the concept name to a symbol is used. Only symbols in the vocabulary of
+  rounds 18 to 26 (the same filters) are kept. Self pairs are dropped. Year = CITATIONS PYEAR.
+- SemMedDB link (H1 type): any predicate between the two genes, either direction, in a citation.
+  SemMedDB effect (H2 type): INHIBITS, STIMULATES, CAUSES, AUGMENTS or DISRUPTS, either direction.
+- Features at cutoff x (citations up to x only): PubMed-wide popularity = SemMedDB citations naming
+  each gene; SemMedDB structure = degree of each gene, common neighbours, Adamic-Adar and resource
+  allocation in the SemMedDB gene graph (link = 2+ citations); our structure = the same five features in
+  our co-mention network up to x (rounds 18 to 26). Pair columns as before; log1p; class-balanced
+  logistic regression; 5-fold out-of-fold AUC; mean over the 7 cutoffs 2016 to 2022.
+- Candidates and labels, H1 type: pairs of genes that are both in our co-mention network up to x, with no
+  link in our network and no SemMedDB link up to x. Positive = SemMedDB link in 2+ distinct citations
+  after x (to 2024); negative = none after x; exactly one later citation is left out (as H1).
+- Candidates and labels, H2 type: our full-corpus co-mention links (as rounds 18 to 26) with no SemMedDB
+  effect up to x. Positive = SemMedDB effect in 1+ citation after x; negative = none.
+- **H25 (stronger popularity).** H1 type: AUC(PubMed-wide popularity + our structure) minus
+  AUC(PubMed-wide popularity), mean over cutoffs.
+- **H26 (main: ours adds beyond SemMedDB).** H1 type: AUC(PubMed-wide popularity + SemMedDB structure +
+  our structure) minus AUC(PubMed-wide popularity + SemMedDB structure).
+- **H26b.** As H26 for the H2 type, with the pair's prior co-mention count in our corpus in both models.
+- Pass rule for each: mean gain > 0 with one-sided gene-bootstrap p < 0.05 (1,000 resamples, pair weight =
+  product of the genes' counts, as H18) and a positive gain at 5 or more of the 7 cutoffs. Holm x3.
+- Reported, not tested: head-to-head mean AUCs (PubMed-wide popularity alone; + SemMedDB structure;
+  + our structure; our corpus popularity + our structure), and the number of candidates and positives
+  per cutoff.
+Limits written now: our articles stay in the SemMedDB labels, so the outcome is not independent of our
+corpus; SemMedDB covers titles and abstracts only and SemRep precision is modest; follow-up ends in
+May 2024, so the 2022 cutoff has about 1.4 years; a link in SemMedDB is literature attention, not
+biology. Any change forced by the data format (for example gene coding) is logged here before the run.
+My expectation: H25 pass; H26 small or fail (SemMedDB structure carries most of the signal); H26b fail.
