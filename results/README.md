@@ -18,3 +18,4 @@ All result files of the OVC literature-network study in one place (snapshot 2026
 Not included: the TCGA-OV input tables (`mrna`, `cna`, `mutations`, `clinical`, `targets`; get them with `survival/get_clinical.py` and `survival/get_targets.py` or from cBioPortal), the article PDFs (copyright) and the cached random-panel draws (`nulls/*.npz`, which the scripts make again).
 
 Never cite the in-sample RQ1 numbers (C 0.685, AUROC 0.765). Under cross-validation, RQ1 is null.
+| `semmeddb/round27/semmeddb_round27{,_tests}.csv`, `run.log` | H25, H26, H26b (round 27): our co-mention structure vs PubMed-wide popularity and SemMedDB structure for new SemMedDB links and effects, cutoffs 2016 to 2022 | `code/semmeddb_extract.py`, then `code/semmeddb_baseline.py --genes genes.csv --semmed-dir DIR` |
