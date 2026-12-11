@@ -14,8 +14,8 @@ All result files of the OVC literature-network study in one place (snapshot 2026
 | `slides/` | S1 (`s1_oof.csv`), S2/S2b (`s2_module_r.csv`), S3 (`s3_*.csv`), S4 (`s4_gene_r.csv`), S5 (`s5_gene_r.csv`), S6/S6b (`s6_gene_r.csv`); run logs `round5` to `round8` | `survival/slide_experiments.py` |
 | `prognosis/` | H3 and the overall-survival tests: `experiments*/` (Level 1 per outcome), tiers (`tier_*`, `literature_tiers.json`), weighted network model | `survival/experiments.py`, `survival/build_tiers.py`, `survival/tier_null_test.py`, `survival/tier_variants.py`, `survival/weighted_network_model.py` |
 | `server_runs/` | Logs from the GPU server runs (Level 1, targets, weighted model), the 276-patient slide preview (`data/slides_n276_preview/`, not counted) and `tier_null_test_lit_clin_mRNA-CNA.csv` | same scripts, run on the lab server |
+| `semmeddb/round27/semmeddb_round27{,_tests}.csv`, `run.log` | H25, H26, H26b (round 27): our co-mention structure vs PubMed-wide popularity and SemMedDB structure for new SemMedDB links and effects, cutoffs 2016 to 2022 | `code/semmeddb_extract.py`, then `code/semmeddb_baseline.py --genes genes.csv --semmed-dir DIR` |
 
 Not included: the TCGA-OV input tables (`mrna`, `cna`, `mutations`, `clinical`, `targets`; get them with `survival/get_clinical.py` and `survival/get_targets.py` or from cBioPortal), the article PDFs (copyright) and the cached random-panel draws (`nulls/*.npz`, which the scripts make again).
 
 Never cite the in-sample RQ1 numbers (C 0.685, AUROC 0.765). Under cross-validation, RQ1 is null.
-| `semmeddb/round27/semmeddb_round27{,_tests}.csv`, `run.log` | H25, H26, H26b (round 27): our co-mention structure vs PubMed-wide popularity and SemMedDB structure for new SemMedDB links and effects, cutoffs 2016 to 2022 | `code/semmeddb_extract.py`, then `code/semmeddb_baseline.py --genes genes.csv --semmed-dir DIR` |
