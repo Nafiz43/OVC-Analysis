@@ -856,3 +856,23 @@ My expectation: H25 pass; H26 small or fail (SemMedDB structure carries most of 
   rounds 18 to 26 restriction that both genes are in our network up to x. The bootstrap keeps the
   out-of-fold predictions fixed and resamples the genes of the candidate pairs (as H18). Pass uses the
   Holm-adjusted p. Code: code/semmeddb_baseline.py.
+- Round 27 results (2026-12-10, sugaree, about 15 min). 3,902 articles with a year; SemMedDB mapped to
+  15,387 list genes in 3,230,025 citations, 187,803 gene pairs (413,637 pair citations, 187,162 with an
+  effect). Candidates / new per cutoff 2016 to 2022, H1 type: 4,073/78, 6,126/66, 18,547/78,
+  31,130/77, 72,253/81, 125,521/58, 187,775/23; H2 type: 915/99, 1,277/87, 1,613/65, 2,043/63,
+  2,477/59, 2,833/45, 3,007/27.
+  **H25 FAIL.** H1 type, PubMed-wide popularity 0.850 -> 0.862 with our structure, gain +0.0113 (95% CI
+  -0.0079 to +0.0296), p = 0.127 (Holm 0.202), positive at 6 of 7 cutoffs.
+  **H26 FAIL.** popularity + SemMedDB structure 0.863 -> 0.874 with our structure, gain +0.0111 (95% CI
+  -0.0070 to +0.0279), p = 0.101 (Holm 0.202), positive at 5 of 7 (gains near zero from 2019 on).
+  **H26b FAIL.** H2 type, popularity + SemMedDB structure + prior co-mention count 0.718 -> 0.763 with our
+  structure, gain +0.0445 (95% CI -0.0119 to +0.1194), p = 0.065 (Holm 0.195), positive at 7 of 7.
+  Reported, not tested (mean AUC): H1 type: PubMed-wide popularity 0.850, + SemMedDB structure 0.863,
+  + our structure 0.862, + both 0.874, our corpus popularity + our structure 0.749. H2 type: 0.700,
+  0.711, 0.754, 0.764, 0.618.
+  Reading: against a PubMed-wide popularity baseline, our network adds little to the forecast of new
+  SemMedDB links (+0.011, not significant), and the round 1 to 26 gains over our own corpus popularity
+  do not carry over to this stronger baseline. SemMedDB structure and our structure add about the same
+  amount, and our structure adds about +0.011 on top of SemMedDB structure. For new SemMedDB effects on our links the gain is larger and positive at every cutoff, but it
+  misses the rule. My expectation was H25 pass, H26 small or fail, H26b fail; H25 was wrong.
+  Files: results/semmeddb/round27/ (SemMedDB rows are not in the repo; UMLS licence).

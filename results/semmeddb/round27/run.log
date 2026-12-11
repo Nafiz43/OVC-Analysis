@@ -1,0 +1,49 @@
+3902 articles with a year; 4613 full-corpus links
+SemMedDB rows with a gngm or aapp argument: 29,109,382
+mapped: 15,387 genes in 3,230,025 citations; 413,637 gene-pair citations (187,162 with an effect), 187,803 pairs
+cutoff 2016 | type H1 | network_genes 105 | candidates 4073 | new 78 | auc_P 0.807 | auc_P+S 0.817 | auc_P+O 0.824 | auc_P+S+O 0.852 | auc_ours_pop+O 0.707
+cutoff 2016 | type H2 | network_genes 105 | candidates 915 | new 99 | auc_P 0.751 | auc_P+S 0.760 | auc_P+O 0.754 | auc_P+S+O 0.760 | auc_ours_pop+O 0.635 | auc_P+S+C 0.750 | auc_P+S+C+O 0.761
+cutoff 2017 | type H1 | network_genes 127 | candidates 6126 | new 66 | auc_P 0.791 | auc_P+S 0.794 | auc_P+O 0.829 | auc_P+S+O 0.829 | auc_ours_pop+O 0.749
+cutoff 2017 | type H2 | network_genes 127 | candidates 1277 | new 87 | auc_P 0.745 | auc_P+S 0.759 | auc_P+O 0.769 | auc_P+S+O 0.773 | auc_ours_pop+O 0.698 | auc_P+S+C 0.756 | auc_P+S+C+O 0.777
+cutoff 2018 | type H1 | network_genes 210 | candidates 18547 | new 78 | auc_P 0.860 | auc_P+S 0.876 | auc_P+O 0.871 | auc_P+S+O 0.883 | auc_ours_pop+O 0.765
+cutoff 2018 | type H2 | network_genes 210 | candidates 1613 | new 65 | auc_P 0.700 | auc_P+S 0.721 | auc_P+O 0.730 | auc_P+S+O 0.755 | auc_ours_pop+O 0.671 | auc_P+S+C 0.710 | auc_P+S+C+O 0.746
+cutoff 2019 | type H1 | network_genes 269 | candidates 31130 | new 77 | auc_P 0.871 | auc_P+S 0.885 | auc_P+O 0.870 | auc_P+S+O 0.883 | auc_ours_pop+O 0.747
+cutoff 2019 | type H2 | network_genes 269 | candidates 2043 | new 63 | auc_P 0.659 | auc_P+S 0.680 | auc_P+O 0.742 | auc_P+S+O 0.761 | auc_ours_pop+O 0.608 | auc_P+S+C 0.683 | auc_P+S+C+O 0.756
+cutoff 2020 | type H1 | network_genes 402 | candidates 72253 | new 81 | auc_P 0.851 | auc_P+S 0.877 | auc_P+O 0.860 | auc_P+S+O 0.879 | auc_ours_pop+O 0.761
+cutoff 2020 | type H2 | network_genes 402 | candidates 2477 | new 59 | auc_P 0.662 | auc_P+S 0.664 | auc_P+O 0.715 | auc_P+S+O 0.735 | auc_ours_pop+O 0.577 | auc_P+S+C 0.663 | auc_P+S+C+O 0.732
+cutoff 2021 | type H1 | network_genes 524 | candidates 125521 | new 58 | auc_P 0.902 | auc_P+S 0.910 | auc_P+O 0.905 | auc_P+S+O 0.909 | auc_ours_pop+O 0.796
+cutoff 2021 | type H2 | network_genes 524 | candidates 2833 | new 45 | auc_P 0.698 | auc_P+S 0.688 | auc_P+O 0.767 | auc_P+S+O 0.746 | auc_ours_pop+O 0.610 | auc_P+S+C 0.711 | auc_P+S+C+O 0.746
+cutoff 2022 | type H1 | network_genes 636 | candidates 187775 | new 23 | auc_P 0.869 | auc_P+S 0.880 | auc_P+O 0.871 | auc_P+S+O 0.880 | auc_ours_pop+O 0.718
+cutoff 2022 | type H2 | network_genes 636 | candidates 3007 | new 27 | auc_P 0.682 | auc_P+S 0.707 | auc_P+O 0.799 | auc_P+S+O 0.820 | auc_ours_pop+O 0.530 | auc_P+S+C 0.754 | auc_P+S+C+O 0.821
+ cutoff type  network_genes  candidates  new  auc_P  auc_P+S  auc_P+O  auc_P+S+O  auc_ours_pop+O  auc_P+S+C  auc_P+S+C+O
+   2016   H1            105        4073   78  0.807    0.817    0.824      0.852           0.707        NaN          NaN
+   2016   H2            105         915   99  0.751    0.760    0.754      0.760           0.635      0.750        0.761
+   2017   H1            127        6126   66  0.791    0.794    0.829      0.829           0.749        NaN          NaN
+   2017   H2            127        1277   87  0.745    0.759    0.769      0.773           0.698      0.756        0.777
+   2018   H1            210       18547   78  0.860    0.876    0.871      0.883           0.765        NaN          NaN
+   2018   H2            210        1613   65  0.700    0.721    0.730      0.755           0.671      0.710        0.746
+   2019   H1            269       31130   77  0.871    0.885    0.870      0.883           0.747        NaN          NaN
+   2019   H2            269        2043   63  0.659    0.680    0.742      0.761           0.608      0.683        0.756
+   2020   H1            402       72253   81  0.851    0.877    0.860      0.879           0.761        NaN          NaN
+   2020   H2            402        2477   59  0.662    0.664    0.715      0.735           0.577      0.663        0.732
+   2021   H1            524      125521   58  0.902    0.910    0.905      0.909           0.796        NaN          NaN
+   2021   H2            524        2833   45  0.698    0.688    0.767      0.746           0.610      0.711        0.746
+   2022   H1            636      187775   23  0.869    0.880    0.871      0.880           0.718        NaN          NaN
+   2022   H2            636        3007   27  0.682    0.707    0.799      0.820           0.530      0.754        0.821
+type                   H1        H2
+cutoff           2019.000  2019.000
+network_genes     324.714   324.714
+candidates      63632.143  2023.571
+new                65.857    63.571
+auc_P               0.850     0.700
+auc_P+S             0.863     0.711
+auc_P+O             0.862     0.754
+auc_P+S+O           0.874     0.764
+auc_ours_pop+O      0.749     0.618
+auc_P+S+C             NaN     0.718
+auc_P+S+C+O           NaN     0.763
+hypothesis  mean_gain   ci_lo  ci_hi      p  positive_cutoffs  cutoffs                                         per_cutoff_gain  p_holm  pass
+       H25     0.0113 -0.0079 0.0296 0.1269                 6        7 +0.0172 +0.0378 +0.0109 -0.0005 +0.0087 +0.0035 +0.0013  0.2018 False
+       H26     0.0111 -0.0070 0.0279 0.1009                 5        7 +0.0352 +0.0347 +0.0071 -0.0017 +0.0022 -0.0002 +0.0001  0.2018 False
+      H26b     0.0445 -0.0119 0.1194 0.0649                 7        7 +0.0108 +0.0205 +0.0363 +0.0734 +0.0689 +0.0349 +0.0667  0.1948 False
+-> results/semmeddb/round27
