@@ -1023,3 +1023,8 @@ distance rings now come from the new co-mention network (3,452 genes and 20,145 
 - **S6r, S6br** = S6 and S6b of round 8, with the new network.
 - **Module validation again** = round 26 rules (Louvain modules, degree-preserving rewiring null, Reactome enrichment).
 A test that passed on the old corpus and fails now is reported as a failure. No rule, null model, fold or seed changes.
+- Round 33 amendment 1 (2026-12-19, before the S6r rerun): the matched null of S4, S5 and S6 takes 3 non-network genes per
+  network gene from the same bin. The new network holds 3,452 of about 17,000 eligible genes, so some connectivity x
+  eta-squared bins hold fewer non-network genes than that. Rule now: take every remaining gene of the bin when 3 per gene is
+  not available, and report how many genes the null is short. Nothing else changes. On the old corpus (900 network genes) the
+  bins were large enough, so this rule did not apply there.

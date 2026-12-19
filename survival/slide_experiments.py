@@ -253,8 +253,14 @@ def main():
             print(f"S6: median subtype eta-squared network {eta[net].median():.3f} vs others {eta.drop(net).median():.3f}")
             dec = q5(conn) * 5 + q5(eta)
         others = dec.drop(net)
+        short = 0
         for d, n in dec[net].value_counts().items():
-            null += list(rng.choice(others[others == d].index, 3 * n, replace=False))
+            avail = others[others == d].index
+            k = min(3 * n, len(avail))   # a bin can hold fewer than 3 matched genes per network gene
+            short += 3 * n - k
+            null += list(rng.choice(avail, k, replace=False))
+        if short:
+            print(f"matched null: {len(null)} genes for {len(net)} network genes ({short} short of 3 per gene)")
         genes4 = net + null
         r = oof_r(F, ((m[genes4] - m[genes4].mean()) / m[genes4].std()).to_numpy(), y)
         e = pd.read_csv(MODS / "gene_modules_edges.csv")
