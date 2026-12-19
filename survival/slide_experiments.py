@@ -14,6 +14,7 @@ the repeats per patient before the metric. Output: data/slides/ (CSV per test) a
 """
 import argparse
 import io
+import os
 import json
 import urllib.request
 import zipfile
@@ -31,7 +32,7 @@ from sklearn.preprocessing import StandardScaler
 
 HERE = Path(__file__).parent
 DATA = HERE / "data"
-MODS = DATA / "modules_corpus4011"
+MODS = DATA / os.getenv("OVC_MODULES", "modules_corpus4011")  # set OVC_MODULES to use another module set
 OUT = DATA / "slides"
 REACTOME = "https://reactome.org/download/current/ReactomePathways.gmt.zip"
 REPEATS, FOLDS, N_NULL, N_BOOT = 5, 5, 20, 2000
