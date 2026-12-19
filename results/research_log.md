@@ -841,3 +841,17 @@ Reported: leave each gene with 5 or more pairs out; without same-prefix pairs; w
 mention; purity (ABSOLUTE) and subtype adjustment in TCGA-OV; STRING experimental share.
 Decision for the paper (Filkov's plan): if H31 passes, report its size with supported and failed examples; if only the
 ranking improves, lead with research attention; if the interval is wide, report the range.
+
+### Round 31 results (2026-12-19, sugaree; lists frozen in commit 73f0a9e before the values were read)
+- GSE9891, 246 malignant serous tumours, 23 pairs in both lists. Mean |r|: neighbours 0.249, attention 0.132; difference
+  +0.117 (95% CI +0.096 to +0.130). **H31 PASS.** All pairs of the same genes: 0.144, so the attention list is no better than
+  an average pair. Range when one frequent gene is left out: +0.106 to +0.126.
+- Without same-prefix pairs +0.107 (CI +0.087 to +0.121); without pairs within 10 Mb +0.116; pairs with no later mention +0.094
+  (CI +0.074 to +0.109; 54 vs 67 pairs).
+- Matched controls exist for only 43 of 100 picks (105 controls): 0.322 vs 0.211, difference +0.111 (gene-resampling CI -0.002 to
+  +0.245). **H31b FAIL**, by a small margin.
+- TCGA-OV, 302 tumours, rebuilt without articles that name TCGA: 0.175 vs 0.113, difference +0.061 (CI +0.046 to +0.072).
+  **H32 PASS.** Adjusted for purity +0.042 (CI +0.026 to +0.051, 292 tumours), for subtype +0.052 (CI +0.036 to +0.061, 293 tumours).
+  Matched, TCGA-OV: +0.066 (CI -0.096 to +0.275), 22 picks only.
+- STRING experimental evidence >= 0.4: 5 vs 3 pairs of 100 (GSE9891 lists), 11 vs 4 (TCGA lists). Small counts.
+- Limit: the H31 and H32 intervals resample patients. They do not cover the choice of genes and pairs.
