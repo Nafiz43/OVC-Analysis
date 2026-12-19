@@ -1006,3 +1006,8 @@ Rules H33 to H35 do not change.
   failed all three attempts (about 0.9% of the units read). num_predict is raised to 7,000, which fits the 8,192-token context
   beside a prompt of about 900 tokens. That changes the cache key, so the 1,545 answers are discarded and every unit is read
   again at the new setting. No other setting changes, and no answer of the discarded run enters any result.
+- Amendment 3 (2026-12-19, after 5 of 20 shards on sugaree): the remaining shards are split across two servers. Shards 0 to 11
+  run on sugaree, shards 12 to 19 on jackstraw. Reason: a second job holds 8.8 GB of sugaree's GPU, which cut the rate to about
+  860 answers per hour. Jackstraw gets the same engine: vLLM 0.31.0, the same model snapshot e3a70090, the same context of 8,192,
+  num_predict 7,000, temperature 0, thinking on, and the same shim, so every cache key and the recorded engine string stay equal.
+  No rule and no setting of the extraction changes.
