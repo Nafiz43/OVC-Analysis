@@ -1028,3 +1028,24 @@ A test that passed on the old corpus and fails now is reported as a failure. No 
   eta-squared bins hold fewer non-network genes than that. Rule now: take every remaining gene of the bin when 3 per gene is
   not available, and report how many genes the null is short. Nothing else changes. On the old corpus (900 network genes) the
   bins were large enough, so this rule did not apply there.
+
+### Round 33 results, part 1 (2026-12-19, sugaree; new corpus, old rules)
+- **H7r PASS (exploratory, as H7).** 2,965 eligible ring genes. Median macro AUC: rings T1-T3 0.8915 (IQR 0.8725-0.9066),
+  random 0.8415 (p 1.1e-41), SD-matched 0.8497 (p 5.4e-31), connectivity-matched 0.8621 (p 1e-23). Clinical only 0.5804.
+- **H7cr PASS.** After 1,500 top subtype-associated genes are removed (531 of them ring genes): rings 0.8136, random 0.7934
+  (p 3e-18), SD-matched 0.7986 (p 7.3e-13), connectivity-matched 0.7987 (p 4.9e-11).
+- **H7dr PASS** (the connectivity-matched arm above). Holm x3 over H7cr, H7dr, S6r: every p stays far below 0.05.
+- **S2r FAIL.** 70 modules with >= 3 genes. Median out-of-fold r: literature 0.254, size-matched random 0.281 (p .49).
+- **S2br FAIL.** Co-expression-matched sets 0.451 against 0.254 (p 1).
+- **S4r PASS.** Network genes r 0.192 (n 3,452) against SD-matched others 0.161 (n 9,774), p 2.4e-19.
+  **S4br PASS** (Spearman of weighted degree with r 0.132, p 2.9e-15) and **S4cr PASS** (SD removed, 0.131, p 5.7e-15).
+- **S6r PASS.** Network genes keep the gap when the null matches connectivity and subtype eta-squared.
+  Median subtype eta-squared: network 0.074 against others 0.047. **S6br (reported):** within-subtype r 0.063 against 0.028.
+- **Module survival FAIL.** 0 of 70 modules beat random gene sets of the same size (BH q < 0.05, TCGA-OV overall survival).
+- **H3r: PFS 0 of 3, DSS 0 of 3, platinum 0 of 3, subtype 3 of 3.** Subtype, clinical-only score 0.580, 500 null panels,
+  30-gene panels: proximity 0.8929 (gain 0.052, q .034), hubs 0.9158 (gain 0.075, q .018), bridges 0.9020 (gain 0.061, q .020).
+  The control (random ranking) reached 0.8772, gain 0.036, p .140, so it does not pass and the level is not flagged. After Holm
+  over the four targets the three q values are .072, .060 and .068, all below the gate's 0.1. **H3r PASSES on subtype.**
+  This differs from round 3, where the control also beat random genes and the gate flagged the level. Level 2 for subtype now runs.
+- Reported, not part of H3: with the new tiers and clinical covariates, the T0+T1+T2 panel reached an out-of-fold C-index of
+  0.630 for overall survival against a random-panel median of 0.616 (p .009, 1,000 null panels, mRNA and CNA, 299 patients).
