@@ -762,3 +762,23 @@ Null: 500 random 10-gene panels, median C 0.519, 95th percentile 0.564.
   Reading: tiers from articles that never touch TCGA do not predict TCGA-OV survival, and tiers from the
   TCGA articles do not do better either. No sign of circularity, and no prognostic signal in any group.
   The T1 panels (EGFR, BRAF, ERBB2, ALK, MET ...) are mostly lung and colon cancer drivers.
+
+## Round 28: new ovarian cancer corpus from a documented PubMed search (written 2026-12-19, before any network or model is built from it)
+Why: the corpus of 4,011 articles is not an ovarian cancer corpus. 3,088 articles came from a search for
+H&E image and lung, breast and prostate biomarker papers. Only 972 of 4,011 name "ovar" in the first
+4,000 characters. All results in rounds 1 to 27 describe that mixed cancer corpus.
+Source: PubMed, through NCBI E-utilities. Publication years 2000 to 2026. Full text: PMC open-access XML.
+The exact query is in code/pubmed_corpus.py (topic block AND gene block). Criteria, applied in this order:
+- E1 not in English. E2 not an original research article (PubMed type or title says review, meta-analysis,
+  editorial, comment, letter, case report, guideline, erratum, retracted; also preprints). E3 no abstract.
+- E4 animal-only study (MeSH Animals without Humans). E5 ovarian cancer is not the focus: the title does not
+  name ovary / ovarian / HGSC / HGSOC / granulosa cell tumour, and the abstract names them fewer than 2 times.
+- E6 no open-access full text in PMC. E7 duplicate title.
+- Include: every record that passes E1 to E7. No record is selected by the genes it names.
+How the criteria were set: two pilot rounds on titles, abstracts and record counts. Pilot 1 (40,781 records)
+let in endometrial cancer papers and missed molecular papers that do not say gene, expression or pathway; the
+gene block was widened and E5 was added. Pilot 2: 100 random inclusions read by an AI assistant (title; abstract
+when the title did not name the ovary), 99 on topic; 40 of 40 test articles had full text. No co-mention or
+outcome was computed. A human check of the sample is still open.
+Screen: 46,607 records; 12,791 included. E6 18,654, E2 9,427, E5 3,232, E1 1,697, E4 501, E3 304, E7 1.
+Limits: open-access articles only; 2026 is not complete in PubMed; MeSH indexing lags for recent articles.
