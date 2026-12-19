@@ -1011,3 +1011,15 @@ Rules H33 to H35 do not change.
   860 answers per hour. Jackstraw gets the same engine: vLLM 0.31.0, the same model snapshot e3a70090, the same context of 8,192,
   num_predict 7,000, temperature 0, thinking on, and the same shim, so every cache key and the recorded engine string stay equal.
   No rule and no setting of the extraction changes.
+
+### Round 33 (written 2026-12-19, before the runs): the panel studies again on the new corpus
+The corpus changed (46,607 records screened, 12,791 included, 12,779 downloaded from PMC; see round 29). Every test below
+keeps its original rule, its original data and its original pass rule. Only the input network changes: modules, tiers and
+distance rings now come from the new co-mention network (3,452 genes and 20,145 links at the 2024 cutoff, 70 modules).
+- **H3r** = H3 of round 1, with the new tiers. Pass rule of round 1.
+- **H7r, H7cr, H7dr** = H7, H7c, H7d of rounds 4 and 8, with the new rings. Pass rules of those rounds, Holm x3 over the three.
+- **S2r, S2br, S3r** = S2, S2b, S3 of round 5, with the new modules. The slides, tiles, encoder, folds and seeds do not change,
+  so S1 is not run again (it does not depend on the corpus); its result of round 5 stands.
+- **S6r, S6br** = S6 and S6b of round 8, with the new network.
+- **Module validation again** = round 26 rules (Louvain modules, degree-preserving rewiring null, Reactome enrichment).
+A test that passed on the old corpus and fails now is reported as a failure. No rule, null model, fold or seed changes.
