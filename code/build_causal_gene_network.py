@@ -23,6 +23,7 @@ import argparse
 import csv
 import json
 import math
+import random
 import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -316,6 +317,8 @@ def main():
     ap.add_argument("--workers", type=int, default=16)
     ap.add_argument("--limit", type=int, help="only the first N sentences (a trial run)")
     ap.add_argument("--think", action="store_true", help="let the model reason before it answers (slower)")
+    ap.add_argument("--num-ctx", type=int, default=32768, help="Ollama context; 8192 holds one sentence plus its reasoning")
+    ap.add_argument("--shuffle", action="store_true", help="read the units in a fixed random order, so a partial run is a random sample")
     ap.add_argument("--uncued-only", action="store_true", help="only units that neither cue set matches (the rest after a cued run)")
     ap.add_argument("--shard", help="i/n: only units i, i+n, i+2n, ... (split one run over n machines; merge their caches)")
     ap.add_argument("--druggable", type=Path, default=CODE_DIR.parent / "results" / "druggable_genes.csv",
@@ -333,13 +336,15 @@ def main():
     cands = candidate_units(texts, links, a.all_sentences or a.uncued_only)
     if a.uncued_only:
         cands = [c for c in cands if not (CUE.search(c[1]) or CUE_WIDE.search(c[1]))]
+    if a.shuffle:
+        random.Random(0).shuffle(cands)
     if a.shard:
         i, n = map(int, a.shard.split("/"))
         cands = cands[i::n]
     cands = cands[: a.limit]
     print(f"{len(links)} links, {len(cands)} text units name both genes of a link "
           f"({sum(c[0].startswith('finding: ') for c in cands)} from findings)")
-    client = llm_client(CODE_DIR / "data" / "causal-llm-cache", think=a.think)
+    client = llm_client(CODE_DIR / "data" / "causal-llm-cache", think=a.think, num_ctx=a.num_ctx)
     rows = [r for r in extract(client, a.model, cands, a.workers) if r[1] not in NOT_GENES and r[2] not in NOT_GENES]
 
     a.out.mkdir(parents=True, exist_ok=True)

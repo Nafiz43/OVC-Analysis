@@ -969,3 +969,24 @@ ranking improves, lead with research attention; if the interval is wide, report 
   Matched, TCGA-OV: +0.066 (CI -0.096 to +0.275), 22 picks only.
 - STRING experimental evidence >= 0.4: 5 vs 3 pairs of 100 (GSE9891 lists), 11 vs 4 (TCGA lists). Small counts.
 - Limit: the H31 and H32 intervals resample patients. They do not cover the choice of genes and pairs.
+
+### Round 30 results, part 1 (2026-12-19, sugaree)
+- STRING, 3,701,100 candidate pairs of 2022, 26,889 in STRING: AUC 0.693 -> 0.715, gain +0.0215 (95% CI +0.0155 to +0.0279),
+  p = .0005; average precision 0.028 -> 0.043. Network up to 2024: 3,452 genes, 20,145 links, 70 modules (15 stable).
+- TCGA-OV co-expression: mean |r| of links 0.252 vs 0.139 rewired (max 0.141), p = .001; without same-prefix pairs 0.248 vs 0.138.
+  23.9% of links are in STRING vs 3.4% rewired. H30b still runs; Holm follows when it ends.
+
+## Round 32: reported effects on the new corpus (written 2026-12-19, before the extraction; a 48-sentence speed test was run, its answers not read)
+Articles up to 2024. Units: sentences that name both genes of one of the 20,145 links and hold a verb cue of either cue set of
+round 14. Same model (qwen3.8:27b, digest 22130167c4c2, temperature 0, thinking on) and same prompt as round 16; context 8,192
+tokens. Not the same as round 16: no sentences without a cue (they gave 2 effects in 150 pilot units), no findings from the old
+explorer page, no Methods or reference text. Units are read in a fixed random order. Only complete runs are analysed.
+- **H33a, b, c** = C2 (direction), C3 (sign), C4 (enrichment in OmniPath), rules of round 9, Holm x3.
+- **H34a, b, c** = H12 (sign), H13 (copy number direction), H14 (stronger co-expression), rules of round 17, Holm x3.
+- **H35 (forecast).** Candidates at cutoff c = 2018, 2020, 2022: pairs already linked at c with no stated effect up to c.
+  Positive: a stated effect in either direction in an article of (c, c+2]. Model trained at c-2, then frozen. Attention features
+  of round 29, with the pair's number of articles up to c in place of the 0/1 history; plus the three neighbour scores. Mean
+  average precision gain, 2,000 gene resamples. Pass: one-sided p < 0.05 and 95% CI above 0. Later co-mentions are not used as
+  a feature. Effects marked experiment are scored separately, and only described if a window has fewer than 30.
+Human audit: two reviewers (Nafiz, Lakshmi Mohandas), blinded, on the directed edges (all, or a random 100 if there are more) and
+on 200 rejected units: read but no effect, and not read because no cue matched, weighted by sampling fraction.
