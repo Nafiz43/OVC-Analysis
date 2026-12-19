@@ -888,3 +888,7 @@ Q8_0 build, 31 from the vLLM AWQ build, 25 from both; 0 answers could not be par
 accurate; the human audit must. The round 16 network (old corpus, Ollama Q8_0) is not merged with this one.
 All 39,734 units are read again with vLLM, so that one engine produces every number of this round. Estimated 14 hours on sugaree.
 Rules H33 to H35 do not change.
+- Amendment 2 (2026-12-19, after 1,545 of 39,734 units): 39 units hit the 4,096-token output limit while thinking, and 14 of them
+  failed all three attempts (about 0.9% of the units read). num_predict is raised to 7,000, which fits the 8,192-token context
+  beside a prompt of about 900 tokens. That changes the cache key, so the 1,545 answers are discarded and every unit is read
+  again at the new setting. No other setting changes, and no answer of the discarded run enters any result.

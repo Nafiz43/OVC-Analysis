@@ -317,6 +317,7 @@ def main():
     ap.add_argument("--workers", type=int, default=16)
     ap.add_argument("--limit", type=int, help="only the first N sentences (a trial run)")
     ap.add_argument("--think", action="store_true", help="let the model reason before it answers (slower)")
+    ap.add_argument("--num-predict", type=int, default=4096, help="output tokens per unit; thinking on a long sentence can need more")
     ap.add_argument("--num-ctx", type=int, default=32768, help="Ollama context; 8192 holds one sentence plus its reasoning")
     ap.add_argument("--shuffle", action="store_true", help="read the units in a fixed random order, so a partial run is a random sample")
     ap.add_argument("--uncued-only", action="store_true", help="only units that neither cue set matches (the rest after a cued run)")
@@ -344,7 +345,7 @@ def main():
     cands = cands[: a.limit]
     print(f"{len(links)} links, {len(cands)} text units name both genes of a link "
           f"({sum(c[0].startswith('finding: ') for c in cands)} from findings)")
-    client = llm_client(CODE_DIR / "data" / "causal-llm-cache", think=a.think, num_ctx=a.num_ctx)
+    client = llm_client(CODE_DIR / "data" / "causal-llm-cache", think=a.think, num_ctx=a.num_ctx, num_predict=a.num_predict)
     rows = [r for r in extract(client, a.model, cands, a.workers) if r[1] not in NOT_GENES and r[2] not in NOT_GENES]
 
     a.out.mkdir(parents=True, exist_ok=True)
