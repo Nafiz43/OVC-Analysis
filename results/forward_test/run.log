@@ -1,0 +1,25 @@
+   window      model  train_pairs  train_positives  genes  links   pairs  positives  average_precision  hits_top100    auc
+2019-2020  attention       375446              333   1226   4100  746825        726             0.0444           11 0.9135
+2019-2020 neighbours       375446              333   1226   4100  746825        726             0.0753           21 0.9373
+2021-2022  attention       746825              726   1864   7436 1728880       1649             0.0281           11 0.8935
+2021-2022 neighbours       746825              726   1864   7436 1728880       1649             0.0551           25 0.9145
+2023-2024  attention      1728880             1649   2790  13526 3877129       2009             0.0247           13 0.9360
+2023-2024 neighbours      1728880             1649   2790  13526 3877129       2009             0.0419           20 0.9462
+
+   window                                         stratum   pairs  positives  ap_attention  auc_attention  hits_attention  ap_neighbours  auc_neighbours  hits_neighbours
+2019-2020                                no prior mention  734549        372        0.0183         0.8514               7         0.0332          0.8938               14
+2019-2020                               one prior mention   12276        354        0.0725         0.6901              11         0.1194          0.7815               22
+2019-2020 both genes at or below the median article count  189691         19        0.0079         0.8125               2         0.0085          0.8031                1
+2019-2020                                    no seed gene  735273        612        0.0341         0.9039              13         0.0661          0.9306               20
+2021-2022                                no prior mention 1704378        929        0.0071         0.8272               4         0.0185          0.8626               11
+2021-2022                               one prior mention   24502        720        0.0517         0.6242              11         0.0991          0.7394               26
+2021-2022 both genes at or below the median article count  541687        102        0.0113         0.7905               4         0.0355          0.8188                3
+2021-2022                                    no seed gene 1711293       1477        0.0245         0.8860              12         0.0505          0.9083               26
+2023-2024                                no prior mention 3830529       1164        0.0053         0.9021               0         0.0148          0.9179               10
+2023-2024                               one prior mention   46600        845        0.0466         0.7245              13         0.0761          0.7884               22
+2023-2024 both genes at or below the median article count 1008041         66        0.0211         0.9366               5         0.0238          0.9549                3
+2023-2024                                    no seed gene 3850774       1862        0.0233         0.9342               8         0.0422          0.9445               25
+
+                      test     gain   ci_low  ci_high  p_one_sided  p_holm  pass
+H27 mean average precision  0.02504  0.01708   0.0368      0.00050 0.00100  True
+ H28 total hits in top 100 31.00000 -1.02500  64.0000      0.03298 0.03298 False

@@ -27,7 +27,7 @@ CODONS = {a + b + c for a in "ACGTU" for b in "ACGTU" for c in "ACGTU"}
 NOT_GENES = set("GAPDH ACTB HPRT1 TBP GUSB RPLP0 PPIA UBC".split()) | set(
     "F12 EMD NEB LPA CCK MAF MVD MIP MSC PI3 SP5 SP6 GPI PAM CA3 MIB1 RTCA LSR MUT PGC F11".split())
 METHODS = re.compile(r"^\W*[\d.]*\s*(materials?|patients?|subjects?|experimental)?( and |, | & )?\s*(methods?|materials?|methodology|procedures?|section)\b", re.I)
-TERMS, MAX_GENES = set(), 10 ** 9
+TERMS, MAX_GENES, STRIP = set(), 10 ** 9, False
 
 
 def is_methods(e):
@@ -61,8 +61,10 @@ def genes_in(s, terms):
         if t in terms:
             hit.add(t)
         elif "-" in t:
+            if STRIP:          # sensitivity: IL-6-induced -> IL6 (the locked rule misses it)
+                t = t.rstrip("-")
             j = t.replace("-", "")
-            hit |= {j} if j in terms and not t.endswith("-") else {x for x in t.split("-") if len(x) > 2 and x in terms}
+            hit |= {j} if j in terms and not t.endswith("-") and (len(j) > 2 or not STRIP) else {x for x in t.split("-") if len(x) > 2 and x in terms}
     return hit
 
 
@@ -83,10 +85,12 @@ def main():
     ap.add_argument("--corpus", type=Path, required=True)
     ap.add_argument("--genes", type=Path, required=True)
     ap.add_argument("--max-genes", type=int, help="sensitivity: ignore sentences that name more genes (panel lists)")
+    ap.add_argument("--strip-hyphen", action="store_true", help="sensitivity: also read IL-6-induced as IL6")
     a = ap.parse_args()
-    global MAX_GENES
+    global MAX_GENES, STRIP
+    STRIP = a.strip_hyphen
     MAX_GENES = a.max_genes or MAX_GENES
-    out = a.corpus / (f"pairs_max{a.max_genes}.jsonl" if a.max_genes else "pairs.jsonl")
+    out = a.corpus / (f"pairs_max{a.max_genes}.jsonl" if a.max_genes else "pairs_strip.jsonl" if a.strip_hyphen else "pairs.jsonl")
     TERMS.update({r["gene"].strip() for r in csv.DictReader(a.genes.open())} - AMBIGUOUS_SYMBOLS - CODONS - NOT_GENES)
     jobs = [(a.corpus / "xml" / f"{r['pmcid']}.xml", r["pmid"], int(r["year"])) for r in csv.DictReader((a.corpus / "screening.csv").open())
             if r["include_exclude"] == "include" and r["downloaded"] == "yes"]

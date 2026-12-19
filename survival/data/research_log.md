@@ -920,3 +920,38 @@ Tests: 2,000 gene resamples, the same genes in all windows, scores held fixed. H
 Pass: Holm p < 0.05 and 95% CI above 0.
 Reported only: AUC; strata (no / one prior mention, low attention, no seed gene); the same run without sentences that name
 more than 10 genes (panel lists). Limit: the intervals do not include refit or article sampling.
+
+### Round 29 results (2026-12-19, sugaree)
+- Mean average precision over three windows: attention 0.0324 -> with neighbours 0.0574; gain +0.0250 (95% CI +0.0171 to
+  +0.0368), p = .0005, Holm .001. **H27 PASS.** Positive in every window (0.044 -> 0.075, 0.028 -> 0.055, 0.025 -> 0.042).
+- Positives in the top 100: 11 / 11 / 13 -> 21 / 25 / 20; gain +31 (95% CI -1 to +64), Holm p = .033. The interval
+  holds 0, so **H28 FAIL** by the rule. Say "more in every window, but uncertain"; do not call it significant.
+- Reported: AUC 0.914 / 0.894 / 0.936 -> 0.937 / 0.915 / 0.946. Without sentences of more than 10 genes: H27 +0.0251
+  (CI +0.0156 to +0.0390), H28 +25 (CI -3 to +52). Both genes at or below the median article count: hits 2 / 4 / 5 -> 1 / 3 / 3,
+  so there is no sign of a better shortlist for little-studied genes.
+- Parser faults found after this run: "IL-6-induced" is missed, and "C-6" counts as C6. The locked parser stays the main
+  result. A run with both faults corrected is reported as a sensitivity check (forward_test/strip).
+
+## Round 30: network against STRING and TCGA co-expression on the new corpus (written 2026-12-19, before running)
+Articles up to 2024 only (10,275); 2025-26 stays reserved. Links as in round 29; the export drops the two-letter false hits.
+- **H29.** Neighbours add to the attention model for STRING v12.0 associations (experiments or databases >= 0.4) among the
+  2022 candidates. 5-fold out-of-fold AUC gain, gene bootstrap 2,000. This refits the model to STRING labels, as H2 did.
+- **H30.** Links have higher mean |r| in TCGA-OV than 1,000 degree-preserving rewired networks (as H5).
+- **H30b.** H30 holds in the network built without the articles that name TCGA (3,218 of 10,275).
+Pass: one-sided p < 0.05 after Holm x3 (H29 also CI above 0). Reported: without same-prefix pairs; modules vs STRING and Reactome.
+
+## Round 31: do the top-ranked pairs have tumour support? (written 2026-12-19; no GSE9891 expression value has been read)
+Known: sample and probe descriptions of GSE9891 only. 285 samples, one per patient; the malignant serous subset is used.
+Corpus: articles up to 2024 without the 1,724 that name GSE9891, Tothill, AOCS, Kaplan-Meier Plotter, CSIOVDB,
+curatedOvarianData or Oncomine anywhere, references included. Train at cutoff 2020, rank at 2022 (round 29 models). Both
+rankings keep only pairs whose genes have a probe on GPL570. The top 100 of each model and the matched controls are
+committed to git before the expression values are read. Probe per gene: highest mean.
+- **H31 (primary).** Mean |Pearson r| of the neighbour model's top 100 minus the attention model's top 100 is above 0 in GSE9891.
+  Interval: 2,000 patient resamples, paired. Pass: 95% CI above 0.
+- **H31b.** Each neighbour pick against up to five lower-ranked pairs matched on prior mention, article counts, degrees and
+  recent articles (caliper 0.25 SD). Interval: 2,000 gene resamples. Pass: 95% CI above 0.
+- **H32 (robustness).** As H31 in TCGA-OV, after a rebuild without the articles that name TCGA.
+Reported: leave each gene with 5 or more pairs out; without same-prefix pairs; without pairs within 10 Mb; pairs with no later
+mention; purity (ABSOLUTE) and subtype adjustment in TCGA-OV; STRING experimental share.
+Decision for the paper (Filkov's plan): if H31 passes, report its size with supported and failed examples; if only the
+ranking improves, lead with research attention; if the interval is wide, report the range.
