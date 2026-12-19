@@ -169,8 +169,8 @@ def main():
         # without same-family links, whose symbols share the first 3 characters)
         A = np.abs(C)
         for label, keep in (("all links", lambda u, v: True), ("no same-family links", lambda u, v: u[:3] != v[:3])):
-            mean_r = lambda E: np.mean([A[ci[u], ci[v]] for u, v in E if u in ci and v in ci and keep(u, v)])
-            real_r, null_r = mean_r(G.edges()), np.array([mean_r(E) for E in rewired])
+            link_r = lambda E: np.mean([A[ci[u], ci[v]] for u, v in E if u in ci and v in ci and keep(u, v)])
+            real_r, null_r = link_r(G.edges()), np.array([link_r(E) for E in rewired])
             print(f"Co-expression, {label}: mean |r| {real_r:.3f}; rewired {null_r.mean():.3f} (max {null_r.max():.3f}); "
                   f"p = {((null_r >= real_r).sum() + 1) / (len(null_r) + 1):.3f}")
         wdeg = pd.Series(dict(G.degree(weight="weight")))[cols]

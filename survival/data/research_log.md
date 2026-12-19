@@ -990,3 +990,15 @@ explorer page, no Methods or reference text. Units are read in a fixed random or
   a feature. Effects marked experiment are scored separately, and only described if a window has fewer than 30.
 Human audit: two reviewers (Nafiz, Lakshmi Mohandas), blinded, on the directed edges (all, or a random 100 if there are more) and
 on 200 rejected units: read but no effect, and not read because no cue matched, weighted by sampling fraction.
+
+### Round 32 amendment: the serving engine (written 2026-12-19, before the full run; 96 pilot answers of each engine were compared)
+The extraction now runs on vLLM 0.31.0 with cyankiwi/Qwen3.8-27B-AWQ-INT4 (revision e3a70090, an AWQ 4-bit build of
+Qwen/Qwen3.8-27B, apache-2.0), 8,192-token context, temperature 0, thinking on, prefix caching on. Reason: measured throughput
+on the same 96 sentences on sugaree's A100 was about 250 answers per hour with Ollama (its parallel slots did not work) and
+2,931 per hour with vLLM. An Ollama-shaped shim keeps the client and its cache keys unchanged.
+Engine comparison, same 96 sentences, same prompt: 91 of 96 gave the same set of effects; 37 effects from Ollama's
+Q8_0 build, 31 from the vLLM AWQ build, 25 from both; 0 answers could not be parsed. The differences are in long gene lists
+(for example 5 STAT3 pairs called "activates" by one and "unsigned" by the other). The sample cannot say which build is more
+accurate; the human audit must. The round 16 network (old corpus, Ollama Q8_0) is not merged with this one.
+All 39,734 units are read again with vLLM, so that one engine produces every number of this round. Estimated 14 hours on sugaree.
+Rules H33 to H35 do not change.
