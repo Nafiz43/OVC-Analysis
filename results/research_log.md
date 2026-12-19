@@ -782,3 +782,27 @@ when the title did not name the ovary), 99 on topic; 40 of 40 test articles had 
 outcome was computed. A human check of the sample is still open.
 Screen: 46,607 records; 12,791 included. E6 18,654, E2 9,427, E5 3,232, E1 1,697, E4 501, E3 304, E7 1.
 Limits: open-access articles only; 2026 is not complete in PubMed; MeSH indexing lags for recent articles.
+
+### Round 28 result: why 305 and 1,191 positives (2026-12-19)
+Old corpus, cutoff 2022, counts only. Splitter that cuts at PDF line breaks: 124,487 candidates, 305 positives.
+Splitter that joins them first (react-gpt b880a07): 189,289 candidates, 1,191 positives. Everything else equal.
+The line-break join is the full cause. Locked from here on: the joining splitter, on PMC XML text.
+Corpus accepted by Nafiz 2026-12-19: 12,791 included, 12,779 with full text (12 have no text body and are skipped).
+
+## Round 29: forward-in-time test on the new corpus (written 2026-12-19, before any model is fitted or any pair outcome is counted)
+Text: title, abstract, body paragraphs and figure captions. No Methods, tables, references or supplements.
+Genes: 17,463 TCGA symbols minus codons, the react-gpt ambiguous list, 8 reference genes and 21 symbols that mostly name
+reagents, suppliers or other things (code/gene_pairs.py). That list was set on gene counts up to 2018 only.
+Link = same sentence in >= 2 articles. Known before writing: network size up to 2016 / 2018 / 2020 / 2022 =
+870 / 1,226 / 1,864 / 2,790 genes and 2,569 / 4,100 / 7,436 / 13,526 links.
+Design: cutoffs c = 2018, 2020, 2022; outcomes in 2019-20, 2021-22, 2023-24. Candidates: all pairs of network genes unlinked at c.
+Positive: >= 2 articles in the window; zero or one is negative. Model: logistic regression trained at cutoff c-2,
+whose outcomes are known at c, then frozen. 2025-26 stays reserved and is not looked at.
+- Attention model: both genes' article count, degree, articles in the last two years and growth; the pair's one prior article and its age.
+- Neighbour model: the same plus shared neighbours, Adamic-Adar, resource allocation.
+Tests: 2,000 gene resamples, the same genes in all windows, scores held fixed. Holm over the two.
+- **H27 (primary).** Mean average precision over the three windows is higher for the neighbour model.
+- **H28.** Total positives in the top 100 over the three windows is higher for the neighbour model.
+Pass: Holm p < 0.05 and 95% CI above 0.
+Reported only: AUC; strata (no / one prior mention, low attention, no seed gene); the same run without sentences that name
+more than 10 genes (panel lists). Limit: the intervals do not include refit or article sampling.
