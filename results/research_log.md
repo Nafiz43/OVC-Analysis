@@ -1101,3 +1101,14 @@ background, 1,011 hypothesis) from 1,889 articles. They give 2,226 directed edge
 - **H22r, change before any result:** the activates edges now name 883 genes. Two features per gene for 299 patients does not converge in the
   ridge Cox model, and I stopped the run before it wrote a score. New rule, set on panel size only: genes of activates edges stated in 6 or
   more articles (60 edges, 75 genes; the old panel had 82). Null and pass rule of round 24 do not change.
+
+### Round 33 results, part 3 (2026-12-20)
+- **S3r FAIL.** ABMIL macro AUC: none 0.810, literature 0.819, random 0.817, Reactome 0.821. Literature - random +0.0017 (95% CI -0.0052 to
+  +0.0087), p = .33. Reported: literature - none +0.0088 (CI -0.0010 to +0.0189). Holm over S2r, S2br, S3r: nothing passes.
+- **H22r FAIL.** 75 genes, OS C-index 0.618; clinical only 0.622; random panels median 0.616, 95th percentile 0.629, p = .42. PFS 0.538 vs 0.554
+  and DSS 0.586 vs 0.622 for clinical only.
+- **Weighted model r (reported), OS:** all 3,452 genes with equal penalty 0.615; best metric (degree) 0.615; clinical only 0.622. No metric beats
+  random weightings (smallest p = .55). PFS, DSS, platinum and subtype still run.
+- Descriptive, after a co-author question: STRING associations in the top 100 of H29: 18 with neighbours, 5 without (1,000: 196 vs 61).
+- Human audit sheets made with code/audit_sheets.py: 100 of 2,226 edges, 100 of 33,899 units read without an effect, 100 of 27,405 units without
+  a cue. Not yet judged.
