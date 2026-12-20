@@ -763,6 +763,120 @@ Null: 500 random 10-gene panels, median C 0.519, 95th percentile 0.564.
   TCGA articles do not do better either. No sign of circularity, and no prognostic signal in any group.
   The T1 panels (EGFR, BRAF, ERBB2, ALK, MET ...) are mostly lung and colon cancer drivers.
 
+## Round 26: pre-registered test of the causal forecast on new cutoffs (written 2026-12-09, before running)
+Round 20 reported, but did not test, that co-mention structure forecasts new causal links beyond the
+pair's prior co-mention count (mean AUC 0.633 -> 0.858, splits 2020 to 2025). This round tests that
+claim on cutoffs that no causal-link model has seen: 2016, 2017, 2018 and 2019 (2015 has only 9 new
+pairs). Same script, candidates, labels, features and model as rounds 18 and 20
+(code/causal_vs_comention_links.py --splits 2016-2019 --out results/causal_network/round26).
+Gene list: symbols in both TCGA-OV mRNA and CNA headers (17,463); it reproduces the round 18 2020
+counts exactly (3,285 candidates, 36 new).
+Known before writing (counts only, no model fit): candidates / new causal pairs per cutoff:
+2016 1,239 / 27; 2017 1,672 / 26; 2018 2,131 / 31; 2019 2,696 / 33.
+- **H24 (primary).** New causal links: AUC(popularity + prior co-mention count + co-mention structure)
+  minus AUC(popularity + prior co-mention count), mean over the 4 cutoffs > 0. One-sided gene-bootstrap
+  p < 0.05 (1,000 resamples, as H18), and the gain is positive at 3 or more of the 4 cutoffs.
+- **H24b.** As H24 with the pair's co-mention count after the cutoff added to the baseline (the H18
+  control on the new cutoffs). Pass: one-sided gene-bootstrap p < 0.05.
+- Holm x2 over H24, H24b.
+Limits written now: the cutoffs are new, but the corpus is not. A pair with its first stated effect
+after 2020 is a positive here and in rounds 18 to 20, so the labels overlap. The features and model
+were chosen on 2020 to 2025. The early networks are small (127 to 269 genes up to 2017 to 2019). A
+fully independent test needs articles from after 2026 or another corpus.
+My expectation: H24 pass; H24b fail (as H18).
+- Round 26 results (2026-12-09; run on the Mac, 33 s; sugaree was not reachable). Candidates and new
+  pairs match the counts written above. New causal links, mean over 2016 to 2019:
+  **H24 PASS.** popularity + prior co-mention count 0.656 -> 0.845 with co-mention structure, gain
+  +0.1896 (95% CI +0.0201 to +0.4249), one-sided p = 0.0150 (Holm 0.030), higher in 4 of 4 cutoffs.
+  **H24b FAIL.** with the later count in the baseline: 0.797 -> 0.879, gain +0.0826 (95% CI -0.0115
+  to +0.1990), p = 0.0509 (Holm 0.0509), higher in 4 of 4 cutoffs.
+  Also printed (same models as rounds 18 to 22): popularity 0.684, + co-mention structure 0.844,
+  + causal structure 0.741 (0 of 4 above co-mention), both 0.843, merged 0.844.
+  Reading: the round 20 forecast now holds as a pre-registered result on cutoffs that no causal-link
+  model had seen: co-mention structure, from earlier papers only, forecasts which links later get a
+  stated effect beyond the pair's prior co-mention count. Beyond later discussion the gain is larger
+  than at 2020 to 2025 (+0.083 vs +0.018) and positive at every cutoff, but it misses the rule
+  (p = 0.051). The labels overlap with rounds 18 to 20, so this is not an independent corpus.
+  Files: results/causal_network/round26/.
+
+## Round 27: SemMedDB as an outside outcome and baseline (written 2026-12-09, before any SemMedDB data was downloaded)
+Question: does our co-mention network forecast new gene links in the wider literature, beyond
+PubMed-wide gene popularity and beyond a network built from all of MEDLINE? Choices made with Nafiz
+(2026-12-09): SemMedDB, cutoffs 2016 to 2022, H1 and H2 outcomes split by predicate type, our 4,011
+articles kept in the labels, main claim "ours adds beyond SemMedDB".
+Data: SemMedDB semmedVER43 (final release; MEDLINE baseline 2022 + updates to 2024-05-08), tables
+PREDICATION and CITATIONS. The UMLS licence request was submitted on 2026-12-09; this rule is written
+before the files exist on any of our machines.
+- Genes. Subject and object concepts with a gene semantic type (gngm; aapp only if it carries an Entrez
+  Gene ID), mapped by Entrez Gene ID to human symbols (NCBI gene_info, taxon 9606). If an Entrez ID is
+  missing, an exact match of the concept name to a symbol is used. Only symbols in the vocabulary of
+  rounds 18 to 26 (the same filters) are kept. Self pairs are dropped. Year = CITATIONS PYEAR.
+- SemMedDB link (H1 type): any predicate between the two genes, either direction, in a citation.
+  SemMedDB effect (H2 type): INHIBITS, STIMULATES, CAUSES, AUGMENTS or DISRUPTS, either direction.
+- Features at cutoff x (citations up to x only): PubMed-wide popularity = SemMedDB citations naming
+  each gene; SemMedDB structure = degree of each gene, common neighbours, Adamic-Adar and resource
+  allocation in the SemMedDB gene graph (link = 2+ citations); our structure = the same five features in
+  our co-mention network up to x (rounds 18 to 26). Pair columns as before; log1p; class-balanced
+  logistic regression; 5-fold out-of-fold AUC; mean over the 7 cutoffs 2016 to 2022.
+- Candidates and labels, H1 type: pairs of genes that are both in our co-mention network up to x, with no
+  link in our network and no SemMedDB link up to x. Positive = SemMedDB link in 2+ distinct citations
+  after x (to 2024); negative = none after x; exactly one later citation is left out (as H1).
+- Candidates and labels, H2 type: our full-corpus co-mention links (as rounds 18 to 26) with no SemMedDB
+  effect up to x. Positive = SemMedDB effect in 1+ citation after x; negative = none.
+- **H25 (stronger popularity).** H1 type: AUC(PubMed-wide popularity + our structure) minus
+  AUC(PubMed-wide popularity), mean over cutoffs.
+- **H26 (main: ours adds beyond SemMedDB).** H1 type: AUC(PubMed-wide popularity + SemMedDB structure +
+  our structure) minus AUC(PubMed-wide popularity + SemMedDB structure).
+- **H26b.** As H26 for the H2 type, with the pair's prior co-mention count in our corpus in both models.
+- Pass rule for each: mean gain > 0 with one-sided gene-bootstrap p < 0.05 (1,000 resamples, pair weight =
+  product of the genes' counts, as H18) and a positive gain at 5 or more of the 7 cutoffs. Holm x3.
+- Reported, not tested: head-to-head mean AUCs (PubMed-wide popularity alone; + SemMedDB structure;
+  + our structure; our corpus popularity + our structure), and the number of candidates and positives
+  per cutoff.
+Limits written now: our articles stay in the SemMedDB labels, so the outcome is not independent of our
+corpus; SemMedDB covers titles and abstracts only and SemRep precision is modest; follow-up ends in
+May 2024, so the 2022 cutoff has about 1.4 years; a link in SemMedDB is literature attention, not
+biology. Any change forced by the data format (for example gene coding) is logged here before the run.
+My expectation: H25 pass; H26 small or fail (SemMedDB structure carries most of the signal); H26b fail.
+- Round 27 data-format decisions (2026-12-10, after the download and the gene mapping counts, before any
+  model fit). Files: the MySQL dumps semmedVER43_2024_R_PREDICATION.sql.gz and _CITATIONS.sql.gz (same
+  content as the CSV files), parsed by code/semmeddb_extract.py: 130,480,189 of 130,480,195 predications
+  and 37,233,341 of 37,233,341 citations read; 29,109,382 predications have a gngm or aapp argument.
+  Gene list: the round 26 list (symbols in both TCGA-OV mRNA and CNA headers, 17,463; read_genes drops
+  the 50 ambiguous symbols, as before). Some well-known genes are not in it (for example PTEN, TGFB1,
+  MTOR), and none of them are in our 900-gene network either.
+  Entrez IDs map with NCBI Homo_sapiens.gene_info (downloaded 2026-12-10). Argument rows: one Entrez ID
+  mapped to a list symbol 9,972,835; several Entrez IDs with exactly one list symbol 255,612 (kept);
+  several list symbols 827,322 (dropped: an argument that maps to more than one gene is left out);
+  Entrez ID not on the list 1,743,072; gngm with no Entrez ID: 74 rows match a symbol by name,
+  3,831,284 do not; aapp with no Entrez ID 16,521,121 (dropped, as the rule says).
+  "No SemMedDB link up to x" for H1-type candidates means no citation up to x with any predicate between
+  the two genes (stricter than the 2+ citations of a graph link). Labels count citations with PYEAR from
+  x+1 to 2024 (some PYEAR values are invalid, up to 5664; they are dropped). H2-type candidates keep the
+  rounds 18 to 26 restriction that both genes are in our network up to x. The bootstrap keeps the
+  out-of-fold predictions fixed and resamples the genes of the candidate pairs (as H18). Pass uses the
+  Holm-adjusted p. Code: code/semmeddb_baseline.py.
+- Round 27 results (2026-12-10, sugaree, about 15 min). 3,902 articles with a year; SemMedDB mapped to
+  15,387 list genes in 3,230,025 citations, 187,803 gene pairs (413,637 pair citations, 187,162 with an
+  effect). Candidates / new per cutoff 2016 to 2022, H1 type: 4,073/78, 6,126/66, 18,547/78,
+  31,130/77, 72,253/81, 125,521/58, 187,775/23; H2 type: 915/99, 1,277/87, 1,613/65, 2,043/63,
+  2,477/59, 2,833/45, 3,007/27.
+  **H25 FAIL.** H1 type, PubMed-wide popularity 0.850 -> 0.862 with our structure, gain +0.0113 (95% CI
+  -0.0079 to +0.0296), p = 0.127 (Holm 0.202), positive at 6 of 7 cutoffs.
+  **H26 FAIL.** popularity + SemMedDB structure 0.863 -> 0.874 with our structure, gain +0.0111 (95% CI
+  -0.0070 to +0.0279), p = 0.101 (Holm 0.202), positive at 5 of 7 (gains near zero from 2019 on).
+  **H26b FAIL.** H2 type, popularity + SemMedDB structure + prior co-mention count 0.718 -> 0.763 with our
+  structure, gain +0.0445 (95% CI -0.0119 to +0.1194), p = 0.065 (Holm 0.195), positive at 7 of 7.
+  Reported, not tested (mean AUC): H1 type: PubMed-wide popularity 0.850, + SemMedDB structure 0.863,
+  + our structure 0.862, + both 0.874, our corpus popularity + our structure 0.749. H2 type: 0.700,
+  0.711, 0.754, 0.764, 0.618.
+  Reading: against a PubMed-wide popularity baseline, our network adds little to the forecast of new
+  SemMedDB links (+0.011, not significant), and the round 1 to 26 gains over our own corpus popularity
+  do not carry over to this stronger baseline. SemMedDB structure and our structure add about the same
+  amount, and our structure adds about +0.011 on top of SemMedDB structure. For new SemMedDB effects on our links the gain is larger and positive at every cutoff, but it
+  misses the rule. My expectation was H25 pass, H26 small or fail, H26b fail; H25 was wrong.
+  Files: results/semmeddb/round27/ (SemMedDB rows are not in the repo; UMLS licence).
+
 ## Round 28: new ovarian cancer corpus from a documented PubMed search (written 2026-12-19, before any network or model is built from it)
 Why: the corpus of 4,011 articles is not an ovarian cancer corpus. 3,088 articles came from a search for
 H&E image and lung, breast and prostate biomarker papers. Only 972 of 4,011 name "ovar" in the first
@@ -892,3 +1006,98 @@ Rules H33 to H35 do not change.
   failed all three attempts (about 0.9% of the units read). num_predict is raised to 7,000, which fits the 8,192-token context
   beside a prompt of about 900 tokens. That changes the cache key, so the 1,545 answers are discarded and every unit is read
   again at the new setting. No other setting changes, and no answer of the discarded run enters any result.
+- Amendment 3 (2026-12-19, after 5 of 20 shards on sugaree): the remaining shards are split across two servers. Shards 0 to 11
+  run on sugaree, shards 12 to 19 on jackstraw. Reason: a second job holds 8.8 GB of sugaree's GPU, which cut the rate to about
+  860 answers per hour. Jackstraw gets the same engine: vLLM 0.31.0, the same model snapshot e3a70090, the same context of 8,192,
+  num_predict 7,000, temperature 0, thinking on, and the same shim, so every cache key and the recorded engine string stay equal.
+  No rule and no setting of the extraction changes.
+
+### Round 33 (written 2026-12-19, before the runs): the panel studies again on the new corpus
+The corpus changed (46,607 records screened, 12,791 included, 12,779 downloaded from PMC; see round 29). Every test below
+keeps its original rule, its original data and its original pass rule. Only the input network changes: modules, tiers and
+distance rings now come from the new co-mention network (3,452 genes and 20,145 links at the 2024 cutoff, 70 modules).
+- **H3r** = H3 of round 1, with the new tiers. Pass rule of round 1.
+- **H7r, H7cr, H7dr** = H7, H7c, H7d of rounds 4 and 8, with the new rings. Pass rules of those rounds, Holm x3 over the three.
+- **S2r, S2br, S3r** = S2, S2b, S3 of round 5, with the new modules. The slides, tiles, encoder, folds and seeds do not change,
+  so S1 is not run again (it does not depend on the corpus); its result of round 5 stands.
+- **S6r, S6br** = S6 and S6b of round 8, with the new network.
+- **Module validation again** = round 26 rules (Louvain modules, degree-preserving rewiring null, Reactome enrichment).
+A test that passed on the old corpus and fails now is reported as a failure. No rule, null model, fold or seed changes.
+- Round 33 amendment 1 (2026-12-19, before the S6r rerun): the matched null of S4, S5 and S6 takes 3 non-network genes per
+  network gene from the same bin. The new network holds 3,452 of about 17,000 eligible genes, so some connectivity x
+  eta-squared bins hold fewer non-network genes than that. Rule now: take every remaining gene of the bin when 3 per gene is
+  not available, and report how many genes the null is short. Nothing else changes. On the old corpus (900 network genes) the
+  bins were large enough, so this rule did not apply there.
+
+### Round 33 results, part 1 (2026-12-19, sugaree; new corpus, old rules)
+- **H7r PASS (exploratory, as H7).** 2,965 eligible ring genes. Median macro AUC: rings T1-T3 0.8915 (IQR 0.8725-0.9066),
+  random 0.8415 (p 1.1e-41), SD-matched 0.8497 (p 5.4e-31), connectivity-matched 0.8621 (p 1e-23). Clinical only 0.5804.
+- **H7cr PASS.** After 1,500 top subtype-associated genes are removed (531 of them ring genes): rings 0.8136, random 0.7934
+  (p 3e-18), SD-matched 0.7986 (p 7.3e-13), connectivity-matched 0.7987 (p 4.9e-11).
+- **H7dr PASS** (the connectivity-matched arm above). Holm x3 over H7cr, H7dr, S6r: every p stays far below 0.05.
+- **S2r FAIL.** 70 modules with >= 3 genes. Median out-of-fold r: literature 0.254, size-matched random 0.281 (p .49).
+- **S2br FAIL.** Co-expression-matched sets 0.451 against 0.254 (p 1).
+- **S4r PASS.** Network genes r 0.192 (n 3,452) against SD-matched others 0.161 (n 9,774), p 2.4e-19.
+  **S4br PASS** (Spearman of weighted degree with r 0.132, p 2.9e-15) and **S4cr PASS** (SD removed, 0.131, p 5.7e-15).
+- **S6r PASS.** Network genes keep the gap when the null matches connectivity and subtype eta-squared.
+  Median subtype eta-squared: network 0.074 against others 0.047. **S6br (reported):** within-subtype r 0.063 against 0.028.
+- **Module survival FAIL.** 0 of 70 modules beat random gene sets of the same size (BH q < 0.05, TCGA-OV overall survival).
+- **H3r: PFS 0 of 3, DSS 0 of 3, platinum 0 of 3, subtype 3 of 3.** Subtype, clinical-only score 0.580, 500 null panels,
+  30-gene panels: proximity 0.8929 (gain 0.052, q .034), hubs 0.9158 (gain 0.075, q .018), bridges 0.9020 (gain 0.061, q .020).
+  The control (random ranking) reached 0.8772, gain 0.036, p .140, so it does not pass and the level is not flagged. After Holm
+  over the four targets the three q values are .072, .060 and .068, all below the gate's 0.1. **H3r PASSES on subtype.**
+  This differs from round 3, where the control also beat random genes and the gate flagged the level. Level 2 for subtype now runs.
+- Reported, not part of H3: with the new tiers and clinical covariates, the T0+T1+T2 panel reached an out-of-fold C-index of
+  0.630 for overall survival against a random-panel median of 0.616 (p .009, 1,000 null panels, mRNA and CNA, 299 patients).
+- Round 32 amendment 4 (2026-12-20, during the merge): my first merge run had no OLLAMA_HOST, so react-gpt used its default
+  endpoint http://localhost:11434, where another project's Ollama server runs. The run therefore made 107 answers with the wrong
+  engine. Those answers have a different cache key (the endpoint is part of the key), so no correct-engine result could read
+  them, and I deleted all 107 files. The cache holds 42,723 files again, every one of them from vLLM 0.31.0 with the
+  snapshot e3a70090. The merge runs again with OLLAMA_HOST=127.0.0.1:11500. No rule changes.
+
+### Corrections to rounds 32 and 33, and the rest of the plan (written 2026-12-20, before the runs named here)
+Corrections:
+- Round 33, part 1 gave "S4r 0.192 vs 0.161, p 2.4e-19" as the SD-matched test. That line came from the S6 run, so its null is matched
+  on connectivity and subtype eta-squared. It is the **S6r** result. S4r and S5r had not been run. They run now.
+- Amendment 1 lets short bins enter with fewer null genes. Those bins can hold the well-predicted genes, so the pooled test can favour
+  the network. S4r, S5r and S6r now also report a rank test inside the bins (van Elteren) and a null median reweighted to the
+  network's bin mix. S6r passes only if the stratified p is also below 0.05 after Holm.
+- H3r, Level 2: the best configuration is PageRank, sentence links in 4 or more articles (Level 3: macro AUC 0.941). Level 3: 16 of the
+  20 random-seed sets also beat random genes at p < .05 (AUC 0.865 to 0.941). Most of the subtype signal is thus a property of
+  hub genes in the network, not of the ten seeds. The random-ranking control missed the flag rule by p = .140 against 0.1.
+- Round 32: 39,734 units was the count before the last parser fix in the export. The final count is 42,073. The cache held about 41,830 answers
+  (all vLLM) and 890 error records, not 42,723 answers.
+- Round 32, merge: the merge run gave units that had failed a new set of attempts. I stopped it and deleted its 20 new files. The final merge
+  reads the cache with the model server off: a unit that failed three attempts in its shard stays failed.
+- Holm over H29, H30, H30b: p .0005, .001, .001 -> .0015, .002, .002. **H30b PASS** (links 0.214 vs rewired 0.126). All three pass.
+Still to run, old rules, new network:
+- **S3r** (rule of round 5). Holm x3 over S2r, S2br, S3r.
+- **Weighted model r**: the network-weighted penalty model of round 3 for OS, PFS, DSS, platinum and subtype. Reported, as before.
+- **H22r** = H22 of round 24, genes of the new "activates" edges. **H23r** = H23 of round 25, new corpus.
+- H33 to H35 as written in round 32.
+Not run again: H1, H4, H8 to H11, H15 to H24. They use the retrospective design (labels of the same period in training), which the
+forward test of round 29 and H35 replace. Round 27 (SemMedDB) tested the old network and is not a result of the new one.
+
+### Round 32 results (2026-12-20, sugaree)
+Merge: 42,073 units, 157 failed all three attempts (0.4%). 11,862 stated effects; 8,925 lie on a co-mention link (4,646 experiment, 3,268 cited or
+background, 1,011 hypothesis) from 1,889 articles. They give 2,226 directed edges on 2,064 of 20,145 links (10.2%): 1,463 activates,
+463 inhibits, 255 unsigned, 45 conflicting. 1,239 edges have an experiment statement, 155 rest on hypotheses only, 1,532 on one article.
+- **H33a PASS.** Direction agrees on 536 of 677 edges (79.2%), p = 2.2e-55. **H33b PASS.** Sign agrees on 416 of 460 (90.4%), p = 2.4e-77.
+  **H33c PASS.** 750 of 2,064 links with an effect are in OmniPath, against 1,849 of 18,081 others; CMH z = 30.6, p = 1.2e-205. Holm x3: all pass.
+- **H34a PASS.** Median r 0.112 (activates, n 1,463) vs 0.048 (inhibits, n 463), Holm p = 1.6e-9. But only 38% of inhibits edges have r < 0.
+- **H34b PASS, very small.** 299 patients, 1,870 signed edges (56 of 1,926 dropped for correlated copy number): signed copy-number correlation
+  +0.0048 in the stated direction, -0.0052 in reverse, Holm p = 1.3e-4.
+- **H34c FAIL, opposite direction.** Links with a signed effect have lower mean |r| (0.196) than other links (0.258), p = 1.0.
+- **H35 FAIL.** Mean AP over three windows: gain +0.0003 (95% CI -0.0177 to +0.0158), p = .51. Positives 76 / 94 / 107 of 3,617 / 6,545 / 12,058.
+  AP 0.076 -> 0.083, 0.055 -> 0.049, 0.022 -> 0.021; hits in the top 100: 8/10/4 -> 10/5/2. Experiment statements only (27 / 47 / 48 positives):
+  gain +0.0060 (CI -0.0080 to +0.0668), p = .24.
+  Reading: the old claim that network structure helps rank later reports of effects (H24) does not hold in a forward test on this corpus.
+
+### Round 33 results, part 2 (2026-12-20)
+- **S4r PASS.** 0.192 vs 0.136 (SD bins, 10,356 null genes), p 4.5e-59; stratified p 1.3e-63. **S5r PASS.** 0.192 vs 0.156; stratified null median
+  0.157, p 4.7e-45. **S6r PASS.** 0.192 vs 0.161 pooled, but 0.173 when the null is reweighted to the network's bins; stratified p 1.3e-23.
+  Report the reweighted medians: the pooled null made the S6 gap too large (0.031 instead of 0.019). Gaps: 0.056, 0.035, 0.019.
+- **H23r FAIL.** Tiers without TCGA articles (7,691): T1 0.536 (p .28), T2 0.478 (p .93), T3 0.502 (p .74); random median 0.519.
+- **H22r, change before any result:** the activates edges now name 883 genes. Two features per gene for 299 patients does not converge in the
+  ridge Cox model, and I stopped the run before it wrote a score. New rule, set on panel size only: genes of activates edges stated in 6 or
+  more articles (60 edges, 75 genes; the old panel had 82). Null and pass rule of round 24 do not change.

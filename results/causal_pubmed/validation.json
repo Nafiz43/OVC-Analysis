@@ -1,0 +1,78 @@
+{
+  "C2_direction": {
+    "n": 677,
+    "agree": 536,
+    "fraction": 0.792,
+    "p": 2.2260414966231758e-55,
+    "p_holm": 2.2260414966231758e-55,
+    "pass": "True"
+  },
+  "C3_sign": {
+    "n": 460,
+    "agree": 416,
+    "fraction": 0.904,
+    "p": 2.446376239973021e-77,
+    "p_holm": 4.892752479946042e-77,
+    "pass": "True"
+  },
+  "C4_enrichment": {
+    "causal_in_ref": "750/2064",
+    "other_in_ref": "1849/18081",
+    "strata": [
+      [
+        131,
+        299,
+        508,
+        3091
+      ],
+      [
+        59,
+        229,
+        218,
+        3523
+      ],
+      [
+        75,
+        193,
+        286,
+        3475
+      ],
+      [
+        152,
+        267,
+        364,
+        3246
+      ],
+      [
+        333,
+        326,
+        473,
+        2897
+      ]
+    ],
+    "cmh_z": 30.58,
+    "p": 1.181311327169932e-205,
+    "p_holm": 3.5439339815097964e-205,
+    "pass": true
+  },
+  "C1": {
+    "links": 20145,
+    "linked": 2064,
+    "edges": 2226,
+    "signs": {
+      "activates": 1463,
+      "inhibits": 463,
+      "unsigned": 255,
+      "conflicting": 45
+    },
+    "experiment_edges": 1239,
+    "one_article": 1532,
+    "statements": 11862,
+    "evidence": {
+      "experiment": 6767,
+      "cited_or_background": 3826,
+      "hypothesis": 1269
+    },
+    "hypothesis_only": 155
+  }
+}

@@ -1,0 +1,50 @@
+{
+ "T0": [
+  "TP53",
+  "BRCA1",
+  "BRCA2",
+  "PIK3CA",
+  "KRAS",
+  "ARID1A",
+  "CCNE1",
+  "MYC",
+  "NF1",
+  "RB1"
+ ],
+ "T1": [
+  "ATM",
+  "PALB2",
+  "BRAF",
+  "CHEK2",
+  "BRIP1",
+  "RAD51",
+  "ERBB2",
+  "CDK12",
+  "MLH1",
+  "CTNNB1"
+ ],
+ "T2": [
+  "MMP7",
+  "CXCL13",
+  "CD163",
+  "MMP1",
+  "CXCR3",
+  "CD19",
+  "COL5A1",
+  "FAP",
+  "YTHDF2",
+  "BUB1"
+ ],
+ "T3": [
+  "CD63",
+  "LAMB3",
+  "TNFSF9",
+  "CPT1A",
+  "TIRAP",
+  "ITGB7",
+  "NOS3",
+  "BANK1",
+  "C5AR1",
+  "ITGA10"
+ ]
+}
