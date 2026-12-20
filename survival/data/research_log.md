@@ -1049,3 +1049,8 @@ A test that passed on the old corpus and fails now is reported as a failure. No 
   This differs from round 3, where the control also beat random genes and the gate flagged the level. Level 2 for subtype now runs.
 - Reported, not part of H3: with the new tiers and clinical covariates, the T0+T1+T2 panel reached an out-of-fold C-index of
   0.630 for overall survival against a random-panel median of 0.616 (p .009, 1,000 null panels, mRNA and CNA, 299 patients).
+- Round 32 amendment 4 (2026-12-20, during the merge): my first merge run had no OLLAMA_HOST, so react-gpt used its default
+  endpoint http://localhost:11434, where another project's Ollama server runs. The run therefore made 107 answers with the wrong
+  engine. Those answers have a different cache key (the endpoint is part of the key), so no correct-engine result could read
+  them, and I deleted all 107 files. The cache holds 42,723 files again, every one of them from vLLM 0.31.0 with the
+  snapshot e3a70090. The merge runs again with OLLAMA_HOST=127.0.0.1:11500. No rule changes.
