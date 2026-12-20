@@ -1077,3 +1077,27 @@ Still to run, old rules, new network:
 - H33 to H35 as written in round 32.
 Not run again: H1, H4, H8 to H11, H15 to H24. They use the retrospective design (labels of the same period in training), which the
 forward test of round 29 and H35 replace. Round 27 (SemMedDB) tested the old network and is not a result of the new one.
+
+### Round 32 results (2026-12-20, sugaree)
+Merge: 42,073 units, 157 failed all three attempts (0.4%). 11,862 stated effects; 8,925 lie on a co-mention link (4,646 experiment, 3,268 cited or
+background, 1,011 hypothesis) from 1,889 articles. They give 2,226 directed edges on 2,064 of 20,145 links (10.2%): 1,463 activates,
+463 inhibits, 255 unsigned, 45 conflicting. 1,239 edges have an experiment statement, 155 rest on hypotheses only, 1,532 on one article.
+- **H33a PASS.** Direction agrees on 536 of 677 edges (79.2%), p = 2.2e-55. **H33b PASS.** Sign agrees on 416 of 460 (90.4%), p = 2.4e-77.
+  **H33c PASS.** 750 of 2,064 links with an effect are in OmniPath, against 1,849 of 18,081 others; CMH z = 30.6, p = 1.2e-205. Holm x3: all pass.
+- **H34a PASS.** Median r 0.112 (activates, n 1,463) vs 0.048 (inhibits, n 463), Holm p = 1.6e-9. But only 38% of inhibits edges have r < 0.
+- **H34b PASS, very small.** 299 patients, 1,870 signed edges (56 of 1,926 dropped for correlated copy number): signed copy-number correlation
+  +0.0048 in the stated direction, -0.0052 in reverse, Holm p = 1.3e-4.
+- **H34c FAIL, opposite direction.** Links with a signed effect have lower mean |r| (0.196) than other links (0.258), p = 1.0.
+- **H35 FAIL.** Mean AP over three windows: gain +0.0003 (95% CI -0.0177 to +0.0158), p = .51. Positives 76 / 94 / 107 of 3,617 / 6,545 / 12,058.
+  AP 0.076 -> 0.083, 0.055 -> 0.049, 0.022 -> 0.021; hits in the top 100: 8/10/4 -> 10/5/2. Experiment statements only (27 / 47 / 48 positives):
+  gain +0.0060 (CI -0.0080 to +0.0668), p = .24.
+  Reading: the old claim that network structure helps rank later reports of effects (H24) does not hold in a forward test on this corpus.
+
+### Round 33 results, part 2 (2026-12-20)
+- **S4r PASS.** 0.192 vs 0.136 (SD bins, 10,356 null genes), p 4.5e-59; stratified p 1.3e-63. **S5r PASS.** 0.192 vs 0.156; stratified null median
+  0.157, p 4.7e-45. **S6r PASS.** 0.192 vs 0.161 pooled, but 0.173 when the null is reweighted to the network's bins; stratified p 1.3e-23.
+  Report the reweighted medians: the pooled null made the S6 gap too large (0.031 instead of 0.019). Gaps: 0.056, 0.035, 0.019.
+- **H23r FAIL.** Tiers without TCGA articles (7,691): T1 0.536 (p .28), T2 0.478 (p .93), T3 0.502 (p .74); random median 0.519.
+- **H22r, change before any result:** the activates edges now name 883 genes. Two features per gene for 299 patients does not converge in the
+  ridge Cox model, and I stopped the run before it wrote a score. New rule, set on panel size only: genes of activates edges stated in 6 or
+  more articles (60 edges, 75 genes; the old panel had 82). Null and pass rule of round 24 do not change.
