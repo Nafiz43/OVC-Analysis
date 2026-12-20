@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
-from scipy.stats import mannwhitneyu, pearsonr, spearmanr
+from scipy.stats import mannwhitneyu, norm, pearsonr, rankdata, spearmanr
 from sklearn.linear_model import LogisticRegressionCV, RidgeCV
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold
@@ -178,6 +178,22 @@ def s3(bags, y, aux, epochs=30, lam=1.0):
     return P.mean(0)
 
 
+def stratified(df):
+    """Rank-sum test inside the matching bins (van Elteren), and the null median reweighted to the network's bin mix."""
+    T = V = 0.0
+    w = pd.Series(0.0, index=df.index)
+    for _, g in df.groupby("bin"):
+        n, k = int((g.network == 1).sum()), int((g.network == 0).sum())
+        if not n or not k:
+            continue
+        ranks = rankdata(g.r)
+        T += (ranks[(g.network == 1).to_numpy()].sum() - n * (n + k + 1) / 2) / (n + k + 1)
+        V += n * k / 12 / (n + k + 1)
+        w[g.index[g.network == 0]] = n / k
+    o = df[df.network == 0].assign(w=w).sort_values("r")
+    return T / np.sqrt(V), o.r.iloc[int(np.searchsorted(o.w.cumsum(), o.w.sum() / 2))]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--feats", type=Path, required=True)
@@ -266,7 +282,7 @@ def main():
         e = pd.read_csv(MODS / "gene_modules_edges.csv")
         wdeg = pd.concat([e.groupby("gene_a").articles.sum(), e.groupby("gene_b").articles.sum()], axis=1).fillna(0).sum(1)
         df = pd.DataFrame({"gene": genes4, "network": [1] * len(net) + [0] * len(null), "r": r,
-                           "sd": sd[genes4].to_numpy(), "weighted_degree": wdeg.reindex(genes4).fillna(0).to_numpy()})
+                           "sd": sd[genes4].to_numpy(), "weighted_degree": wdeg.reindex(genes4).fillna(0).to_numpy(), "bin": dec[genes4].to_numpy()})
         if "s6" in a.only:   # S6b (reported): within-subtype expression, same genes
             W = m[genes4] - m[genes4].groupby(yy).transform("mean")
             df["r_within_subtype"] = oof_r(F, ((W - W.mean()) / W.std()).to_numpy(), y)
@@ -278,8 +294,11 @@ def main():
         df.to_csv(OUT / ("s6_gene_r.csv" if "s6" in a.only else "s5_gene_r.csv" if "s5" in a.only else "s4_gene_r.csv"), index=False)
         rn, ro = df[df.network == 1], df[df.network == 0]
         p = mannwhitneyu(rn.r, ro.r, alternative="greater").pvalue
-        print(f"S4: median r network genes {rn.r.median():.3f} (n {len(rn)}) vs SD-matched others {ro.r.median():.3f} "
+        test = "S6" if "s6" in a.only else "S5" if "s5" in a.only else "S4"
+        print(f"{test}: median r network genes {rn.r.median():.3f} (n {len(rn)}) vs matched others {ro.r.median():.3f} "
               f"(n {len(ro)}), one-sided Mann-Whitney p = {p:.2g} -> {'PASS' if p < 0.05 else 'FAIL'}")
+        z, w = stratified(df)   # full bins and short bins get the same say as in the network genes
+        print(f"{test} bin-stratified: weighted median of the null {w:.3f}, van Elteren z = {z:.2f}, one-sided p = {norm.sf(z):.2g}")
         rho, p = spearmanr(rn.weighted_degree, rn.r, alternative="greater")
         print(f"S4b: Spearman(weighted degree, r) = {rho:.3f}, one-sided p = {p:.2g} -> {'PASS' if p < 0.05 else 'FAIL'}")
         R = rn[["weighted_degree", "r", "sd"]].rank().to_numpy()

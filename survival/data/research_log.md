@@ -1054,3 +1054,26 @@ A test that passed on the old corpus and fails now is reported as a failure. No 
   engine. Those answers have a different cache key (the endpoint is part of the key), so no correct-engine result could read
   them, and I deleted all 107 files. The cache holds 42,723 files again, every one of them from vLLM 0.31.0 with the
   snapshot e3a70090. The merge runs again with OLLAMA_HOST=127.0.0.1:11500. No rule changes.
+
+### Corrections to rounds 32 and 33, and the rest of the plan (written 2026-12-20, before the runs named here)
+Corrections:
+- Round 33, part 1 gave "S4r 0.192 vs 0.161, p 2.4e-19" as the SD-matched test. That line came from the S6 run, so its null is matched
+  on connectivity and subtype eta-squared. It is the **S6r** result. S4r and S5r had not been run. They run now.
+- Amendment 1 lets short bins enter with fewer null genes. Those bins can hold the well-predicted genes, so the pooled test can favour
+  the network. S4r, S5r and S6r now also report a rank test inside the bins (van Elteren) and a null median reweighted to the
+  network's bin mix. S6r passes only if the stratified p is also below 0.05 after Holm.
+- H3r, Level 2: the best configuration is PageRank, sentence links in 4 or more articles (Level 3: macro AUC 0.941). Level 3: 17 of the
+  20 random-seed sets also beat random genes at p < .05 (AUC 0.865 to 0.941). Most of the subtype signal is thus a property of
+  hub genes in the network, not of the ten seeds. The random-ranking control missed the flag rule by p = .140 against 0.1.
+- Round 32: 39,734 units was the count before the last parser fix in the export. The final count is 42,073. The cache held 41,833 answers
+  (all vLLM) and 890 error records, not 42,723 answers.
+- Round 32, merge: the merge run gave units that had failed a new set of attempts. I stopped it and deleted its 20 new files. The final merge
+  reads the cache with the model server off: a unit that failed three attempts in its shard stays failed.
+- Holm over H29, H30, H30b: p .0005, .001, .001 -> .0015, .002, .002. **H30b PASS** (links 0.214 vs rewired 0.126). All three pass.
+Still to run, old rules, new network:
+- **S3r** (rule of round 5). Holm x3 over S2r, S2br, S3r.
+- **Weighted model r**: the network-weighted penalty model of round 3 for OS, PFS, DSS, platinum and subtype. Reported, as before.
+- **H22r** = H22 of round 24, genes of the new "activates" edges. **H23r** = H23 of round 25, new corpus.
+- H33 to H35 as written in round 32.
+Not run again: H1, H4, H8 to H11, H15 to H24. They use the retrospective design (labels of the same period in training), which the
+forward test of round 29 and H35 replace. Round 27 (SemMedDB) tested the old network and is not a result of the new one.
