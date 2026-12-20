@@ -1108,7 +1108,10 @@ background, 1,011 hypothesis) from 1,889 articles. They give 2,226 directed edge
 - **H22r FAIL.** 75 genes, OS C-index 0.618; clinical only 0.622; random panels median 0.616, 95th percentile 0.629, p = .42. PFS 0.538 vs 0.554
   and DSS 0.586 vs 0.622 for clinical only.
 - **Weighted model r (reported), OS:** all 3,452 genes with equal penalty 0.615; best metric (degree) 0.615; clinical only 0.622. No metric beats
-  random weightings (smallest p = .55). PFS, DSS, platinum and subtype still run.
+  random weightings (smallest p = .55).
+- **Weighted model r (reported), other targets** (best of nine metrics / equal penalty / clinical only): PFS 0.552 / 0.541 / 0.554; DSS 0.618 /
+  0.611 / 0.622; platinum 0.581 / 0.577 / 0.594; subtype 0.959 / 0.957 / 0.580. No metric beats random weightings at p < .05 (smallest nominal p:
+  PFS .097, DSS .097, platinum .19, subtype .065; nine metrics per target, no correction). No gain over clinical covariates for any outcome.
 - Descriptive, after a co-author question: STRING associations in the top 100 of H29: 18 with neighbours, 5 without (1,000: 196 vs 61).
 - Human audit sheets made with code/audit_sheets.py: 100 of 2,226 edges, 100 of 33,899 units read without an effect, 100 of 27,405 units without
   a cue. Not yet judged.
