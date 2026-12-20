@@ -1062,10 +1062,10 @@ Corrections:
 - Amendment 1 lets short bins enter with fewer null genes. Those bins can hold the well-predicted genes, so the pooled test can favour
   the network. S4r, S5r and S6r now also report a rank test inside the bins (van Elteren) and a null median reweighted to the
   network's bin mix. S6r passes only if the stratified p is also below 0.05 after Holm.
-- H3r, Level 2: the best configuration is PageRank, sentence links in 4 or more articles (Level 3: macro AUC 0.941). Level 3: 17 of the
+- H3r, Level 2: the best configuration is PageRank, sentence links in 4 or more articles (Level 3: macro AUC 0.941). Level 3: 16 of the
   20 random-seed sets also beat random genes at p < .05 (AUC 0.865 to 0.941). Most of the subtype signal is thus a property of
   hub genes in the network, not of the ten seeds. The random-ranking control missed the flag rule by p = .140 against 0.1.
-- Round 32: 39,734 units was the count before the last parser fix in the export. The final count is 42,073. The cache held 41,833 answers
+- Round 32: 39,734 units was the count before the last parser fix in the export. The final count is 42,073. The cache held about 41,830 answers
   (all vLLM) and 890 error records, not 42,723 answers.
 - Round 32, merge: the merge run gave units that had failed a new set of attempts. I stopped it and deleted its 20 new files. The final merge
   reads the cache with the model server off: a unit that failed three attempts in its shard stays failed.
