@@ -2,6 +2,7 @@
 """Blinded sheets for the human audit of the extracted effects (research log, round 32).
 
     python audit_sheets.py --out ../results/audit
+    python audit_sheets.py --out DIR --shrink DIR/key.csv   # smaller audit: 50 edges, 25 + 25 rejected (round 33, amendment)
 
 100 random directed edges (one random source sentence each) and 200 rejected units: 100 that the model read without an
 effect and 100 without a verb cue, never read. The reviewer file does not say which model answer or group a row has;
@@ -17,9 +18,29 @@ from build_causal_gene_network import candidate_units
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", type=Path, required=True)
+ap.add_argument("--shrink", type=Path, help="existing key.csv: keep 50 edges and 25 of each rejected group (seed 0)")
 a = ap.parse_args()
 a.out.mkdir(parents=True, exist_ok=True)
 R = random.Random(0)
+
+
+def write(k):
+    k.to_csv(a.out / "key.csv", index=False)
+    b = k[["item", "pmid", "genes", "sentence"]].assign(**{"effect stated? (yes/no/unclear)": "", "source gene": "", "target gene": "",
+        "sign (activates/inhibits/not stated)": "", "evidence (experiment/cited/hypothesis)": "", "note": ""})
+    for who in ("reviewer_1", "reviewer_2"):
+        b.to_csv(a.out / f"audit_{who}.csv", index=False)
+    print(k.group.value_counts().to_dict())
+
+
+if a.shrink:
+    old = pd.read_csv(a.shrink)
+    keep = {"edge": 50, "read, no effect": 25, "no cue, not read": 25}
+    k = pd.concat([g.sample(keep[n], random_state=0).assign(fraction=g.fraction * keep[n] / len(g)) for n, g in old.groupby("group")])
+    k = k.sample(frac=1, random_state=0).drop(columns="item")
+    k.insert(0, "item", range(1, len(k) + 1))
+    write(k)
+    raise SystemExit
 root = Path(__file__).resolve().parent
 e = pd.read_csv(root / "../results/causal_pubmed/causal_edges.csv")
 s = pd.read_csv(root / "../results/causal_pubmed/causal_sentences.csv", dtype=str)
@@ -42,9 +63,5 @@ for name, pool in (("read, no effect", silent), ("no cue, not read", uncued)):
 R.shuffle(rows)
 k = pd.DataFrame(rows)
 k.insert(0, "item", range(1, len(k) + 1))
-k.to_csv(a.out / "key.csv", index=False)
-b = k[["item", "pmid", "genes", "sentence"]].assign(**{"effect stated? (yes/no/unclear)": "", "source gene": "", "target gene": "",
-    "sign (activates/inhibits/not stated)": "", "evidence (experiment/cited/hypothesis)": "", "note": ""})
-for who in ("reviewer_1", "reviewer_2"):
-    b.to_csv(a.out / f"audit_{who}.csv", index=False)
-print(k.group.value_counts().to_dict(), "edges", len(e), "read without effect", len(silent), "no cue", len(uncued), "read", len(read))
+write(k)
+print("edges", len(e), "read without effect", len(silent), "no cue", len(uncued), "read", len(read))

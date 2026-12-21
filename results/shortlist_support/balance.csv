@@ -1,0 +1,15 @@
+cohort,variable,all_picks,matched_picks,controls,std_difference,n_picks,n_controls
+gse9891,"articles, smaller gene",7.074,6.636,6.659,-0.022,43,105
+gse9891,"articles, larger gene",5.46,5.092,5.099,-0.007,43,105
+gse9891,"degree, smaller gene",5.95,5.801,5.767,0.035,43,105
+gse9891,"degree, larger gene",4.629,4.328,4.332,-0.004,43,105
+gse9891,"recent articles, smaller gene",4.888,4.567,4.575,-0.009,43,105
+gse9891,"recent articles, larger gene",4.92,4.47,4.441,0.029,43,105
+gse9891,prior pair mentions,0.97,0.977,0.977,,43,105
+tcga,"articles, smaller gene",8.033,7.005,6.996,0.009,22,44
+tcga,"articles, larger gene",5.803,5.471,5.469,0.002,22,44
+tcga,"degree, smaller gene",6.663,5.979,5.958,0.021,22,44
+tcga,"degree, larger gene",4.877,4.695,4.682,0.013,22,44
+tcga,"recent articles, smaller gene",5.343,4.532,4.539,-0.007,22,44
+tcga,"recent articles, larger gene",4.856,4.439,4.433,0.006,22,44
+tcga,prior pair mentions,0.94,0.955,0.955,,22,44

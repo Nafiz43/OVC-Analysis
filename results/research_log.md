@@ -1115,3 +1115,14 @@ background, 1,011 hypothesis) from 1,889 articles. They give 2,226 directed edge
 - Descriptive, after a co-author question: STRING associations in the top 100 of H29: 18 with neighbours, 5 without (1,000: 196 vs 61).
 - Human audit sheets made with code/audit_sheets.py: 100 of 2,226 edges, 100 of 33,899 units read without an effect, 100 of 27,405 units without
   a cue. Not yet judged.
+
+### Round 33 amendment (2026-12-20, after Filkov's plan check; decided by Nafiz)
+
+- **Audit made smaller** before any row was judged: 50 edges, 25 units read without an effect, 25 units without a cue,
+  taken from the 300-row key with seed 0 (`code/audit_sheets.py --shrink`). Sampling fractions scaled to match. Same two
+  reviewers (Nafiz, Dr. Lakshmi). Wider intervals are accepted.
+- **Balance of the matched shortlist comparison** reported (`code/shortlist_balance.py`, no model fit): standardised
+  differences of the six matching variables, matched picks minus the mean of their controls. Prior pair mentions matched exactly.
+- **STRING experimental support on the frozen lists** (already in result_*.json) goes into the paper as a descriptive sentence.
+- **Article manifest** published: `results/corpus/screening.csv` (46,607 PubMed records: title, decision, reason, PMID, PMCID,
+  DOI, year, journal).
