@@ -25,6 +25,12 @@ STATES = ["normal_or_increased", "knockdown_loss_or_inhibition", "loss_of_functi
           "new_function_mutation", "mutation_function_not_stated", "unclear"]
 MUT = STATES[2:6]
 CHANGES = ["raised", "lowered", "no_change", "not_stated"]
+# round 34 amendment: every statement whose sentence has a word for an altered gene is read, and 600 random others as a check of this list
+WORDS = re.compile(r"muta|variant|polymorphi|\bSNPs?\b|missense|nonsense|truncat|frameshift|hot-?spot|gain[- ]of|loss[- ]of|activating|constitutive|"
+                   r"oncogenic|dominant|wild|\bwt\b|\bmt\b|p53(?:mt|wt)|null|deficien|defect|delet|germline|somatic|allel|codon|fusion|rearrang|"
+                   r"inactivat|alterat|altered|aberra|carrier|lesion|genotyp|substitut|insertion|\bdel\b|\b[A-Z]\d{2,4}(?:[A-Z*]|fs|del)|"
+                   r"(?:Ser|Thr|Tyr|Lys|Arg|Cys|Gly|Val|Leu)[- ]?\d+[A-Z]", re.I)
+N_OTHER = 600
 PROMPT = """You read one sentence from an ovarian cancer paper. It says something about how the gene {s} (source) affects the gene {t} (target).
 Answer two questions about that effect only.
 
@@ -59,6 +65,11 @@ def signed():
     return s, s[s.effect != "unsigned"]
 
 
+def to_read(g):
+    w = g.sentence.str.contains(WORDS)
+    return pd.concat([g[w], g[~w].sample(N_OTHER, random_state=0)]).assign(word=lambda d: d.sentence.str.contains(WORDS))
+
+
 def ask(url, r, tries=3):
     for k in range(tries):
         b = {"model": "q", "messages": [{"role": "user", "content": PROMPT.format(s=r.source, t=r.target, x=r.sentence)}], "seed": k,
@@ -77,6 +88,7 @@ def annotate(url, workers):
     OUT.mkdir(parents=True, exist_ok=True)
     path, (_, s) = OUT / "statements.csv", signed()
     done = set(pd.read_csv(path).row) if path.exists() else set()
+    s = to_read(s)
     s = s[~s.row.isin(done)].sample(frac=1, random_state=0)
     s = s.assign(cue=s.sentence.str.contains("mutat|mutant|variant", case=False)).sort_values("cue", ascending=False, kind="stable")   # order only
     with open(path, "a", newline="") as f, ThreadPoolExecutor(workers) as ex:
@@ -123,8 +135,9 @@ def benchmark(edges, ref_path, n=10000):
 def score(ref):
     s, sg = signed()
     a = pd.read_csv(OUT / "statements.csv").set_index("row")
-    assert set(a.index) == set(sg.row), "annotation incomplete"
-    s = s.join(a, on="row")
+    want = to_read(sg)
+    assert set(want.row) <= set(a.index), "annotation incomplete"
+    s = s.join(a.loc[want.row], on="row").fillna({"source_state": "not read", "target_change": "not_stated"})
     links = {tuple(sorted((r.gene_a, r.gene_b))): int(r.articles) for r in
              pd.read_csv(ROOT / "survival/data/modules_pubmed/gene_modules_edges.csv").itertuples()}
     old = pd.read_csv(IN / "causal_edges.csv").set_index(["source", "target"]).sign
@@ -132,9 +145,10 @@ def score(ref):
     m = g[g.source_state.isin(MUT)]
     res = {"signed_statements": len(g), "states": g.source_state.value_counts().to_dict(), "mutation_statements": len(m),
            "mutation_edges": m.groupby(["source", "target"]).ngroups, "signed_edges": int(old.isin(["activates", "inhibits"]).sum()),
+           "read_with_word": int(want.word.sum()), "check_sample": {"read": N_OTHER, "mutation_found": int(m.row.isin(want.row[~want.word]).sum())},
            "mutation_by_source": m.source.value_counts().head(15).to_dict()}
     # reproducibility: the sign that the old rule (reverse every mutation, loss or knockdown) gives from the blind answer
-    k = g[g.target_change.isin(["raised", "lowered"]) & ~g.source_state.isin(["unclear", "invalid"])]
+    k = g[g.target_change.isin(["raised", "lowered"]) & ~g.source_state.isin(["unclear", "invalid", "not read"])]
     r = np.where((k.target_change == "raised") == (k.source_state == "normal_or_increased"), "activates", "inhibits")
     res["old_rule_from_blind_answer"] = {q: [int((r == k.effect)[i].sum()), int(i.sum())] for q, i in
                                          (("all", k.effect.notna()), ("mutation", k.source_state.isin(MUT)),

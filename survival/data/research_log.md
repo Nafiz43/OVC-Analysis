@@ -1152,3 +1152,8 @@ ChatGPT reviewed the plan before this entry.
   reviewer sees a stated effect between the two genes, over 50; then the same direction, and the same direction and sign over rows with a signed answer.
   Wilson 95% CI. "Unclear" counts as not correct. Rejected units: share with a stated effect, for each of the two groups (25 each); this is a miss rate
   within that group, not a recall of the corpus. Two reviewers judge alone; Cohen's kappa and raw agreement come first, then they settle differences.
+
+### Round 34 amendment (2026-12-26, during the label run of H36; 107 answers existed, only their counts per state were seen, no sign was derived)
+The full reading needs about 2.4 hours. A sign can rest on a mutation only if the sentence names an altered gene. The model therefore reads all 937 signed
+statements whose sentence has a word of a wide list (`WORDS` in `code/sign_basis.py`) and 600 random statements of the other 6,109. The 600 check the list:
+a mutation-based statement there is a miss, and we report the count. Statements that are not read keep the earlier sign. MedVision was stopped for the run.
