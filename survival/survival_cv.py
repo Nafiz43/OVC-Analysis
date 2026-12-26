@@ -143,6 +143,10 @@ class Cohort:
         # of an intact clinical model (only the gene features are shrunk).
         return self.cv_matrix(self.features(genes, clinical), self.clin.shape[1] if clinical else 0)
 
+    def cv_fold(self, genes, r, tr, te, clinical=False):
+        """Out-of-fold score of one outer fold (repeat r), for panels that are chosen inside the fold."""
+        return self._fold(self.features(genes, clinical), r, tr, te, self.clin.shape[1] if clinical else 0)
+
     def score(self, Xtr, ytr, Xte, yte, a, n_free=0, weights=None):
         """Fit on train, score on test: C-index (survival targets) or ROC AUC (the others)."""
         if self.kind == "surv":
@@ -152,14 +156,13 @@ class Cohort:
     def cv_matrix(self, X, n_free=0, weights=None):
         """Out-of-fold score of every fold for a ready feature matrix (last n_free columns unpenalized;
         `weights` scales the penalty of each other column)."""
-        y, cs = self.y, []
-        for r, rep in enumerate(self.folds):
-            for tr, te in rep:
-                inner = list(KFold(3, shuffle=True, random_state=100 + r).split(tr))
-                a = max(ALPHAS, key=lambda a: np.mean([self.score(X[tr[i]], y[tr[i]], X[tr[j]], y[tr[j]], a, n_free, weights)
-                                                        for i, j in inner]))
-                cs.append(self.score(X[tr], y[tr], X[te], y[te], a, n_free, weights))
-        return cs
+        return [self._fold(X, r, tr, te, n_free, weights) for r, rep in enumerate(self.folds) for tr, te in rep]
+
+    def _fold(self, X, r, tr, te, n_free=0, weights=None):
+        y, inner = self.y, list(KFold(3, shuffle=True, random_state=100 + r).split(tr))
+        a = max(ALPHAS, key=lambda a: np.mean([self.score(X[tr[i]], y[tr[i]], X[tr[j]], y[tr[j]], a, n_free, weights)
+                                                for i, j in inner]))
+        return self.score(X[tr], y[tr], X[te], y[te], a, n_free, weights)
 
 
 def fit_c(Xtr, ytr, Xte, yte, a, model=None, n_free=0, weights=None):
