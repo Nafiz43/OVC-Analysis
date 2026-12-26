@@ -79,7 +79,7 @@ def boot(seed):
         w = c[W["gi"]] * c[W["gj"]]
         if not (w * W["y"]).any():
             return np.nan
-        a, b = (ap_hits(W["y"][o], w[o])[0] for o in W["order"])
+        a, b = (ap_hits(W["y"][o], w[o], s)[0] for o, s in zip(W["order"], W["sorted"]))
         d.append(b - a)
     return np.mean(d)
 
@@ -90,11 +90,12 @@ def run(R, cutoffs, stated, label, n_boot, workers, out, name):
         tr, te = window(R, c - 2, stated, label), window(R, c, stated, label)
         row = {"window": f"{c + 1}-{c + 2}", "train_pairs": len(tr["y"]), "train_positives": int(tr["y"].sum()), "pairs": len(te["y"]), "positives": int(te["y"].sum())}
         tie = np.random.default_rng(0).permutation(len(te["y"]))
-        te["order"] = []
+        te["order"], te["sorted"] = [], []
         for m in ("attention", "neighbours"):
             s = make_pipeline(StandardScaler(), LogisticRegression(max_iter=3000, class_weight="balanced")).fit(tr[m], tr["y"]).decision_function(te[m])
             o = tie[np.argsort(-s[tie], kind="stable")]
             te["order"].append(o)
+            te["sorted"].append(s[o])
             row |= {f"ap_{m}": average_precision_score(te["y"], s), f"auc_{m}": roc_auc_score(te["y"], s), f"hits100_{m}": int(te["y"][o[:100]].sum())}
             pd.DataFrame([(*te["pairs"][k], te["y"][k]) for k in o[:100]], columns=["gene_a", "gene_b", "positive"]).to_csv(out / f"top100_{name}_{c}_{m}.csv", index=False)
         rows.append(row); W.append(te)

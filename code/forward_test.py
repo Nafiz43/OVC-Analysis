@@ -62,12 +62,18 @@ def window(R, c):
             "count": col(gene), "attention": np.column_stack(f), "neighbours": np.column_stack(f + nb), "links": len(linked)}
 
 
-def ap_hits(y, w, k=100):
-    """Weighted average precision and weighted hits in the first k (arrays already sorted by score)."""
+def last_of_ties(s):
+    """True at the last position of each run of equal scores (s sorted): the only places a threshold can cut."""
+    return np.r_[s[1:] != s[:-1], True]
+
+
+def ap_hits(y, w, s, k=100):
+    """Weighted average precision (tied scores form one step, as in scikit-learn) and weighted hits in the
+    first k (ties in the given order). y, w and s are already sorted by falling score s."""
     tp, all_ = np.cumsum(w * y), np.cumsum(w)
-    ok = all_ > 0
+    cut = last_of_ties(s) & (all_ > 0)
     first_k = np.minimum(all_, k) - np.minimum(all_ - w, k)      # the part of each weight that fits in the first k
-    return (w[ok] * y[ok] * tp[ok] / all_[ok]).sum() / tp[-1], float((first_k * y).sum())
+    return (np.diff(tp[cut], prepend=0) * tp[cut] / all_[cut]).sum() / tp[-1], float((first_k * y).sum())
 
 
 def init(g):
@@ -83,7 +89,7 @@ def boot(seed):
     for W in G["windows"]:
         cw = c[W["gid"]]
         w = cw[W["i"]] * cw[W["j"]]
-        r = [ap_hits(W["y"][o], w[o]) for o in W["order"]]
+        r = [ap_hits(W["y"][o], w[o], s) for o, s in zip(W["order"], W["sorted"])]
         d.append((r[1][0] - r[0][0], r[1][1] - r[0][1]))
     return np.mean([x[0] for x in d]), np.sum([x[1] for x in d])
 
@@ -102,12 +108,13 @@ def main():
     for c in map(int, a.cutoffs.split(",")):
         tr, te = window(R, c - 2), window(R, c)
         tie, score = np.random.default_rng(0).permutation(len(te["y"])), {}
-        te["order"] = []
+        te["order"], te["sorted"] = [], []
         for m in ("attention", "neighbours"):
             clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=3000, class_weight="balanced")).fit(tr[m], tr["y"])
             s = score[m] = clf.decision_function(te[m])
             o = tie[np.argsort(-s[tie], kind="stable")]
             te["order"].append(o)
+            te["sorted"].append(s[o])
             t = o[:100]
             rows.append({"window": f"{c + 1}-{c + 2}", "model": m, "train_pairs": len(tr["y"]), "train_positives": int(tr["y"].sum()),
                          "genes": len(te["nodes"]), "links": te["links"], "pairs": len(te["y"]), "positives": int(te["y"].sum()),
@@ -127,7 +134,7 @@ def main():
                     r |= {f"ap_{m}": average_precision_score(y, score[m][k]), f"auc_{m}": roc_auc_score(y, score[m][k]),
                           f"hits_{m}": int(te["y"][o[k[o]][:100]].sum())}
             strata.append(r)
-        W.append({k: te[k] for k in ("i", "j", "y", "order", "nodes")})
+        W.append({k: te[k] for k in ("i", "j", "y", "order", "sorted", "nodes")})
     df, st = pd.DataFrame(rows), pd.DataFrame(strata)
     df.to_csv(a.out / "forward_test.csv", index=False)
     st.to_csv(a.out / "forward_strata.csv", index=False)
@@ -160,9 +167,12 @@ if __name__ == "__main__":
     q = np.random.default_rng(1)
     _y, _s = (q.random(500) < 0.1).astype(int), q.random(500)
     _o = np.argsort(-_s)
-    assert abs(ap_hits(_y[_o], np.ones(500))[0] - average_precision_score(_y, _s)) < 1e-9
-    assert ap_hits(_y[_o], np.ones(500))[1] == _y[_o][:100].sum()
-    assert ap_hits(np.r_[np.zeros(99), 1, 1], np.r_[np.ones(99), 4, 1])[1] == 1      # only one unit of weight 4 fits
+    assert abs(ap_hits(_y[_o], np.ones(500), _s[_o])[0] - average_precision_score(_y, _s)) < 1e-9
+    assert ap_hits(_y[_o], np.ones(500), _s[_o])[1] == _y[_o][:100].sum()
+    assert ap_hits(np.r_[np.zeros(99), 1, 1], np.r_[np.ones(99), 4, 1], np.arange(101, 0, -1))[1] == 1      # only one unit of weight 4 fits
     _w = q.integers(0, 4, 500)
-    assert ap_hits(_y[_o], _w)[1] == np.repeat(_y[_o], _w)[:100].sum()
+    assert ap_hits(_y[_o], _w, _s[_o])[1] == np.repeat(_y[_o], _w)[:100].sum()
+    for _t in (_s.round(1), np.zeros(500)):      # many ties, then only ties: any order inside a tie gives the same value
+        _o = np.argsort(-_t)
+        assert abs(ap_hits(_y[_o], _w[_o], _t[_o])[0] - average_precision_score(_y, _t, sample_weight=_w)) < 1e-9
     main()
