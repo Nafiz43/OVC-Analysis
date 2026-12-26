@@ -10,6 +10,7 @@ and the out-of-fold C-index (ridge Cox, penalty tuned by inner 3-fold CV,
 
 Paths are relative to this folder, so it works from any working directory.
 """
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -92,6 +93,18 @@ class Cohort:
             print("clinical covariates present:", {v: int(self.clin[v].notna().sum()) for v in CLINICAL_VARS})
         print(f"target {target}: patients {len(self.pts)}, " + (f"events {self.y['e'].mean():.0%}" if self.kind == "surv"
               else "classes " + str(np.bincount(self.y).tolist())))
+
+    def fingerprint(self):
+        """Hash of everything that decides a score: patients, outcomes, omics, clinical data and folds.
+        Caches of null scores store it, so a changed input is never compared with old nulls."""
+        h = hashlib.sha256(repr((self.target, self.omic_names, list(self.pts), self.y.tolist())).encode())
+        for t in [o for o, _ in self.omics] + ([self.clin] if self.clin is not None else []):
+            h.update(repr(list(t.columns)).encode())
+            h.update(t.to_numpy(float).tobytes())
+        for rep in self.folds:
+            for tr, te in rep:
+                h.update(te.astype(np.int64).tobytes())
+        return h.hexdigest()
 
     def universe(self, exclude=()):
         """Pool for random-gene null panels, built by the same rule a real panel gene

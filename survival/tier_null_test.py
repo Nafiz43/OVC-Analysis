@@ -11,6 +11,7 @@ random) also gets age, stage, grade and residual disease, so p tells whether a p
 to the clinical model than random genes do. Writes data/tier_null_test[_lit][_clin]_<omics>.csv.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -64,15 +65,16 @@ def main():
     base = co.cv_c([], True) if a.clinical else None
     sizes = sorted({len(g) for g in panels.values()})
     out = Path(a.out or DATA / ("tier_null_test" + ("_lit" if a.tiers else "") + ("_clin" if a.clinical else "") + "_" + "-".join(omics) + ".csv"))
-    null = {}
+    null, cohort = {}, co.fingerprint()
     for n in sizes:   # each size is saved when done, so a restart skips it
         sets = [list(rng.choice(universe, n, replace=False)) for _ in range(a.n_null)]
-        cache = out.with_suffix(f".null{n}.npy")
-        if cache.exists():
-            null[n] = np.load(cache)
+        cache = out.with_suffix(f".null{n}.npz")
+        key = hashlib.sha256(json.dumps([cohort, a.clinical, sets]).encode()).hexdigest()   # the panels cover pool, size and count
+        if cache.exists() and str(np.load(cache)["key"]) == key:
+            null[n] = np.load(cache)["null"]
         else:
             null[n] = np.array(Parallel(n_jobs=-1, verbose=5)(delayed(co.cv_c)(s, a.clinical) for s in sets))
-            np.save(cache, null[n])
+            np.savez(cache, null=null[n], key=key)
         print(f"null size {n}: median C = {np.median(null[n]):.3f}", flush=True)
 
     rows = []
