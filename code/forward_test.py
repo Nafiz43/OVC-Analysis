@@ -66,7 +66,8 @@ def ap_hits(y, w, k=100):
     """Weighted average precision and weighted hits in the first k (arrays already sorted by score)."""
     tp, all_ = np.cumsum(w * y), np.cumsum(w)
     ok = all_ > 0
-    return (w[ok] * y[ok] * tp[ok] / all_[ok]).sum() / tp[-1], float(tp[np.searchsorted(all_, k, side="left")])
+    first_k = np.minimum(all_, k) - np.minimum(all_ - w, k)      # the part of each weight that fits in the first k
+    return (w[ok] * y[ok] * tp[ok] / all_[ok]).sum() / tp[-1], float((first_k * y).sum())
 
 
 def boot(seed):
@@ -156,4 +157,7 @@ if __name__ == "__main__":
     _o = np.argsort(-_s)
     assert abs(ap_hits(_y[_o], np.ones(500))[0] - average_precision_score(_y, _s)) < 1e-9
     assert ap_hits(_y[_o], np.ones(500))[1] == _y[_o][:100].sum()
+    assert ap_hits(np.r_[np.zeros(99), 1, 1], np.r_[np.ones(99), 4, 1])[1] == 1      # only one unit of weight 4 fits
+    _w = q.integers(0, 4, 500)
+    assert ap_hits(_y[_o], _w)[1] == np.repeat(_y[_o], _w)[:100].sum()
     main()
