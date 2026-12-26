@@ -25,7 +25,7 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from forward_test import window
+from forward_test import last_of_ties, window
 
 HERE = Path(__file__).resolve().parent
 D, REF, SURV = HERE / "data", HERE / "data" / "ref", HERE.parent / "survival" / "data"
@@ -56,11 +56,13 @@ def string_scores(genes):
     return out, set(name.values())
 
 
-def auc_ap(y, w):
-    """Weighted AUC and average precision of labels already sorted by falling score."""
+def auc_ap(y, w, s):
+    """Weighted AUC and average precision, with tied scores as one step. y, w and s are sorted by falling score s."""
     tp, fp = np.cumsum(w * y), np.cumsum(w * (1 - y))
-    ok = tp + fp > 0
-    return (tp * w * (1 - y)).sum() / (tp[-1] * fp[-1]), (w[ok] * y[ok] * tp[ok] / (tp + fp)[ok]).sum() / tp[-1]
+    cut = last_of_ties(s) & (tp + fp > 0)
+    tp, fp = np.r_[0, tp[cut]], np.r_[0, fp[cut]]
+    return ((np.diff(fp) * (tp[1:] + tp[:-1]) / 2).sum() / (tp[-1] * fp[-1]),
+            (np.diff(tp) * tp[1:] / (tp + fp)[1:]).sum() / tp[-1])
 
 
 def init(g):          # workers that are not forked start with an empty G
@@ -71,7 +73,7 @@ def boot_string(seed):
     n = G["n"]
     c = np.bincount(np.random.default_rng(seed).integers(n, size=n), minlength=n).astype(float)
     w = c[G["i"]] * c[G["j"]]
-    a, b = (auc_ap(G["y"][o], w[o]) for o in G["order"])
+    a, b = (auc_ap(G["y"][o], w[o], s) for o, s in zip(G["order"], G["sorted"]))
     return b[0] - a[0], b[1] - a[1]
 
 
@@ -90,11 +92,13 @@ def string_test():
             L[a, b] = L[b, a] = 1
     y = L[i, j].astype(int)
     res, order = {"pairs": len(y), "string_pairs": int(y.sum()), "genes": int(inS.sum())}, []
+    ranked = []
     for m in MODELS:
         s = cross_val_predict(model(), W[m][k], y, cv=StratifiedKFold(5, shuffle=True, random_state=0), method="decision_function", n_jobs=5)
         res[m] = {"auc": roc_auc_score(y, s), "ap": average_precision_score(y, s)}
         order.append(np.argsort(-s, kind="stable"))
-    G.update(n=len(N), i=i, j=j, y=y, order=order)
+        ranked.append(s[order[-1]])
+    G.update(n=len(N), i=i, j=j, y=y, order=order, sorted=ranked)
     with Pool(12, init, (G,)) as p:
         B = np.array(p.map(boot_string, range(N_BOOT), chunksize=10))
     for c, t in enumerate(("auc", "ap")):
