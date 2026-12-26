@@ -11,7 +11,7 @@ import csv
 import json
 import re
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
@@ -78,12 +78,14 @@ def annotate(url, workers):
     path, (_, s) = OUT / "statements.csv", signed()
     done = set(pd.read_csv(path).row) if path.exists() else set()
     s = s[~s.row.isin(done)].sample(frac=1, random_state=0)
+    s = s.assign(cue=s.sentence.str.contains("mutat|mutant|variant", case=False)).sort_values("cue", ascending=False, kind="stable")   # order only
     with open(path, "a", newline="") as f, ThreadPoolExecutor(workers) as ex:
         w = csv.writer(f)
         if not done:
             w.writerow(["row", "source_state", "target_change", "quote"])
-        for r, a in zip(s.itertuples(), ex.map(lambda r: ask(url, r), s.itertuples())):
-            w.writerow([r.row, *a])
+        jobs = {ex.submit(ask, url, r): r.row for r in s.itertuples()}
+        for j in as_completed(jobs):
+            w.writerow([jobs[j], *j.result()])
             f.flush()
     print("done", len(done) + len(s))
 
