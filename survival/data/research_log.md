@@ -1160,3 +1160,14 @@ a mutation-based statement there is a miss, and we report the count. Statements 
 
 ### Round 34, audit reviewers (2026-12-26, no row is judged; decided by Nafiz)
 The two independent reviewers are Nafiz and Dr. Suryavanshi, who offered to help. Dr. Mohandas settles the differences after kappa is computed. The sample does not change.
+
+### Round 34 results (2026-12-26)
+- **H37 PASS in both cohorts, but most of the difference is gone.** GSE9891 (246 tumours): 0.151 vs 0.110, difference 0.041 (95% CI 0.022 to 0.053, Holm p .001);
+  unadjusted 0.117. TCGA-OV (301; one tumour has no RSEM values): 0.117 vs 0.100, 0.016 (0.004 to 0.027, Holm p .005); unadjusted 0.061. The immune score does most of it.
+  With purity: 0.016 (0.004 to 0.026). Matched comparison after adjustment: 0.040 (-0.039 to 0.131) and -0.004 (-0.095 to 0.105), both inconclusive.
+  CD8A-CXCL13 |r| 0.76 -> 0.42; CENPA-MELK 0.67 -> 0.69. Checks: package example equal to 1e-11; published TCGA scores r .999 and .998 (259 tumours).
+- **H36.** 104 of 7,046 signed statements (1.5%) on 80 edges rest on a mutation: 41 loss of function, 13 activating, 4 new function, 46 not stated. None in the 600
+  check statements. 18 invalid and 13 unclear answers. New signs: 415 of 458 agree (90.6%; before 416 of 460); 456 edges eligible both times: 415 before, 414 after.
+  19 edges change category. No mutation statement signed: 408 of 449. Not stated reversed: 414 of 459. Always "activates": 365 of 460 (79.3%); shuffled signs 66%; kappa 0.71 -> 0.72.
+  H34 with new signs: a 0.112 vs 0.049 (Holm p 1.6e-9), b +0.005 vs -0.005 (Holm p 3.0e-4), c 0.197 vs 0.258 (fail, as before). The reading does not change, so the main signs stay.
+  Of 13 activating statements the first extraction had the right sign for 11: the model had mostly not followed the too broad instruction.
