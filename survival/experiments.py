@@ -60,7 +60,7 @@ class Runner:
         self.genes = bt.vocab(tuple(o for o in c["omics"] if o != "MUT"))
         self.n_null = n_null or plan["null"]["n"]
         self.universe = self.co.universe()
-        self.nulls = {}
+        self.nulls, self.cohort = {}, self.co.fingerprint()
         self.clin_c = self.co.cv_c([], True) if self.clinical else None
 
     # ---------- panels ----------
@@ -84,7 +84,7 @@ class Runner:
     # ---------- nulls ----------
     def null(self, size):
         if size not in self.nulls:
-            key = digest({"universe": self.universe, "n": self.n_null, "size": size, "omics": self.co.omic_names,
+            key = digest({"cohort": self.cohort, "universe": self.universe, "n": self.n_null, "size": size, "omics": self.co.omic_names,
                           "clinical": self.clinical, "repeats": len(self.co.folds),
                           **({"target": self.target} if self.target != "os" else {})})
             tgt = "" if self.target == "os" else "_" + self.target
