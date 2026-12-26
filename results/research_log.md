@@ -1157,3 +1157,6 @@ ChatGPT reviewed the plan before this entry.
 The full reading needs about 2.4 hours. A sign can rest on a mutation only if the sentence names an altered gene. The model therefore reads all 937 signed
 statements whose sentence has a word of a wide list (`WORDS` in `code/sign_basis.py`) and 600 random statements of the other 6,109. The 600 check the list:
 a mutation-based statement there is a miss, and we report the count. Statements that are not read keep the earlier sign. MedVision was stopped for the run.
+
+### Round 34, audit reviewers (2026-12-26, no row is judged; decided by Nafiz)
+The two independent reviewers are Nafiz and Dr. Suryavanshi, who offered to help. Dr. Mohandas settles the differences after kappa is computed. The sample does not change.
