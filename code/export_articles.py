@@ -67,6 +67,9 @@ def main():
     jobs = [(a.corpus / "xml" / f"{r['pmcid']}.xml", md / f"{r['pmid']}.md", r["pmid"], int(r["year"]), r["article_name"])
             for r in csv.DictReader((a.corpus / "screening.csv").open())
             if r["include_exclude"] == "include" and r["downloaded"] == "yes" and int(r["year"]) <= a.last_year]
+    extra = {f.name for f in md.glob("*.md")} - {j[1].name for j in jobs}
+    if extra:   # later scripts read every file here, so an article of another export (a later year) would leak in
+        raise SystemExit(f"{md} holds {len(extra)} article(s) outside this export, e.g. {min(extra)}; use a new --out folder")
     with Pool(initializer=init, initargs=(ALL, gp.TERMS)) as p:
         uses = p.map(one, jobs, 50)
     with (a.out / "uses.csv").open("w", newline="") as h:
