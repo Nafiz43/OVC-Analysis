@@ -68,6 +68,13 @@ def genes_in(s, terms):
     return hit
 
 
+def init(terms, max_genes, strip):
+    """Settings for a worker. (An initializer TERMS.update would fill a copy when the worker is not forked.)"""
+    global MAX_GENES, STRIP
+    TERMS.update(terms)
+    MAX_GENES, STRIP = max_genes, strip
+
+
 def one(job):
     f, pmid, year = job
     root = ET.parse(f).getroot()
@@ -94,7 +101,7 @@ def main():
     TERMS.update({r["gene"].strip() for r in csv.DictReader(a.genes.open())} - AMBIGUOUS_SYMBOLS - CODONS - NOT_GENES)
     jobs = [(a.corpus / "xml" / f"{r['pmcid']}.xml", r["pmid"], int(r["year"])) for r in csv.DictReader((a.corpus / "screening.csv").open())
             if r["include_exclude"] == "include" and r["downloaded"] == "yes"]
-    with Pool(initializer=TERMS.update, initargs=(TERMS,)) as p, out.open("w") as h:
+    with Pool(initializer=init, initargs=(TERMS, MAX_GENES, STRIP)) as p, out.open("w") as h:
         for line in p.imap(one, jobs, 50):
             h.write(line + "\n")
     print(len(jobs), "articles ->", out)

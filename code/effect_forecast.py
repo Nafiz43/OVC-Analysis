@@ -66,6 +66,10 @@ def window(R, c, stated, label):
     return {"nodes": nodes, "i": i, "j": j, "y": y, "pairs": cand, "attention": np.column_stack(f), "neighbours": np.column_stack(f + nb)}
 
 
+def init(g):          # workers that are not forked start with an empty G
+    G.update(g)
+
+
 def boot(seed):
     rng = np.random.default_rng(seed)
     n = len(G["genes"])
@@ -103,7 +107,7 @@ def run(R, cutoffs, stated, label, n_boot, workers, out, name):
         ids = np.array([gid[g] for g in w["nodes"]])
         w["gi"], w["gj"] = ids[w["i"]], ids[w["j"]]
     G["windows"] = W
-    with Pool(workers) as p:
+    with Pool(workers, init, (G,)) as p:
         b = np.array(p.map(boot, range(n_boot), chunksize=20))
     skipped, b = int(np.isnan(b).sum()), b[~np.isnan(b)]
     gain, (lo, hi) = (df.ap_neighbours - df.ap_attention).mean(), np.percentile(b, [2.5, 97.5])

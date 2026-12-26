@@ -69,6 +69,11 @@ def ap_hits(y, w, k=100):
     return (w[ok] * y[ok] * tp[ok] / all_[ok]).sum() / tp[-1], float(tp[np.searchsorted(all_, k, side="left")])
 
 
+def init(g):
+    """Give a worker the settings of the parent. Only forked workers have them already; macOS and Python 3.14 do not fork."""
+    G.update(g)
+
+
 def boot(seed):
     """One gene resample, the same genes in every window. Gain in mean AP and in total hits@100."""
     names, rng = G["genes"], np.random.default_rng(seed)
@@ -133,7 +138,7 @@ def main():
     for w in W:
         w["gid"] = np.array([gid[g] for g in w["nodes"]])
     G["windows"] = W
-    with Pool(a.workers) as p:
+    with Pool(a.workers, init, (G,)) as p:
         B = np.array(p.map(boot, range(a.bootstrap), chunksize=10))
     P = df.pivot(index="window", columns="model")
     obs = [(P["average_precision"]["neighbours"] - P["average_precision"]["attention"]).mean(),

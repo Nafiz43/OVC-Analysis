@@ -63,6 +63,10 @@ def auc_ap(y, w):
     return (tp * w * (1 - y)).sum() / (tp[-1] * fp[-1]), (w[ok] * y[ok] * tp[ok] / (tp + fp)[ok]).sum() / tp[-1]
 
 
+def init(g):          # workers that are not forked start with an empty G
+    G.update(g)
+
+
 def boot_string(seed):
     n = G["n"]
     c = np.bincount(np.random.default_rng(seed).integers(n, size=n), minlength=n).astype(float)
@@ -91,7 +95,7 @@ def string_test():
         res[m] = {"auc": roc_auc_score(y, s), "ap": average_precision_score(y, s)}
         order.append(np.argsort(-s, kind="stable"))
     G.update(n=len(N), i=i, j=j, y=y, order=order)
-    with Pool(12) as p:
+    with Pool(12, init, (G,)) as p:
         B = np.array(p.map(boot_string, range(N_BOOT), chunksize=10))
     for c, t in enumerate(("auc", "ap")):
         res[f"{t}_gain"] = {"gain": res["neighbours"][t] - res["attention"][t], "ci": np.percentile(B[:, c], [2.5, 97.5]).tolist(),
