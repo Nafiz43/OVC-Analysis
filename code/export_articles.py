@@ -38,6 +38,11 @@ def fix(m):
     return " ".join(x if x in hit else x.lower() for x in t.split("-") if x) + tail
 
 
+def init(all_genes, terms):          # workers that are not forked start with empty sets
+    ALL.update(all_genes)
+    gp.TERMS.update(terms)
+
+
 def one(job):
     f, out, pmid, year, title = job
     root = ET.parse(f).getroot()
@@ -62,7 +67,7 @@ def main():
     jobs = [(a.corpus / "xml" / f"{r['pmcid']}.xml", md / f"{r['pmid']}.md", r["pmid"], int(r["year"]), r["article_name"])
             for r in csv.DictReader((a.corpus / "screening.csv").open())
             if r["include_exclude"] == "include" and r["downloaded"] == "yes" and int(r["year"]) <= a.last_year]
-    with Pool() as p:
+    with Pool(initializer=init, initargs=(ALL, gp.TERMS)) as p:
         uses = p.map(one, jobs, 50)
     with (a.out / "uses.csv").open("w", newline="") as h:
         w = csv.writer(h)
