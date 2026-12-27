@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import mannwhitneyu
 
-from causal_edge_expression import network_tests
+from causal_edge_expression import cross, network_tests
 
 G = [f"G{k}" for k in range(60)]
 
@@ -36,4 +36,9 @@ for a, b, s in zip(e.source, e.target, e.sign):
 (n, _, p_sign), (_, p_dir) = network_tests(pd.concat([e, e.rename(columns={"source": "target", "target": "source"})]), x, c, 0.5, 999, 0)
 assert n == len(e) and p_sign < 0.01
 assert network_tests(e, x, c, 0.5, 999, 0)[1][1] < 0.01
+two = pd.DataFrame({"a": [1, 2, np.nan, np.nan], "b": [1, 2, np.nan, np.nan]})
+assert np.allclose(cross(two, two), 1)
+both = pd.concat([e.assign(sign="activates"), e.assign(sign="inhibits")])      # every pair has both signs
+(n, _, p_sign), _ = network_tests(both, x, c, 0.5, 9, 0)
+assert n == 0 and p_sign == 1
 print("ok: false positives", np.mean(naive), "with independent edges,", np.mean(shuffled), "with gene shuffles")

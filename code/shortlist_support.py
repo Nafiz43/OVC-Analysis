@@ -292,7 +292,7 @@ if __name__ == "__main__":
     _q = np.random.default_rng(0)
     _X, _y, _s = _q.normal(size=(40, 3)), (_q.random(300) < 0.2).astype(int), _q.random(300)
     assert np.allclose(absr(_X, [0], [1]), abs(np.corrcoef(_X.T)[0, 1]))
-    _r = auc_ap(_y[np.argsort(-_s)], np.ones(300))
+    _r = auc_ap(_y[np.argsort(-_s)], np.ones(300), -np.sort(-_s))
     assert np.allclose(_r, (roc_auc_score(_y, _s), average_precision_score(_y, _s)))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["string", "freeze", "open"])

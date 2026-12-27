@@ -47,7 +47,9 @@ def holm(ps):
 
 def cross(x, y):
     """Correlation of every column of x with every column of y; missing values count as the column mean."""
-    z = lambda t: np.nan_to_num(((t - t.mean()) / t.std(ddof=0)).to_numpy(float))
+    def z(t):
+        t = t.fillna(t.mean())      # before the SD, so a gene with missing values keeps its scale
+        return np.nan_to_num(((t - t.mean()) / t.std(ddof=0)).to_numpy(float))
     return z(x).T @ z(y) / len(x)
 
 
@@ -67,7 +69,7 @@ def network_tests(edges, mrna, cna, coamp, shuffles, seed):
     for a, b, s in zip(i, j, act):
         pair.setdefault((min(a, b), max(a, b)), set()).add(bool(s))
     one = [(a, b, *s) for (a, b), s in pair.items() if len(s) == 1]      # a pair with both signs says nothing here
-    pi, pj, ps = np.array(one).T
+    pi, pj, ps = np.array(one, int).reshape(-1, 3).T
     ps = ps.astype(bool)
 
     def sign(p):
