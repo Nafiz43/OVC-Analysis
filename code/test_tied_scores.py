@@ -1,4 +1,6 @@
 """Bootstrap AUC and AP agree with scikit-learn when scores tie: python3 test_tied_scores.py"""
+import subprocess, sys
+
 import numpy as np
 from sklearn.metrics import average_precision_score, roc_auc_score
 
@@ -13,4 +15,5 @@ for levels in (1, 3, 20, 10 ** 6):
     want = average_precision_score(y, s, sample_weight=w)
     assert abs(auc - roc_auc_score(y, s, sample_weight=w)) < 1e-9 and abs(ap - want) < 1e-9
     assert abs(ap_hits(y[o], w[o], s[o])[0] - want) < 1e-9
+subprocess.run([sys.executable, "shortlist_support.py", "--help"], check=True, stdout=subprocess.DEVNULL)   # runs its start check
 print("ok")
