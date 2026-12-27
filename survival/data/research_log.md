@@ -1171,3 +1171,13 @@ The two independent reviewers are Nafiz and Dr. Suryavanshi, who offered to help
   19 edges change category. No mutation statement signed: 408 of 449. Not stated reversed: 414 of 459. Always "activates": 365 of 460 (79.3%); shuffled signs 66%; kappa 0.71 -> 0.72.
   H34 with new signs: a 0.112 vs 0.049 (Holm p 1.6e-9), b +0.005 vs -0.005 (Holm p 3.0e-4), c 0.197 vs 0.258 (fail, as before). The reading does not change, so the main signs stay.
   Of 13 activating statements the first extraction had the right sign for 11: the model had mostly not followed the too broad instruction.
+
+## Round 35: existing links after adjustment, and repeats with the corrected code (written 2026-12-26, before any run)
+Post-review. We know the results of all earlier rounds.
+- **H38a, H38b (new).** The tests of H30 and H30b on residuals after adjustment for immune and stromal scores, as in H37. TCGA-OV tumours with RSEM values.
+  The scores use no gene of the network (65 stromal and 71 immune genes stay for the full network, 103 and 104 without TCGA articles). 1,000 rewired networks, 5 swaps per link.
+  Pass: mean |r| of the links above the rewired networks, Holm p < .05 over the two. Secondary: full signatures.
+- **Repeats, same rules, corrected code.** PRs #24, #25, #31 and #33 corrected the bootstrap (ties; weight at the border of the top 100), the sign and direction tests
+  (gene-label shuffles, because effects share genes) and H7cr (the 1,500 genes are chosen inside each training fold). Run again: H27 and H28 with the 10-gene and strip
+  variants, H29, H35 with experiment statements only, H34a to H34c with the original signs and the signs of H36 (10,000 shuffles), H7cr. The new values replace the old ones
+  in the paper, also when a status changes.
