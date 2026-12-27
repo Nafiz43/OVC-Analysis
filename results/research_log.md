@@ -1126,3 +1126,48 @@ background, 1,011 hypothesis) from 1,889 articles. They give 2,226 directed edge
 - **STRING experimental support on the frozen lists** (already in result_*.json) goes into the paper as a descriptive sentence.
 - **Article manifest** published: `results/corpus/screening.csv` (46,607 PubMed records: title, decision, reason, PMID, PMCID,
   DOI, year, journal).
+
+## Round 34: co-author comments on mutation signs and tissue composition (written 2026-12-26, before any run)
+
+Dr. Suryavanshi (molecular pathology) commented on the manuscript on 2026-12-26. Two comments need an analysis. The lists, the corpus and the
+extracted statements do not change. Both analyses are post-review: we know the main results, and the rules below are fixed before the new values exist.
+ChatGPT reviewed the plan before this entry.
+
+- **H36 (signs).** The extraction prompt reversed the sign for every mutation of the source. That is wrong for activating mutations.
+  The same model (vLLM 0.31.0, Qwen3.8-27B AWQ e3a70090, reasoning on) reads all 7,046 signed statements on co-mention links again. It does not see
+  the earlier sign. It returns the state of the source gene and the change of the target; `code/sign_basis.py` derives the sign. Only statements
+  that rest on a mutation can change. Loss-of-function mutation: reversed. Activating mutation: not reversed. New function of the mutant: no sign.
+  Function not stated: no sign. Others, unclear and invalid answers keep the earlier sign. Then the two-thirds rule and the OmniPath test as before.
+  Reported: statements and edges that rest on a mutation, all edge changes, agreement on the new eligible set and on the edges eligible both times.
+  Variants: no mutation statement signed; function not stated reversed (old rule); unclear answers without a sign.
+  Added benchmark, because most effects are activating: share of the reference that is activating, and 10,000 shuffles of our signs. No pass rule;
+  if the agreement or the reading changes, the corrected signs replace the main result. H34a to H34c are repeated with the corrected signs.
+- **H37 (composition).** Frozen lists of rounds 30 and 31, GSE9891 and TCGA-OV. Immune and stromal scores as in ESTIMATE 1.0.13, from expression that is not
+  scaled per gene (GSE9891 RMA; TCGA RSEM). All genes of the cohort's frozen lists (with matched controls) are removed from the signatures and
+  from the ranked genes first. Each gene is regressed on both scores (linear), and |r| is taken between residuals. The regression is fitted again in each of 2,000
+  patient resamples. Pass per cohort: 95% CI of the difference (neighbours minus attention) above 0 and Holm p < .05 over the two cohorts.
+  Secondary, no pass rule: one score at a time, full signatures, TCGA with purity, the matched comparison (genes resampled), and |r| of
+  CD8A-CXCL13 and CENPA-MELK. Checks before use: the package's own example, and the published TCGA-OV scores of MD Anderson.
+- **Human audit, scoring rule** (no row is judged yet). The unit is the statement: 50 rows, one random statement of each of 50 random edges. Precision = rows where the
+  reviewer sees a stated effect between the two genes, over 50; then the same direction, and the same direction and sign over rows with a signed answer.
+  Wilson 95% CI. "Unclear" counts as not correct. Rejected units: share with a stated effect, for each of the two groups (25 each); this is a miss rate
+  within that group, not a recall of the corpus. Two reviewers judge alone; Cohen's kappa and raw agreement come first, then they settle differences.
+
+### Round 34 amendment (2026-12-26, during the label run of H36; 107 answers existed, only their counts per state were seen, no sign was derived)
+The full reading needs about 2.4 hours. A sign can rest on a mutation only if the sentence names an altered gene. The model therefore reads all 937 signed
+statements whose sentence has a word of a wide list (`WORDS` in `code/sign_basis.py`) and 600 random statements of the other 6,109. The 600 check the list:
+a mutation-based statement there is a miss, and we report the count. Statements that are not read keep the earlier sign. MedVision was stopped for the run.
+
+### Round 34, audit reviewers (2026-12-26, no row is judged; decided by Nafiz)
+The two independent reviewers are Nafiz and Dr. Suryavanshi, who offered to help. Dr. Mohandas settles the differences after kappa is computed. The sample does not change.
+
+### Round 34 results (2026-12-26)
+- **H37 PASS in both cohorts, but most of the difference is gone.** GSE9891 (246 tumours): 0.151 vs 0.110, difference 0.041 (95% CI 0.022 to 0.053, Holm p .001);
+  unadjusted 0.117. TCGA-OV (301; one tumour has no RSEM values): 0.117 vs 0.100, 0.016 (0.004 to 0.027, Holm p .005); unadjusted 0.061. The immune score does most of it.
+  With purity: 0.016 (0.004 to 0.026). Matched comparison after adjustment: 0.040 (-0.039 to 0.131) and -0.004 (-0.095 to 0.105), both inconclusive.
+  CD8A-CXCL13 |r| 0.76 -> 0.42; CENPA-MELK 0.67 -> 0.69. Checks: package example equal to 1e-11; published TCGA scores r .999 and .998 (259 tumours).
+- **H36.** 104 of 7,046 signed statements (1.5%) on 80 edges rest on a mutation: 41 loss of function, 13 activating, 4 new function, 46 not stated. None in the 600
+  check statements. 18 invalid and 13 unclear answers. New signs: 415 of 458 agree (90.6%; before 416 of 460); 456 edges eligible both times: 415 before, 414 after.
+  19 edges change category. No mutation statement signed: 408 of 449. Not stated reversed: 414 of 459. Always "activates": 365 of 460 (79.3%); shuffled signs 66%; kappa 0.71 -> 0.72.
+  H34 with new signs: a 0.112 vs 0.049 (Holm p 1.6e-9), b +0.005 vs -0.005 (Holm p 3.0e-4), c 0.197 vs 0.258 (fail, as before). The reading does not change, so the main signs stay.
+  Of 13 activating statements the first extraction had the right sign for 11: the model had mostly not followed the too broad instruction.
