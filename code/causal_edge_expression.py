@@ -164,7 +164,7 @@ def main():
 
     for k, p in zip(["sign", "direction", "mechanism"], holm([res[k]["p"] for k in ["sign", "direction", "mechanism"]])):
         res[k]["p_holm"], res[k]["pass"] = p, p < 0.05
-    text = json.dumps(res, indent=2)
+    text = json.dumps(res, indent=2, default=lambda x: x.item())
     print(text)
     if a.out:
         a.out.write_text(text)

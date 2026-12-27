@@ -1,0 +1,72 @@
+{
+ "all articles": {
+  "tumours": 301,
+  "links": 20145,
+  "signature_genes_left": {
+   "stromal": 65,
+   "immune": 71
+  },
+  "score_vs_full_correlation": {
+   "stromal": 0.9553200552213676,
+   "immune": 0.9941457429725484
+  },
+  "unadjusted": {
+   "links": 0.2532863812204913,
+   "rewired": 0.13971500513486185,
+   "rewired_max": 0.1421948196508573,
+   "difference": 0.11357137608562945,
+   "p": 0.000999000999000999
+  },
+  "immune and stromal": {
+   "links": 0.18295032201468325,
+   "rewired": 0.1035583126101985,
+   "rewired_max": 0.1053366020467836,
+   "difference": 0.07939200940448475,
+   "p": 0.000999000999000999
+  },
+  "full signatures": {
+   "links": 0.1777007184721813,
+   "rewired": 0.10305940628732307,
+   "rewired_max": 0.10504092397976598,
+   "difference": 0.07464131218485823,
+   "p": 0.000999000999000999
+  }
+ },
+ "without TCGA articles": {
+  "tumours": 301,
+  "links": 6697,
+  "signature_genes_left": {
+   "stromal": 103,
+   "immune": 104
+  },
+  "score_vs_full_correlation": {
+   "stromal": 0.9949328693384015,
+   "immune": 0.9976418430285652
+  },
+  "unadjusted": {
+   "links": 0.21506947522295827,
+   "rewired": 0.1270416696852208,
+   "rewired_max": 0.13101065418613272,
+   "difference": 0.08802780553773748,
+   "p": 0.000999000999000999
+  },
+  "immune and stromal": {
+   "links": 0.16093508227649497,
+   "rewired": 0.09901583368988535,
+   "rewired_max": 0.10196482211717578,
+   "difference": 0.06191924858660962,
+   "p": 0.000999000999000999
+  },
+  "full signatures": {
+   "links": 0.159753985847752,
+   "rewired": 0.09881643825312425,
+   "rewired_max": 0.10167787252814331,
+   "difference": 0.060937547594627745,
+   "p": 0.000999000999000999
+  }
+ },
+ "holm": {
+  "all articles": 0.001998001998001998,
+  "without TCGA articles": 0.001998001998001998
+ }
+}

@@ -1181,3 +1181,13 @@ Post-review. We know the results of all earlier rounds.
   (gene-label shuffles, because effects share genes) and H7cr (the 1,500 genes are chosen inside each training fold). Run again: H27 and H28 with the 10-gene and strip
   variants, H29, H35 with experiment statements only, H34a to H34c with the original signs and the signs of H36 (10,000 shuffles), H7cr. The new values replace the old ones
   in the paper, also when a status changes.
+
+### Round 35 results (2026-12-26, sugaree)
+- **H38a PASS, H38b PASS.** TCGA-OV, 301 tumours, adjusted for both scores. All articles: links 0.183 vs rewired 0.104, difference 0.079 (unadjusted in the same
+  tumours: 0.253 vs 0.140, 0.114). Without TCGA articles: 0.161 vs 0.099, 0.062 (unadjusted 0.215 vs 0.127, 0.088). p .001 each, Holm .002. Full signatures: 0.178 vs 0.103, 0.160 vs 0.099.
+  Existing links keep about 70% of the difference; the shortlist of H37 kept 35% and 27%.
+- **Repeats.** H27 no change (CI 0.017 to 0.037). **H28 still FAILS**, CI -1 to 61 (was 64), p .033. 10-gene variant: H27 no change. H29 and H35 no change.
+  **H7cr PASS** with genes chosen inside each fold: rings 0.821, random 0.794, connectivity-matched 0.801 (p 2.2e-61); was 0.814, 0.793, 0.799.
+  The strip variant was not run again; the paper does not report its interval.
+- **H34 with gene-label shuffles, original signs** (10,000): a p 0.0001 (Holm 0.0003), pass True; b p 0.0002 (Holm 0.0004), pass True; c fails as before.
+- **H34 with gene-label shuffles, signs of H36** (10,000): a p 0.0001 (Holm 0.0003), pass True; b p 0.0004 (Holm 0.0008), pass True; c fails as before.
