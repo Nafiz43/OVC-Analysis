@@ -31,6 +31,8 @@ Published pages (GitHub Pages): <https://nafiz43.github.io/OVC-Analysis/>
 
 ## Repository layout
 
+Result files are not tracked. The scripts write them to `results/` and `survival/data/`. Only the research log and the input gene lists are in the repository.
+
 ```
 OVC-Analysis/
 ├── requirements.txt              one environment for everything
