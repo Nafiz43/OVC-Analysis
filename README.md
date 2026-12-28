@@ -61,7 +61,7 @@ OVC-Analysis/
 │   ├── tier_variants.py          32 pre-declared ways to build tiers, one shared null
 │   ├── check_training.py         sanity checks of the CV (permuted labels, planted signal ...)
 │   ├── panel_survival_metrics.ipynb   Cox, KM, SHAP, model benchmark
-│   └── data/                     result CSVs/JSON in git; TCGA tables NOT in git
+│   └── data/                     research log and gene tier lists in git; TCGA tables NOT in git
 ├── Pilot_Study_Analysis.ipynb    pilot: word cloud + article/topic graph
 ├── nets/                         generated network pages
 └── *.html, style5.css            published pages
