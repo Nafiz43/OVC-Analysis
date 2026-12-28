@@ -20,3 +20,11 @@ lib/
 survival/data/clinical_ov_tcga.csv
 survival/data/targets_ov_tcga.csv
 survival/data/slides/ReactomePathways.gmt
+# Results stay out of the repository; only the research log and the input gene lists are tracked
+/results/*
+!/results/research_log.md
+!/results/druggable_genes.csv
+/survival/data/*
+!/survival/data/research_log.md
+!/survival/data/literature_tiers.json
+!/survival/data/literature_rings_full.json
