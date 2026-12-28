@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>OVC sentence review</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1c2430;background:#f6f7f9}
+main{max-width:1120px;margin:auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}
+.box{background:#fff;border:1px solid #d9dee5;border-radius:8px;padding:18px}
+h1{font-size:22px;margin:0 0 8px}h2{font-size:16px;margin:0 0 6px}
+aside{position:sticky;top:20px}aside .box+.box{margin-top:14px}
+#sentence{font-size:20px;margin:12px 0}mark{background:#ffe9a8;padding:0 2px;border-radius:3px}
+fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0;margin-bottom:6px}
+label.o{display:inline-flex;gap:6px;align-items:center;border:1px solid #aab4c0;border-radius:6px;padding:7px 12px;margin:0 6px 6px 0;cursor:pointer}
+label.o:has(:checked){background:#dcebff;border-color:#1f5fbf}
+label.o:focus-within,button:focus-visible,summary:focus-visible{outline:3px solid #1f5fbf;outline-offset:1px}
+select,textarea{font:inherit;width:100%;padding:7px;border:1px solid #aab4c0;border-radius:6px}
+button{font:inherit;padding:8px 14px;border:1px solid #1f5fbf;border-radius:6px;background:#fff;color:#1f5fbf;cursor:pointer}
+button.p{background:#1f5fbf;color:#fff}.row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.full{width:100%;margin-top:8px}
+#grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:8px}
+#grid button{padding:3px 0;font-size:11px;border-color:#c4ccd6;color:#1c2430}
+#grid .done{background:#cfe9d5}#grid .part{background:#ffe2b8}#grid [aria-current=true]{outline:2px solid #1f5fbf}
+small,.m{color:#546070;font-size:14px}.warn{color:#a33a00;font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:800px){main{grid-template-columns:1fr}aside{position:static;order:-1}}
+</style></head><body><main>
+<section>
+<details class="box" id="help" open><summary><b>How to review</b></summary>
+<p>Each item is one sentence from an ovarian cancer article. Decide if the sentence says that one of the listed genes changes another listed gene (its expression, activity, phosphorylation, stability, location or signalling).</p>
+<ul>
+<li><b>Yes</b>: the sentence gives the direction. Examples: "X activates Y", "Y is induced by X", "knockdown of X reduced Y". A ligand that binds or acts on its receptor also counts, and the sign is "activates".</li>
+<li><b>No</b>: correlation, association, other binding without a direction, joint mutation, genes in one list, both genes acting on a third thing, a pathway name alone, or a drug that acts on a gene.</li>
+<li><b>Unclear</b>: you cannot decide from the sentence.</li>
+<li><b>Sign</b>: give the effect of the normal, working source gene. If the sentence describes a mutation, loss, deletion, knockdown or inhibition of the source, reverse the sign. "Loss of X lowers Y" means X activates Y. "Knockdown of X raised Y" means X inhibits Y. Select "not stated" if the direction is clear but the sign is not.</li>
+<li><b>Evidence</b>: "experiment" is a result of this article. "Cited" is known biology or another study. "Hypothesis" is a proposal (may, could).</li>
+</ul>
+<p>Use only the sentence. If it states more than one effect, record the clearest one and put the others in the note. Please do not discuss items with the other reviewer until both of you finish. Please do not look up the model results in this repository.</p></details>
+<div class="box" id="pick" style="margin-top:14px"><b>Select your name in the "Reviewer" box to start.</b></div>
+<form class="box" id="form" style="margin-top:14px" hidden>
+<div class="m"><b id="num" tabindex="-1"></b> &middot; <a id="pm" target="_blank" rel="noopener">PubMed</a> &middot; Genes: <b id="genes"></b></div>
+<p id="sentence"></p>
+<fieldset><legend>Does the sentence state an effect of one gene on another?</legend><div id="effect"></div></fieldset>
+<div id="more" hidden>
+<fieldset><legend>Source gene (it causes the change)</legend><div id="source"></div></fieldset>
+<fieldset><legend>Target gene (it changes)</legend><div id="target"></div></fieldset>
+<fieldset><legend>Sign</legend><div id="sign"></div></fieldset>
+<fieldset><legend>Evidence</legend><div id="evidence"></div></fieldset></div>
+<fieldset><legend><label for="note">Note (optional)</label></legend><textarea id="note" rows="2"></textarea></fieldset>
+<p class="warn" id="msg" role="status"></p>
+<div class="row"><button type="button" id="prev">Previous</button><button type="button" class="p" id="next">Next</button><button type="button" id="open">Next open item</button></div>
+</form></section>
+<aside><div class="box"><h2><label for="who">Reviewer</label></h2>
+<select id="who"><option value="">Select your name</option><option>Nafiz</option><option>Moushumi</option></select>
+<p id="count" class="m" role="status"></p><div id="grid" hidden></div>
+<small>Green: complete. Orange: started.</small></div>
+<div class="box"><h2>Save your work</h2>
+<small>Answers stay in this browser only. Download the file at the end of each session. Email the final file to Nafiz.</small>
+<button class="p full" id="dl" disabled>Download my answers</button>
+<button class="full" id="up" disabled>Load a saved file</button><input type="file" id="file" accept=".csv" hidden>
+<p id="io" class="m" role="status"></p></div></aside>
+</main><script>
+const ITEMS=[
+{
+"item": "1",
+"pmid": "32080166",
+"genes": "ATF6, IL6",
+"sentence": "Furthermore, IL6 magnified the luciferase activity while s3i-201 reduced the luciferase activity of ATF6 transcription (Fig."
+},
+{
+"item": "2",
+"pmid": "34244494",
+"genes": "FGA, FGG, ICAM1, PF4, PLG",
+"sentence": "These data suggest that the binding of ECM1a to αXβ2 may differentially regulate the functions of FGA, FGG, ICAM1, PLG, iC3b, CD90, and PF4 and the abilities of these ligands to bind to integrin αXβ2."
+},
+{
+"item": "3",
+"pmid": "32801903",
+"genes": "OIP5, ZNF217",
+"sentence": "Altogether, OIP5 as1 served as a ceRNA against miR-137 to up-regulate ZNF217.Figure 3ZNF217 is a potential target gene of miR-137."
+},
+{
+"item": "4",
+"pmid": "32850417",
+"genes": "BRCA1, BRCA2",
+"sentence": "Consequently, it became mandatory to determine the BRCA1/BRCA2 mutational status to be able to select HGSOC patients for PARPi therapy."
+},
+{
+"item": "5",
+"pmid": "34088893",
+"genes": "ATM, ATR",
+"sentence": "These experiments support the idea that high-dose birinapant administered simultaneously with carboplatin prevents carboplatin-induced DNA damage response as measured by a decrease in phosphorylation and activation of both ATM and ATR proteins and decreased γH2A.X accumulation in DNA."
+},
+{
+"item": "6",
+"pmid": "33391456",
+"genes": "FOXM1, PVT1",
+"sentence": "In vitro and in vivo experiments revealed that reduced FOXM1 level can rescue the effects induced by increased circular PVT1 on tumor viability."
+},
+{
+"item": "7",
+"pmid": "32329191",
+"genes": "NANOG, TLR4",
+"sentence": "In conclusion, highly expressed TLR4 activated nf-κB pathway, up-regulated ALKBH5 expression and increased m6A level and NANOG expression, all contributing to ovarian carcinogenesis."
+},
+{
+"item": "8",
+"pmid": "28831036",
+"genes": "BRCA1, BRCA2",
+"sentence": "In aggregate, our findings from the largest single study of breast and ovarian tumors associated with BRCA1 and BRCA2 germline mutations suggest that locus-specific LOH may be a biomarker for a BRCAness phenotype in whole tumor formalin-fixed paraffin embedded (FFPE) specimens."
+},
+{
+"item": "9",
+"pmid": "35361267",
+"genes": "PNLDC1, SLC5A1, SYNM",
+"sentence": "C The expression of PNLDC1, SLC5A1, and SYNM in the validation set GSE63885."
+},
+{
+"item": "10",
+"pmid": "37876933",
+"genes": "CD47, TIGIT",
+"sentence": "Combined blockade of TIGIT and CD47 represents a promising approach to enhance anti-CD47 -facilitated phagocytosis."
+},
+{
+"item": "11",
+"pmid": "34895333",
+"genes": "HK1, HK2",
+"sentence": "b The ATP levels in metformin-treated tov-112d cells with HK1 or HK2 KD that were cultivated in DMEM with altered glucose (5.5 mM or 0.4 mM), glutamine (2 mM or 0 mM) in the presence or absence of 2 mM metformin for 24 h."
+},
+{
+"item": "12",
+"pmid": "30441849",
+"genes": "BRCA1, BRCA2",
+"sentence": "Constitutional loss-of-function pathogenic variants in the tumor suppressor genes BRCA1 and BRCA2 are widely known to confer an elevated risk of breast and/or ovarian cancer, and their mutational screening has become a standard in routine diagnostic practice."
+},
+{
+"item": "13",
+"pmid": "23451157",
+"genes": "ATR, XRCC1",
+"sentence": "ATR inhibition may also influence platinum sensitivity in XRCC1 deficient cells."
+},
+{
+"item": "14",
+"pmid": "32516133",
+"genes": "SMAD3, STAT3",
+"sentence": "However, the interaction between these two pathways in EOC EMT is still not clear, although suppression of SPTBN1 and SMAD3 promoted the transcription of STAT3 in hepatocellular carcinoma []."
+},
+{
+"item": "15",
+"pmid": "23285101",
+"genes": "FOXM1, GRB7",
+"sentence": "Collectively, these findings confer that GRB7 positively upregulates ERK activity which in turn elevates FOXM1 in ovarian cancer cells."
+},
+{
+"item": "16",
+"pmid": "35008958",
+"genes": "DCN, RBPMS",
+"sentence": "According to such reports, we expected a reduction in the DCN levels upon RBPMS knockout."
+},
+{
+"item": "17",
+"pmid": "26622941",
+"genes": "PAX2, TP53",
+"sentence": "Furthermore, mRNA stability and TP53 transcription is also subject to regulation by a number of factors, such as BCL6, PAX2, PAX8, Wrap53, and specific miRNAs, all of which are reported to repress TP53 mRNA expression or to render its mRNA unstable [-]."
+},
+{
+"item": "18",
+"pmid": "38057816",
+"genes": "EGFR, RUNX1",
+"sentence": "In addition, RUNX1 has been reported to mediate tumor function by transcriptionally regulating EGFR expression, activating downstream STAT3 []."
+},
+{
+"item": "19",
+"pmid": "30898650",
+"genes": "BRCA2, MYC",
+"sentence": "Notably, MYC T58A overexpression caused significantly increased BRCA1 expression in both IGROV1 and SKOV3 cells, and also markedly increased expression of BRCA2 and RAD51 in IGROV1 but not SKOV3 cells (Supplementary Fig."
+},
+{
+"item": "20",
+"pmid": "34638514",
+"genes": "CXCL5, CXCR2",
+"sentence": "Because CXCL12 and CXCL5 levels showed a decreased tendency in ascites of hfd-fed CXCR2 cKO mice, compared to the WT mice (D), these chemokines were unlikely to contribute to oc-induced ascites in hfd-fed CXCR2 cKO mice."
+},
+{
+"item": "21",
+"pmid": "27401557",
+"genes": "MET, RAC1",
+"sentence": "This led to the activation of shp2-mapk and RAC1 PAK1 signaling downstream from MET to potentiate the motility and invasiveness of ovarian cancer cells."
+},
+{
+"item": "22",
+"pmid": "36249562",
+"genes": "GSDMC, GSDMD, PRKACA",
+"sentence": "c showed widespread CNV alterations in 33 PRGs were mostly copy number deletions, while GSDMC, GSDMD, PRKACA and NLRP3 had extensive CNV amplification frequencies."
+},
+{
+"item": "23",
+"pmid": "39136096",
+"genes": "MSLN, TNF",
+"sentence": "The MSLN car-iNK cells exhibit a robust increase in the expression of ifn-γ, TNF -α, and CD107a upon stimulation by MSLN -expressing tumour cells."
+},
+{
+"item": "24",
+"pmid": "35711935",
+"genes": "CD38, CXCL13",
+"sentence": "FIGURE 6Prognostic value and diagnostic capacity of CD38 and CXCL13 in three OC cohorts."
+},
+{
+"item": "25",
+"pmid": "26564006",
+"genes": "SMARCA2, SMARCA4",
+"sentence": "Even though unlikely, it is possible that this truncated helicase-dead SMARCA4 may contribute to re-expression of SMARCA2."
+},
+{
+"item": "26",
+"pmid": "26457987",
+"genes": "CCL18, CXCL12",
+"sentence": "Binding of CCL18 to GPR30 don't induce chemotaxis, but blocks both activation of GPR30 and reduce the ability of CXCL12 -dependant activation of acute lymphocytic leukemia B cells ."
+},
+{
+"item": "27",
+"pmid": "37169825",
+"genes": "BRCA2, PALB2",
+"sentence": "The Partner and Localizer of BRCA2 (PALB2) gene plays a critical role in homologous recombination repair of double standard DNA breaks for checkpoint control function through its ability to recruit BRCA2 and RAD51 to DNA breaks-."
+},
+{
+"item": "28",
+"pmid": "26893359",
+"genes": "S100A1, S100A3, S100A7, S100B, S100P, SAA2",
+"sentence": "Of the other members of this family, SAA2, S100P (serum 100 calcium binding protein P), S100B, S100A7, S100A3, S100A1, S100A3 and S100PBP (S100P binding protein) were identified on the microarray but did not differ between groups."
+},
+{
+"item": "29",
+"pmid": "22649661",
+"genes": "BRCA1, BRCA2",
+"sentence": "Indeed, to perform the complete analysis of BRCA1 and BRCA2 , one needs not only to perform full sequencing of these long genes, but also to find rearrangements using the MPLA method (multiplex ligation-dependent probe amplification)."
+},
+{
+"item": "30",
+"pmid": "30524965",
+"genes": "MMP9, SIRT6",
+"sentence": "Knock-down of SIRT6 significantly inhibited the invasiveness of SaOS2 and MG63 osteosarcoma cells by regulating the ERK1/2-MMP9 pathway ()."
+},
+{
+"item": "31",
+"pmid": "35707599",
+"genes": "CD44, DDB2",
+"sentence": "We believe that in the future, expression of post-chemotherapy CD44+/CD24-, RAD6, and DDB2 in ovarian cancer patients’ blood circulation could be used to predict chemoresistance."
+},
+{
+"item": "32",
+"pmid": "31728045",
+"genes": "IGF1, IGF1R",
+"sentence": "Of note, dual IGF1R/ErbB3 inhibition significantly decreased cell proliferation in six cell lines even in the absence of recombinant IGF1 (Fig."
+},
+{
+"item": "33",
+"pmid": "34825010",
+"genes": "EGFR, SMAD2, TGFB2, TGFBR2, VIM",
+"sentence": "They indicated that the down-regulation of ZNF652, a novel zinc-finger transcriptional repressor, induced by miR-155 causes up-regulation of TGFB1, TGFB2, TGFBR2, EGFR, SMAD2 and VIM as downstream targets ( )."
+},
+{
+"item": "34",
+"pmid": "37577760",
+"genes": "ITGA5, ITGB1",
+"sentence": "Notably, there was no change in the mRNA levels of either integrins in LCM HGSOC patient samples, while the comparison of either ITGA5 or ITGB1 mRNA levels based on median split comparing high (M2) versus low (M1) showed no significant different in survival (Appendix Fig i-l;"
+},
+{
+"item": "35",
+"pmid": "38789520",
+"genes": "LIF, LIFR",
+"sentence": "An autocrine or paracrine loop of LIF/LIFR has been shown in different types of cancer."
+},
+{
+"item": "36",
+"pmid": "30987661",
+"genes": "ALKBH5, BCL2",
+"sentence": "Herein, we found that silencing ALKBH5 inhibited the BCL2 expression but increased that of Beclin1."
+},
+{
+"item": "37",
+"pmid": "25874946",
+"genes": "IGF1R, IRS2",
+"sentence": "(C) The level of p-IRS2, a downstream effector of IGF1R, was elevated in 2 of the 3 PRKCZ clones."
+},
+{
+"item": "38",
+"pmid": "30885238",
+"genes": "ZNF143, ZNF281",
+"sentence": "However, still little is known about the role of ZNF143 and ZNF281 in the pathogenesis of ovarian neoplasms, and published evidence in this matter is sparse and inconclusive."
+},
+{
+"item": "39",
+"pmid": "24504028",
+"genes": "BRCA1, BRCA2",
+"sentence": "Ten tumors (4%) were found to have deleterious somatic mutations, six in BRCA1, and four in BRCA2 ()."
+},
+{
+"item": "40",
+"pmid": "38448982",
+"genes": "PRX, SOD1, SOD2",
+"sentence": "We analyzed superoxide dismutase 1 (SOD1), mitochondrial SOD2, peroxiredoxin (PRX), and catalase expression in the two cell lines (Fig."
+},
+{
+"item": "41",
+"pmid": "36578788",
+"genes": "EGFR, USP8",
+"sentence": "An analysis of survival-related features of the cisplatin-resistant igrov-1/Pt1 cells upon USP8 molecular targeting, indicated that USP8 interplays with RTKs since its silencing resulted in reduced activation of all RTKs belonging to the Human Epidermal Growth Factor Receptor (HER) family i.e., ErbB1/EGFR, ErbB2, ErbB3 and ErbB4, and as a consequence decreased Akt activation as shown by reduced phosphorylation at Ser473."
+},
+{
+"item": "42",
+"pmid": "39578450",
+"genes": "CD68, STAB1",
+"sentence": "G CD68 and STAB1 positive cells per mm2 in HGSOC omenta (PDS = 22, NACT = 58 patients)."
+},
+{
+"item": "43",
+"pmid": "33370338",
+"genes": "TLR4, XIAP",
+"sentence": "Ligation of TLR4 by paclitaxel also likely provides a further survival advantage to these cells by upregulating pro-survival signalling molecules including pAKT, BCL2, bcl-xl and XIAP as reported previously [, , ]."
+},
+{
+"item": "44",
+"pmid": "37349576",
+"genes": "HMGCR, SREBF2",
+"sentence": "These findings were further validated by knocking down the downstream gene of SREBF2, HMGCR (Supplementary Fig."
+},
+{
+"item": "45",
+"pmid": "34354393",
+"genes": "CLDN4, ELF3",
+"sentence": "This further promoted that ELF3 inhibition may lead to CLDN4 silencing and improve the sensitivity of chemotherapies."
+},
+{
+"item": "46",
+"pmid": "38858765",
+"genes": "ARID1A, EZH2",
+"sentence": "Previous studies have reported that EZH2 participates in the recruitment of DNMTs to the promoter of EZH2 -target genes, while ARID1A loss in OCCCs can induce EZH2 expression by modulating PI3K pathway [, ]."
+},
+{
+"item": "47",
+"pmid": "35706781",
+"genes": "BCL2, PPL",
+"sentence": "This indicated that knockdown of PPL could induce increased expression of the pro-apoptotic proteins caspase 3 and BAX and inhibit the expression of the anti-apoptotic gene BCL2, thus promoting the apoptosis of OV cells."
+},
+{
+"item": "48",
+"pmid": "32876513",
+"genes": "CDH1, IGF2BP1",
+"sentence": "Quantification of AJ/cytoplasm fluorescence intensities confirmed decreased AJ localization of CDH1 and CTNNB1, suggesting enhanced internalization and/or decay due to IGF2BP1 overexpression."
+},
+{
+"item": "49",
+"pmid": "32951457",
+"genes": "CDK2, WTAP",
+"sentence": "In fact, some studies have demonstrated that the WTAP complex plays a crucial role in cell cycle regulation, including G2/M transition, by stabilizing cyclin A2 mRNA and CDK2 mRNA,, which is consistent with our hypothesis."
+},
+{
+"item": "50",
+"pmid": "28154416",
+"genes": "KLF2, ZFAS1",
+"sentence": "Furthermore, ZFAS1 expression is also overexpressed in gastric cancer, and its increased level is correlated with a shorter survival and poor prognosis and promotes the proliferation of gastric cancer cells by epigenetically repressing the KLF2 and NKD2 expression levels."
+},
+{
+"item": "51",
+"pmid": "24120346",
+"genes": "KLK4, KLK5, KLK6, KLK7",
+"sentence": "As outlined by , KLK4, KLK5 and KLK6 preferentially cleave C-terminal to arginine whereas KLK7 displays chymotryptic specificity (preferred cleavage C-terminal to aliphatic and aromatic residues)."
+},
+{
+"item": "52",
+"pmid": "36545327",
+"genes": "ALKBH5, DNMT1, DNMT3A, IGF2BP3, TET1, TRDMT1",
+"sentence": "In previous study, many RRGs were certified to associate with drug sensibility or drug resistance in OCs, such as DNMT1 and cisplatin (, ), DNMT1 and paclitaxel (), DNMT3A and cisplatin (), ALKBH5 and cisplatin (), TET1 and cisplatin (), IGF2BP3 and platinum (), and TRDMT1 and cisplatin ()."
+},
+{
+"item": "53",
+"pmid": "28991261",
+"genes": "ESRP1, ZEB1",
+"sentence": "Previous studies revealed that SNAI1 and ZEB1 repress ESRP1 at a transcriptional level,, whereas ESRP2 is repressed by ZEB1 or ZEB2."
+},
+{
+"item": "54",
+"pmid": "30760665",
+"genes": "ABCB1, CCL20",
+"sentence": "CCL20 Promotes Ovarian Cancer Chemotherapy Resistance by Regulating ABCB1 Expression"
+},
+{
+"item": "55",
+"pmid": "37090728",
+"genes": "CXCL10, CXCR3",
+"sentence": "T-cell chemokine ligands CXCL11 and CXCL10, and their receptor CXCR3, characterized the immunoreactive subtype of TCGA, which is consistent with that in the low-TMErisk group in our study."
+},
+{
+"item": "56",
+"pmid": "38960732",
+"genes": "BRCA1, BRCA2",
+"sentence": "Overall, we were able to perform shallow whole-genome sequencing for 158 of the 169 malignancies previously successfully analyzed with single-molecule molecular inversion probe testing, of which 76 (48%) malignancies were from individuals with germline pathogenic variants in BRCA1 and 82 (52%) malignancies from individuals with germline pathogenic variants in BRCA2."
+},
+{
+"item": "57",
+"pmid": "39759009",
+"genes": "MYD88, TLR4",
+"sentence": "LPS, as an agonist ligand of TLR4, has been documented to induce activation and expression of the MYD88/nf-κВ pathway and its downstream molecular targets in EOC cells, leading to paclitaxel resistance and ido1-mediated immunosuppression., To identify whether the blocking of TLR4/MYD88 pathway could down-regulate TLR4 -mediated expression of MYD88, IDO1 and IL4I1, we used AMI, a TLR4 antagonists, to investigate the expression of MYD88, IDO1 and IL4I1 by EOC cells exposed to LPS."
+},
+{
+"item": "58",
+"pmid": "25537512",
+"genes": "FOXM1, NANOG",
+"sentence": "FOXM1 is highly expressed in multipotent progenitor cells and inhibits their differentiation [, ] and, as more recently reported, upregulates the expression of the pluripotent genes oct-4, NANOG, and SOX2 when overexpressed []."
+},
+{
+"item": "59",
+"pmid": "37005667",
+"genes": "RAC1, VCAM1",
+"sentence": "Mechanistically speaking, the down-regulation of VLA4 or VCAM1 results in the inhibition of the RAC1 / ROS / PYK2 (p-PYK2) /p-ve-cad cascade, thereby enhancing cell adhesion."
+},
+{
+"item": "60",
+"pmid": "26512921",
+"genes": "AKT2, AKT3, HK2",
+"sentence": "We also conducted IHC experiments of AKT2, AKT3, PKM2 and HK2 levels in xenograft tumor tissue sections."
+},
+{
+"item": "61",
+"pmid": "26826873",
+"genes": "HOTAIR, PIK3R3",
+"sentence": "HOTAIR Promotes Proliferation, Migration, and Invasion of Ovarian Cancer SKOV3 Cells Through Regulating PIK3R3"
+},
+{
+"item": "62",
+"pmid": "37328851",
+"genes": "NANOG, SOX9",
+"sentence": "HMGB3 cooperates with SOX9 to induce NANOG transactivation, promote the expression of oncogenic genes downstream of NANOG, and further enhance prostate adenocarcinoma cell survival and migration []."
+},
+{
+"item": "63",
+"pmid": "24504028",
+"genes": "BRCA1, BRCA2, RAD51C",
+"sentence": "For the 619 hgs cases, deleterious mutations were seen in 69 (11%), 27 (4%) in BRCA1, 24 (4%) in BRCA2 and 19 (3%) in RAD51C."
+},
+{
+"item": "64",
+"pmid": "33445692",
+"genes": "ALDH1A1, ALDH1A2",
+"sentence": "Enrichment of either ALDH1A1 or ALDH1A2 was evident in 3-D relative to 2-D ()."
+},
+{
+"item": "65",
+"pmid": "20053926",
+"genes": "CLDN3, CLDN4",
+"sentence": "2.DNA methylation status in the CLDN3 and CLDN4 promoters in ovarian FFPE tissues."
+},
+{
+"item": "66",
+"pmid": "33024871",
+"genes": "ATM, MYC",
+"sentence": "We found that ATM -low HGSOC specimens showed multiple terms related to metabolism, including oxidative phosphorylation, TCA cycle metabolism, fatty acid metabolism, glycolysis, and signaling related to both MYC and mTORC1 ()."
+},
+{
+"item": "67",
+"pmid": "33014878",
+"genes": "CCNE1, RECQL4",
+"sentence": "RECQL4 knockdown decreased the expression of CCND1, CCNE1, CDK4, and CDK6 and increased P21, P27, and P53 expression, and the opposite results were observed in RECQL4 -overexpressing cells through western blot assay ( and )."
+},
+{
+"item": "68",
+"pmid": "23566400",
+"genes": "MMP2, MMP9",
+"sentence": "In vitro examinations revealed that basigin-2 overexpression was associated with increased enzymatic activity of MMP2 and MMP9, resulting in increased invasiveness and migration in ho-8910 cells."
+},
+{
+"item": "69",
+"pmid": "32681706",
+"genes": "CDK4, MYC",
+"sentence": "Then, we found that overexpressed MAGI2 as3 declined the expressions of CDK4, CCND2 and BMI1 which were all regulated by MYC., , Moreover it was confirmed that MAGI2 as3 could contribute MXD1 to bind with max but inhibit MYC to bind with max, which suggested that MAGI2 as3 suppress MYC by mediating MXD1."
+},
+{
+"item": "70",
+"pmid": "26087191",
+"genes": "COL11A1, PDK1",
+"sentence": "In the CP1 and TX0.01 cells, the levels of p-Akt, c/EBPβ, COL11A1, and PDK1 increased as the duration of drug exposure increased (Fig."
+},
+{
+"item": "71",
+"pmid": "25594014",
+"genes": "S1PR1, STAT3",
+"sentence": "conversely, STAT3 siRNA showed a non-significant decrease in S1PR1 levels."
+},
+{
+"item": "72",
+"pmid": "32260415",
+"genes": "JUN, PDCD4",
+"sentence": "PDCD4, a well-known tumor suppressor [] upregulated in our study, has been suggested to interact with c-JUN, blocking c-JUN phosphorylation by JNK []."
+},
+{
+"item": "73",
+"pmid": "31456942",
+"genes": "SIRT2, SIRT5",
+"sentence": "Another possibility is that SIRT5 competes with SIRT2 to interact with Nrf2, which blocks the deacetylation of Nrf2 by SIRT2, leading to an increase in nuclear Nrf2 levels (, )."
+},
+{
+"item": "74",
+"pmid": "30975980",
+"genes": "COL11A1, NFYA",
+"sentence": "Chromatin immunoprecipitation (ChIP) analysis confirmed that SC66 treatment reduced NFYA binding and c/EBPβ binding to the COL11A1 promoter region in both cells (Fig."
+},
+{
+"item": "75",
+"pmid": "28623900",
+"genes": "CDH1, PPL, TMEM30B, TSPAN1",
+"sentence": "and Table ), all five categories (BNT, BOT, NSMT, SMT, and CCL) of ovarian tumor cells showed significantly elevated levels of CDH1, PPL, EVA1, TSPAN1, SH3YL1, and TMEM30B expression than normal OSE cells."
+},
+{
+"item": "76",
+"pmid": "34178674",
+"genes": "BRCA1, BRCA2",
+"sentence": "Twenty-one (35.6%) out of 59 different variants were located on BRCA1 gene, whereas 38 (64.4%) have been identified on BRCA2 gene ( and )."
+},
+{
+"item": "77",
+"pmid": "35771155",
+"genes": "PARP9, SPI1",
+"sentence": "LncRNA SNHG16 recruits the transcription factor SPI1 to promote the transcription of PARP9, thereby promoting the tumorigenicity of cervical cancer cells []."
+},
+{
+"item": "78",
+"pmid": "28620234",
+"genes": "EZH2, TIMP2",
+"sentence": "In addition, the correlations between TIMP and EZH2 expression levels suggested that TIMP2 was a potential target of EZH2."
+},
+{
+"item": "79",
+"pmid": "24139521",
+"genes": "BRAF, KRAS",
+"sentence": "KRAS/BRAF genotypes in s-BOTs and implants"
+},
+{
+"item": "80",
+"pmid": "33738340",
+"genes": "ACAT2, AGR2, HSPA2",
+"sentence": "By the combination of expression data from GEO and prognostic information from a survival curve, three key genes (AGR2, HSPA2, and ACAT2) were validated to have a negative correlation between DNA methylation levels and RNA expressions, and their RNA expressions among the sensitive and resistant groups had corresponding prognoses."
+},
+{
+"item": "81",
+"pmid": "27835572",
+"genes": "EGFR, SPRY2",
+"sentence": "Therefore, the down-regulation of SPRY2 in ovarian cancer decreases its ability to inhibit EGFR -mediated cellular functions, which subsequently contributes to tumor progression."
+},
+{
+"item": "82",
+"pmid": "31436048",
+"genes": "IL6, KRAS",
+"sentence": "TOV21G cells are known to have an activating KRAS mutation, and this has been shown to be important for IL6 production, especially in murine lung cancer models., We therefore wanted to establish whether activated KRAS was a major contributor to the IL6 production in our model system."
+},
+{
+"item": "83",
+"pmid": "15611789",
+"genes": "SP1, ST14",
+"sentence": "Analyses of the substrate specificity of tadg-15 (ST14/matriptase/mt SP1) reveal that the enzyme cleaves and activates the hepatocyte growth factor/scattering factor and urokinase plasminogen activator (;"
+},
+{
+"item": "84",
+"pmid": "25557169",
+"genes": "CCND3, CDK4",
+"sentence": "cyclin D3, CCND3) specifically activate CDK4/6."
+},
+{
+"item": "85",
+"pmid": "38235131",
+"genes": "B2M, NLRC5",
+"sentence": "In addition to NLRC5’s known target genes that we can use as surrogates of NLRC5’s expression (PSMB9, hla-c, B2M, hla-b, hla-a), we found several upregulated genes related to IFN response pathways such us CXCL10, ISG15, MT2A, IFITM1, and IFIT6 (;"
+},
+{
+"item": "86",
+"pmid": "25036526",
+"genes": "BRCA1, FMR1",
+"sentence": "Either only selected BRCA1/2 mutations, therefore, interact with low FMR1 alleles or the Austrian data reflect only coincidental observations."
+},
+{
+"item": "87",
+"pmid": "24220695",
+"genes": "IL6, IL6R",
+"sentence": "IL6R and IL6 were expressed in a range of samples, irrespective of grade."
+},
+{
+"item": "88",
+"pmid": "29510732",
+"genes": "EGF, PCNA",
+"sentence": "The result indicated that CHAG effectively blocked the EGF -induced phosphorylation/activation of EGFR, inhibited the EGF/EGFR -initiated activation of ERK, Akt and Rac1, and decreased the EGF -induced expression of PCNA and MMP7, suggesting that CHAG inhibited the growth and metastasis of OC cells via blocking the activation of EGFR and subsequent signaling."
+},
+{
+"item": "89",
+"pmid": "27779110",
+"genes": "BARD1, BRIP1, RAD50",
+"sentence": "Other results included two BARD1 mutations in families with BC and OC, one BRIP1 and one RAD50 mutation in families with BC only (Figure , Table )."
+},
+{
+"item": "90",
+"pmid": "34253709",
+"genes": "MICA, MICB, ULBP1, ULBP2, ULBP3",
+"sentence": "including ULBP1, ULBP2, ULBP3, MICA, and MICB were also altered as a result of epz-5676 treatment."
+},
+{
+"item": "91",
+"pmid": "33828085",
+"genes": "PAX2, TP53",
+"sentence": "The most frequent mutation in HGSOC occurs in TP53 and appears in precursor lesions and the loss of PAX2 is also reported to be lost in early fallopian tube tumorigenesis."
+},
+{
+"item": "92",
+"pmid": "37894317",
+"genes": "DNMT3A, DNMT3L",
+"sentence": "DNMT3L is involved in DNMT3A function as it forms a complex with DNMT3A2 and prevents DNMT3A2 from being degraded."
+},
+{
+"item": "93",
+"pmid": "25243473",
+"genes": "NRF1, TFAM",
+"sentence": "PGC1α also regulates mitochondrial biogenesis through regulation of NRF1 2 , which in turn regulates mitochondrial transcription factor A (TFAM) ."
+},
+{
+"item": "94",
+"pmid": "23056589",
+"genes": "NDC80, NUF2",
+"sentence": "Overall, we found NDC80, NUF2 and PTN as important molecular vulnerabilities, which represent potentially important therapeutic targets in ovarian cancer."
+},
+{
+"item": "95",
+"pmid": "34160887",
+"genes": "UBE2N, UCA1",
+"sentence": "The lncRNA ‘UCA1’ modulates the response to chemotherapy of ovarian cancer through direct binding to miR-27a-5p and control of UBE2N levels"
+},
+{
+"item": "96",
+"pmid": "31488087",
+"genes": "ABI1, EPS8",
+"sentence": "Characterizing the regions of ABI1 that mediate its interaction with SOS1 and EPS8"
+},
+{
+"item": "97",
+"pmid": "39366751",
+"genes": "CD14, CD19, CD4, GZMB",
+"sentence": "Representative images of tumor sections with staining CD45, CD4, CD8, NK1.1, CD19, CD11C, CD14, and GZMB (D)."
+},
+{
+"item": "98",
+"pmid": "27004793",
+"genes": "BRCA1, BRCA2",
+"sentence": "Of the 15 BRCAm patients, 11 (73 %) had mutations in BRCA1 and four had mutations in BRCA2."
+},
+{
+"item": "99",
+"pmid": "34956861",
+"genes": "BIRC5, STAT3",
+"sentence": "(C) Real-time PCR measuring STAT3 target gene BIRC5, MMP9, CCND1, and BCL2L1 mRNA levels in A2780, OVCAR8, OVCAR3, SKOV3, PEO1, and PEO4 ovarian cancer cell lines treated either with DMSO or different concentrations of Olaparib (OVCAR3 and PEO1 were treated with 5 µM, A2780 and OVCAR8 with 10 µM, SKOV3 and PEO4 with 20 µM) for 48 h."
+},
+{
+"item": "100",
+"pmid": "36497449",
+"genes": "BRCA1, CCNE1",
+"sentence": "CCNE1 activates transcription of BRCA1 and BRCA2 genes, thereby stimulating the HRR pathway, which gives CCNE1 amplified tumors the ability to better withstand DNA double-strand-break systemic therapy []."
+}
+];
+const $=id=>document.getElementById(id),F=['effect','source','target','sign','evidence','note'];
+const COL={effect:'effect stated? (yes/no/unclear)',source:'source gene',target:'target gene',sign:'sign (activates/inhibits/not stated)',evidence:'evidence (experiment/cited/hypothesis)',note:'note'};
+const HEAD=['item','pmid','genes','sentence',...Object.values(COL),'reviewer','updated'];
+const OPT={effect:['yes','no','unclear'],sign:['activates','inhibits','not stated'],evidence:['experiment','cited','hypothesis']};
+let who='',ans={},i=0,unsaved=false;
+const key=()=>'ovc-audit-v1-'+who;
+const state=a=>!a||!F.some(f=>a[f])?'':a.effect==='no'||a.effect==='unclear'||(a.effect==='yes'&&a.source&&a.target&&a.source!==a.target&&a.sign&&a.evidence)?'done':'part';
+function save(){try{localStorage.setItem(key(),JSON.stringify(ans));unsaved=false;return true}catch(e){unsaved=true;$('io').textContent='This browser cannot save. Download your answers before you close the page.';return false}}
+function set(f,v){if(!unsaved)try{ans=JSON.parse(localStorage.getItem(key()))||ans}catch(e){}   // read again before each write: another tab may have saved
+ const n=ITEMS[i].item,a=ans[n]=ans[n]||{};a[f]=v;
+ if(f==='effect'&&v!=='yes')for(const k of ['source','target','sign','evidence'])delete a[k];
+ a.updated=new Date().toISOString();save();if(f!=='note')draw();else side()}
+function radios(f,opts,a){const d=$(f);d.replaceChildren(...opts.map(o=>{const l=document.createElement('label'),r=document.createElement('input');
+ l.className='o';r.type='radio';r.name=f;r.value=o;r.checked=a[f]===o;r.onchange=()=>{set(f,o);document.querySelector(`input[name=${f}]:checked`)?.focus()};l.append(r,o);return l}))}
+function side(){const n=ITEMS.filter(x=>state(ans[x.item])==='done').length;$('count').textContent=`${who}: ${n} of ${ITEMS.length} complete`;
+ [...$('grid').children].forEach((b,j)=>{b.className=state(ans[ITEMS[j].item]);b.setAttribute('aria-current',j===i);b.setAttribute('aria-label',`Item ${j+1} ${({done:'complete',part:'started'})[b.className]||'open'}`)});
+ const a=ans[ITEMS[i].item]||{};$('msg').textContent=a.source&&a.source===a.target?'The source and the target must be different genes.':''}
+function draw(){const x=ITEMS[i],a=ans[x.item]||{},g=x.genes.split(', ');
+ $('num').textContent=`Item ${x.item} of ${ITEMS.length}`;$('pm').href=`https://pubmed.ncbi.nlm.nih.gov/${x.pmid}/`;$('genes').textContent=x.genes;
+ const esc=g.map(s=>s.replace(/[^\w]/g,'\\$&')),re=new RegExp(`(?<![A-Za-z0-9])(${esc.join('|')})(?![A-Za-z0-9])`);
+ $('sentence').replaceChildren(...x.sentence.split(re).map((t,j)=>{if(j%2){const m=document.createElement('mark');m.textContent=t;return m}return t}));
+ for(const f in OPT)radios(f,OPT[f],a);radios('source',g,a);radios('target',g,a);
+ $('more').hidden=a.effect!=='yes';$('note').value=a.note||'';$('prev').disabled=!i;$('next').disabled=i===ITEMS.length-1;side()}
+const go=j=>{i=j;draw();$('num').focus({preventScroll:true});$('form').scrollIntoView({block:'nearest'})};
+const firstOpen=()=>{for(let k=1;k<=ITEMS.length;k++){const j=(i+k)%ITEMS.length;if(state(ans[ITEMS[j].item])!=='done')return j}return -1};
+function pick(v){who=v;$('who').value=v;$('form').hidden=$('grid').hidden=!v;$('pick').hidden=!!v;$('dl').disabled=$('up').disabled=!v;$('io').textContent='';
+ if(!v){$('count').textContent='';return}
+ try{ans=JSON.parse(localStorage.getItem(key()))||{}}catch(e){ans={}}
+ i=ITEMS.length-1;const j=firstOpen();i=j<0?0:j;draw()}
+const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;
+const csv=()=>[HEAD,...ITEMS.map(x=>{const a=ans[x.item]||{};return[x.item,x.pmid,x.genes,x.sentence,...F.map(f=>a[f]),who,a.updated]})].map(r=>r.map(q).join(',')).join('\r\n')+'\r\n';
+function parse(t){const R=[[]];let c='',in_=false;t=t.replace(/^\ufeff/,'');
+ for(let k=0;k<t.length;k++){const h=t[k];if(in_){if(h==='"'){if(t[k+1]==='"'){c+='"';k++}else in_=false}else c+=h}
+  else if(h==='"')in_=true;else if(h===','){R.at(-1).push(c);c=''}else if(h==='\n'){R.at(-1).push(c);c='';R.push([])}else if(h!=='\r')c+=h}
+ if(c||R.at(-1).length)R.at(-1).push(c);return R.filter(r=>r.length>1)}
+function load(t){const[h,...rows]=parse(t),at=n=>h.indexOf(n);if(HEAD.some(n=>at(n)<0))throw Error('This is not a file from this page.');
+ if(rows.length!==ITEMS.length||rows.some((r,k)=>r[at('item')]!==String(ITEMS[k].item)||r[at('sentence')]!==ITEMS[k].sentence))throw Error('The items in the file do not match this page.');
+ if(rows.some(r=>r[at('reviewer')]!==who))throw Error('This file belongs to a different reviewer.');
+ const out={};for(const r of rows){const a={};for(const f of F)if(r[at(COL[f])])a[f]=r[at(COL[f])];if(r[at('updated')])a.updated=r[at('updated')];if(Object.keys(a).length)out[r[at('item')]]=a}
+ return out}
+ITEMS.forEach((x,j)=>{const b=document.createElement('button');b.type='button';b.textContent=x.item;b.onclick=()=>go(j);$('grid').append(b)});
+$('who').onchange=e=>{if(unsaved&&!confirm('Some answers are not saved. Discard them? Select Cancel to download them first.')){e.target.value=who;return}unsaved=false;pick(e.target.value)};$('note').oninput=e=>set('note',e.target.value);$('form').onsubmit=e=>e.preventDefault();
+$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);$('open').onclick=()=>{const j=firstOpen();j<0?$('msg').textContent='All items are complete. Download your answers.':go(j)};
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv()],{type:'text/csv'}));a.download=`ovc_audit_${who.toLowerCase()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);
+ const n=ITEMS.filter(x=>state(ans[x.item])==='done').length;$('io').textContent=`File made: ${n} of ${ITEMS.length} complete.`};
+$('up').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=load(await f.text());if(Object.keys(ans).length&&!confirm('Replace the answers in this browser with the file?'))return;ans=n;if(save())$('io').textContent='File loaded.';draw()}catch(x){$('io').textContent=x.message}};
+// A second tab of the same reviewer: take its answers, so that no tab saves an old copy.
+addEventListener('storage',e=>{if(who&&!unsaved&&e.key===key()){ans=JSON.parse(e.newValue||'{}');draw()}});
+const r=new URLSearchParams(location.search).get('r')?.toLowerCase();pick([...$('who').options].map(o=>o.value).find(v=>v&&v.toLowerCase()===r)||'');
+</script></body></html>

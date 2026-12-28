@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>OVC sentence review</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1c2430;background:#f6f7f9}
+main{max-width:1120px;margin:auto;padding:20px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}
+.box{background:#fff;border:1px solid #d9dee5;border-radius:8px;padding:18px}
+h1{font-size:22px;margin:0 0 8px}h2{font-size:16px;margin:0 0 6px}
+aside{position:sticky;top:20px}aside .box+.box{margin-top:14px}
+#sentence{font-size:20px;margin:12px 0}mark{background:#ffe9a8;padding:0 2px;border-radius:3px}
+fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0;margin-bottom:6px}
+label.o{display:inline-flex;gap:6px;align-items:center;border:1px solid #aab4c0;border-radius:6px;padding:7px 12px;margin:0 6px 6px 0;cursor:pointer}
+label.o:has(:checked){background:#dcebff;border-color:#1f5fbf}
+label.o:focus-within,button:focus-visible,summary:focus-visible{outline:3px solid #1f5fbf;outline-offset:1px}
+select,textarea{font:inherit;width:100%;padding:7px;border:1px solid #aab4c0;border-radius:6px}
+button{font:inherit;padding:8px 14px;border:1px solid #1f5fbf;border-radius:6px;background:#fff;color:#1f5fbf;cursor:pointer}
+button.p{background:#1f5fbf;color:#fff}.row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.full{width:100%;margin-top:8px}
+#grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:8px}
+#grid button{padding:3px 0;font-size:11px;border-color:#c4ccd6;color:#1c2430}
+#grid .done{background:#cfe9d5}#grid .part{background:#ffe2b8}#grid [aria-current=true]{outline:2px solid #1f5fbf}
+small,.m{color:#546070;font-size:14px}.warn{color:#a33a00;font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:800px){main{grid-template-columns:1fr}aside{position:static;order:-1}}
+</style></head><body><main>
+<section>
+<details class="box" id="help" open><summary><b>How to review</b></summary>
+<p>Each item is one sentence from an ovarian cancer article. Decide if the sentence says that one of the listed genes changes another listed gene (its expression, activity, phosphorylation, stability, location or signalling).</p>
+<ul>
+<li><b>Yes</b>: the sentence gives the direction. Examples: "X activates Y", "Y is induced by X", "knockdown of X reduced Y". A ligand that binds or acts on its receptor also counts, and the sign is "activates".</li>
+<li><b>No</b>: correlation, association, other binding without a direction, joint mutation, genes in one list, both genes acting on a third thing, a pathway name alone, or a drug that acts on a gene.</li>
+<li><b>Unclear</b>: you cannot decide from the sentence.</li>
+<li><b>Sign</b>: give the effect of the normal, working source gene. If the sentence describes a mutation, loss, deletion, knockdown or inhibition of the source, reverse the sign. "Loss of X lowers Y" means X activates Y. "Knockdown of X raised Y" means X inhibits Y. Select "not stated" if the direction is clear but the sign is not.</li>
+<li><b>Evidence</b>: "experiment" is a result of this article. "Cited" is known biology or another study. "Hypothesis" is a proposal (may, could).</li>
+</ul>
+<p>Use only the sentence. If it states more than one effect, record the clearest one and put the others in the note. Please do not discuss items with the other reviewer until both of you finish. Please do not look up the model results in this repository.</p></details>
+<div class="box" id="pick" style="margin-top:14px"><b>Select your name in the "Reviewer" box to start.</b></div>
+<form class="box" id="form" style="margin-top:14px" hidden>
+<div class="m"><b id="num" tabindex="-1"></b> &middot; <a id="pm" target="_blank" rel="noopener">PubMed</a> &middot; Genes: <b id="genes"></b></div>
+<p id="sentence"></p>
+<fieldset><legend>Does the sentence state an effect of one gene on another?</legend><div id="effect"></div></fieldset>
+<div id="more" hidden>
+<fieldset><legend>Source gene (it causes the change)</legend><div id="source"></div></fieldset>
+<fieldset><legend>Target gene (it changes)</legend><div id="target"></div></fieldset>
+<fieldset><legend>Sign</legend><div id="sign"></div></fieldset>
+<fieldset><legend>Evidence</legend><div id="evidence"></div></fieldset></div>
+<fieldset><legend><label for="note">Note (optional)</label></legend><textarea id="note" rows="2"></textarea></fieldset>
+<p class="warn" id="msg" role="status"></p>
+<div class="row"><button type="button" id="prev">Previous</button><button type="button" class="p" id="next">Next</button><button type="button" id="open">Next open item</button></div>
+</form></section>
+<aside><div class="box"><h2><label for="who">Reviewer</label></h2>
+<select id="who"><option value="">Select your name</option><option>Nafiz</option><option>Moushumi</option></select>
+<p id="count" class="m" role="status"></p><div id="grid" hidden></div>
+<small>Green: complete. Orange: started.</small></div>
+<div class="box"><h2>Save your work</h2>
+<small>Answers stay in this browser only. Download the file at the end of each session. Email the final file to Nafiz.</small>
+<button class="p full" id="dl" disabled>Download my answers</button>
+<button class="full" id="up" disabled>Load a saved file</button><input type="file" id="file" accept=".csv" hidden>
+<p id="io" class="m" role="status"></p></div></aside>
+</main><script>
+const ITEMS=/*ITEMS*/;
+const $=id=>document.getElementById(id),F=['effect','source','target','sign','evidence','note'];
+const COL={effect:'effect stated? (yes/no/unclear)',source:'source gene',target:'target gene',sign:'sign (activates/inhibits/not stated)',evidence:'evidence (experiment/cited/hypothesis)',note:'note'};
+const HEAD=['item','pmid','genes','sentence',...Object.values(COL),'reviewer','updated'];
+const OPT={effect:['yes','no','unclear'],sign:['activates','inhibits','not stated'],evidence:['experiment','cited','hypothesis']};
+let who='',ans={},i=0,unsaved=false;
+const key=()=>'ovc-audit-v1-'+who;
+const state=a=>!a||!F.some(f=>a[f])?'':a.effect==='no'||a.effect==='unclear'||(a.effect==='yes'&&a.source&&a.target&&a.source!==a.target&&a.sign&&a.evidence)?'done':'part';
+function save(){try{localStorage.setItem(key(),JSON.stringify(ans));unsaved=false;return true}catch(e){unsaved=true;$('io').textContent='This browser cannot save. Download your answers before you close the page.';return false}}
+function set(f,v){if(!unsaved)try{ans=JSON.parse(localStorage.getItem(key()))||ans}catch(e){}   // read again before each write: another tab may have saved
+ const n=ITEMS[i].item,a=ans[n]=ans[n]||{};a[f]=v;
+ if(f==='effect'&&v!=='yes')for(const k of ['source','target','sign','evidence'])delete a[k];
+ a.updated=new Date().toISOString();save();if(f!=='note')draw();else side()}
+function radios(f,opts,a){const d=$(f);d.replaceChildren(...opts.map(o=>{const l=document.createElement('label'),r=document.createElement('input');
+ l.className='o';r.type='radio';r.name=f;r.value=o;r.checked=a[f]===o;r.onchange=()=>{set(f,o);document.querySelector(`input[name=${f}]:checked`)?.focus()};l.append(r,o);return l}))}
+function side(){const n=ITEMS.filter(x=>state(ans[x.item])==='done').length;$('count').textContent=`${who}: ${n} of ${ITEMS.length} complete`;
+ [...$('grid').children].forEach((b,j)=>{b.className=state(ans[ITEMS[j].item]);b.setAttribute('aria-current',j===i);b.setAttribute('aria-label',`Item ${j+1} ${({done:'complete',part:'started'})[b.className]||'open'}`)});
+ const a=ans[ITEMS[i].item]||{};$('msg').textContent=a.source&&a.source===a.target?'The source and the target must be different genes.':''}
+function draw(){const x=ITEMS[i],a=ans[x.item]||{},g=x.genes.split(', ');
+ $('num').textContent=`Item ${x.item} of ${ITEMS.length}`;$('pm').href=`https://pubmed.ncbi.nlm.nih.gov/${x.pmid}/`;$('genes').textContent=x.genes;
+ const esc=g.map(s=>s.replace(/[^\w]/g,'\\$&')),re=new RegExp(`(?<![A-Za-z0-9])(${esc.join('|')})(?![A-Za-z0-9])`);
+ $('sentence').replaceChildren(...x.sentence.split(re).map((t,j)=>{if(j%2){const m=document.createElement('mark');m.textContent=t;return m}return t}));
+ for(const f in OPT)radios(f,OPT[f],a);radios('source',g,a);radios('target',g,a);
+ $('more').hidden=a.effect!=='yes';$('note').value=a.note||'';$('prev').disabled=!i;$('next').disabled=i===ITEMS.length-1;side()}
+const go=j=>{i=j;draw();$('num').focus({preventScroll:true});$('form').scrollIntoView({block:'nearest'})};
+const firstOpen=()=>{for(let k=1;k<=ITEMS.length;k++){const j=(i+k)%ITEMS.length;if(state(ans[ITEMS[j].item])!=='done')return j}return -1};
+function pick(v){who=v;$('who').value=v;$('form').hidden=$('grid').hidden=!v;$('pick').hidden=!!v;$('dl').disabled=$('up').disabled=!v;$('io').textContent='';
+ if(!v){$('count').textContent='';return}
+ try{ans=JSON.parse(localStorage.getItem(key()))||{}}catch(e){ans={}}
+ i=ITEMS.length-1;const j=firstOpen();i=j<0?0:j;draw()}
+const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;
+const csv=()=>[HEAD,...ITEMS.map(x=>{const a=ans[x.item]||{};return[x.item,x.pmid,x.genes,x.sentence,...F.map(f=>a[f]),who,a.updated]})].map(r=>r.map(q).join(',')).join('\r\n')+'\r\n';
+function parse(t){const R=[[]];let c='',in_=false;t=t.replace(/^\ufeff/,'');
+ for(let k=0;k<t.length;k++){const h=t[k];if(in_){if(h==='"'){if(t[k+1]==='"'){c+='"';k++}else in_=false}else c+=h}
+  else if(h==='"')in_=true;else if(h===','){R.at(-1).push(c);c=''}else if(h==='\n'){R.at(-1).push(c);c='';R.push([])}else if(h!=='\r')c+=h}
+ if(c||R.at(-1).length)R.at(-1).push(c);return R.filter(r=>r.length>1)}
+function load(t){const[h,...rows]=parse(t),at=n=>h.indexOf(n);if(HEAD.some(n=>at(n)<0))throw Error('This is not a file from this page.');
+ if(rows.length!==ITEMS.length||rows.some((r,k)=>r[at('item')]!==String(ITEMS[k].item)||r[at('sentence')]!==ITEMS[k].sentence))throw Error('The items in the file do not match this page.');
+ if(rows.some(r=>r[at('reviewer')]!==who))throw Error('This file belongs to a different reviewer.');
+ const out={};for(const r of rows){const a={};for(const f of F)if(r[at(COL[f])])a[f]=r[at(COL[f])];if(r[at('updated')])a.updated=r[at('updated')];if(Object.keys(a).length)out[r[at('item')]]=a}
+ return out}
+ITEMS.forEach((x,j)=>{const b=document.createElement('button');b.type='button';b.textContent=x.item;b.onclick=()=>go(j);$('grid').append(b)});
+$('who').onchange=e=>{if(unsaved&&!confirm('Some answers are not saved. Discard them? Select Cancel to download them first.')){e.target.value=who;return}unsaved=false;pick(e.target.value)};$('note').oninput=e=>set('note',e.target.value);$('form').onsubmit=e=>e.preventDefault();
+$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);$('open').onclick=()=>{const j=firstOpen();j<0?$('msg').textContent='All items are complete. Download your answers.':go(j)};
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv()],{type:'text/csv'}));a.download=`ovc_audit_${who.toLowerCase()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);
+ const n=ITEMS.filter(x=>state(ans[x.item])==='done').length;$('io').textContent=`File made: ${n} of ${ITEMS.length} complete.`};
+$('up').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=load(await f.text());if(Object.keys(ans).length&&!confirm('Replace the answers in this browser with the file?'))return;ans=n;if(save())$('io').textContent='File loaded.';draw()}catch(x){$('io').textContent=x.message}};
+// A second tab of the same reviewer: take its answers, so that no tab saves an old copy.
+addEventListener('storage',e=>{if(who&&!unsaved&&e.key===key()){ans=JSON.parse(e.newValue||'{}');draw()}});
+const r=new URLSearchParams(location.search).get('r')?.toLowerCase();pick([...$('who').options].map(o=>o.value).find(v=>v&&v.toLowerCase()===r)||'');
+</script></body></html>
