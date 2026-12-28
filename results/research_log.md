@@ -1161,6 +1161,12 @@ a mutation-based statement there is a miss, and we report the count. Statements 
 ### Round 34, audit reviewers (2026-12-26, no row is judged; decided by Nafiz)
 The two independent reviewers are Nafiz and Dr. Suryavanshi, who offered to help. Dr. Mohandas settles the differences after kappa is computed. The sample does not change.
 
+### Round 34, audit page (2026-12-27, no row is judged)
+The reviewers enter their answers on a page, https://nafiz43.github.io/OVC-Analysis/audit/ (branch `master`, folder `audit/`), made from the same blinded
+100 rows. The sample, the columns and the scoring rule do not change. The page adds the definitions of the extraction prompt (what counts as an effect,
+reversal of the sign for a loss, evidence classes) and one rule: judge the sentence alone; if it states more than one effect, record the clearest one and put
+the others in the note. We read the notes when a sentence states both directions. Answers stay in the browser of the reviewer; each reviewer exports a CSV file.
+
 ### Round 34 results (2026-12-26)
 - **H37 PASS in both cohorts, but most of the difference is gone.** GSE9891 (246 tumours): 0.151 vs 0.110, difference 0.041 (95% CI 0.022 to 0.053, Holm p .001);
   unadjusted 0.117. TCGA-OV (301; one tumour has no RSEM values): 0.117 vs 0.100, 0.016 (0.004 to 0.027, Holm p .005); unadjusted 0.061. The immune score does most of it.
