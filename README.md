@@ -31,6 +31,8 @@ Published pages (GitHub Pages): <https://nafiz43.github.io/OVC-Analysis/>
 
 ## Repository layout
 
+Result files are not tracked. The scripts write them to `results/` and `survival/data/`. Only the research log and the input gene lists are in the repository.
+
 ```
 OVC-Analysis/
 ├── requirements.txt              one environment for everything
@@ -59,7 +61,7 @@ OVC-Analysis/
 │   ├── tier_variants.py          32 pre-declared ways to build tiers, one shared null
 │   ├── check_training.py         sanity checks of the CV (permuted labels, planted signal ...)
 │   ├── panel_survival_metrics.ipynb   Cox, KM, SHAP, model benchmark
-│   └── data/                     result CSVs/JSON in git; TCGA tables NOT in git
+│   └── data/                     research log and gene tier lists in git; TCGA tables NOT in git
 ├── Pilot_Study_Analysis.ipynb    pilot: word cloud + article/topic graph
 ├── nets/                         generated network pages
 └── *.html, style5.css            published pages
