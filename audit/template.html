@@ -44,7 +44,7 @@ small,.m{color:#546070;font-size:14px}.warn{color:#a33a00;font-weight:600}
 <fieldset><legend>Target gene (it changes)</legend><div id="target"></div></fieldset>
 <fieldset><legend>Sign</legend><div id="sign"></div></fieldset>
 <fieldset><legend>Evidence</legend><div id="evidence"></div></fieldset></div>
-<fieldset><legend><label for="note">Note (optional)</label></legend><textarea id="note" rows="2"></textarea></fieldset>
+<fieldset><legend><label for="note">Note (optional)</label></legend><textarea id="note" rows="2" maxlength="2000"></textarea></fieldset>
 <p class="warn" id="msg" role="status"></p>
 <div class="row"><button type="button" id="prev">Previous</button><button type="button" class="p" id="next">Next</button><button type="button" id="open">Next open item</button></div>
 </form></section>
@@ -53,7 +53,7 @@ small,.m{color:#546070;font-size:14px}.warn{color:#a33a00;font-weight:600}
 <p id="count" class="m" role="status"></p><div id="grid" hidden></div>
 <small>Green: complete. Orange: started.</small></div>
 <div class="box"><h2>Save your work</h2>
-<small>Answers stay in this browser only. Download the file at the end of each session. Email the final file to Nafiz.</small>
+<p id="sync" class="m" role="status"></p>
 <button class="p full" id="dl" disabled>Download my answers</button>
 <button class="full" id="up" disabled>Load a saved file</button><input type="file" id="file" accept=".csv" hidden>
 <p id="io" class="m" role="status"></p></div></aside>
@@ -63,14 +63,32 @@ const $=id=>document.getElementById(id),F=['effect','source','target','sign','ev
 const COL={effect:'effect stated? (yes/no/unclear)',source:'source gene',target:'target gene',sign:'sign (activates/inhibits/not stated)',evidence:'evidence (experiment/cited/hypothesis)',note:'note'};
 const HEAD=['item','pmid','genes','sentence',...Object.values(COL),'reviewer','updated'];
 const OPT={effect:['yes','no','unclear'],sign:['activates','inhibits','not stated'],evidence:['experiment','cited','hypothesis']};
-let who='',ans={},i=0,unsaved=false;
+const API='https://script.google.com/macros/s/AKfycbzDW-t6ykPK-2v0lZVwOq98O0MSj8jBx42TOc62X6uV3beCGYeRl-L-x-rrJqH1jP0G/exec';   // web app address of save.gs; empty = save in this browser only
+let who='',ans={},i=0,unsaved=false,code='',timer,edited=false,seq=0,visit=0;
+// Always later than the previous answer, also when the clock of another computer was ahead.
+const stamp=old=>new Date(Math.max(Date.now(),(Date.parse(old)||0)+1)).toISOString();
 const key=()=>'ovc-audit-v1-'+who;
 const state=a=>!a||!F.some(f=>a[f])?'':a.effect==='no'||a.effect==='unclear'||(a.effect==='yes'&&a.source&&a.target&&a.source!==a.target&&a.sign&&a.evidence)?'done':'part';
 function save(){try{localStorage.setItem(key(),JSON.stringify(ans));unsaved=false;return true}catch(e){unsaved=true;$('io').textContent='This browser cannot save. Download your answers before you close the page.';return false}}
 function set(f,v){if(!unsaved)try{ans=JSON.parse(localStorage.getItem(key()))||ans}catch(e){}   // read again before each write: another tab may have saved
  const n=ITEMS[i].item,a=ans[n]=ans[n]||{};a[f]=v;
  if(f==='effect'&&v!=='yes')for(const k of ['source','target','sign','evidence'])delete a[k];
- a.updated=new Date().toISOString();save();if(f!=='note')draw();else side()}
+ a.updated=stamp(a.updated);edited=true;save();later();if(f!=='note')draw();else side()}
+// Online copy: send all answers, take back the merged set. The newest answer to each item wins.
+const say=(t,bad)=>{$('sync').textContent=t;$('sync').className=bad?'warn':'m'};
+const LOCAL='Answers stay in this browser only. Download the file at the end of each session. Email the final file to Nafiz.';
+function later(ms=1000){if(!code)return;clearTimeout(timer);say('Saving online...');timer=setTimeout(sync,ms)}
+// The form is locked until the first load, so that a new answer cannot replace a saved one that is not on the screen.
+const lock=on=>{$('form').inert=on;$('form').style.opacity=on?.5:1;$('up').disabled=on||!who};
+async function sync(){timer=0;const v0=visit,n0=++seq,sent=JSON.stringify({who,code,ans});
+ try{const r=await(await fetch(API,{method:'POST',body:sent,keepalive:new Blob([sent]).size<6e4})).json();if(v0!==visit)return;
+  if(r.error==='bad code'){code='';lock(false);say('The code in the link is not correct. '+LOCAL,true);return}
+  if(!r.ans)throw Error(r.error);
+  let here=false,any=false;for(const n in r.ans)if(!(ans[n]?.updated>=r.ans[n].updated)){ans[n]=r.ans[n];any=true;here||=n===ITEMS[i].item}
+  if(any){save();if(!edited){const j=firstOpen();i=j<0?0:j;draw()}else if(here)draw();else side()}
+  lock(false);if(!timer&&n0===seq)say('All answers are saved online. You can continue in any browser with your link.')
+ }catch(e){if(v0===visit&&!timer){say($('form').inert?'The page cannot load your saved answers. It tries again.':'Not saved online yet. The answers are safe in this browser. The page tries again.',true);timer=setTimeout(sync,2e4)}}}
+addEventListener('pagehide',()=>{if(timer&&code){clearTimeout(timer);sync()}});
 function radios(f,opts,a){const d=$(f);d.replaceChildren(...opts.map(o=>{const l=document.createElement('label'),r=document.createElement('input');
  l.className='o';r.type='radio';r.name=f;r.value=o;r.checked=a[f]===o;r.onchange=()=>{set(f,o);document.querySelector(`input[name=${f}]:checked`)?.focus()};l.append(r,o);return l}))}
 function side(){const n=ITEMS.filter(x=>state(ans[x.item])==='done').length;$('count').textContent=`${who}: ${n} of ${ITEMS.length} complete`;
@@ -84,10 +102,14 @@ function draw(){const x=ITEMS[i],a=ans[x.item]||{},g=x.genes.split(', ');
  $('more').hidden=a.effect!=='yes';$('note').value=a.note||'';$('prev').disabled=!i;$('next').disabled=i===ITEMS.length-1;side()}
 const go=j=>{i=j;draw();$('num').focus({preventScroll:true});$('form').scrollIntoView({block:'nearest'})};
 const firstOpen=()=>{for(let k=1;k<=ITEMS.length;k++){const j=(i+k)%ITEMS.length;if(state(ans[ITEMS[j].item])!=='done')return j}return -1};
-function pick(v){who=v;$('who').value=v;$('form').hidden=$('grid').hidden=!v;$('pick').hidden=!!v;$('dl').disabled=$('up').disabled=!v;$('io').textContent='';
+function pick(v){clearTimeout(timer);if(timer&&code&&edited)sync();timer=0;visit++;code='';edited=false;say(v?LOCAL:'');who=v;$('who').value=v;$('form').hidden=$('grid').hidden=!v;$('pick').hidden=!!v;$('dl').disabled=$('up').disabled=!v;$('io').textContent='';
  if(!v){$('count').textContent='';return}
  try{ans=JSON.parse(localStorage.getItem(key()))||{}}catch(e){ans={}}
- i=ITEMS.length-1;const j=firstOpen();i=j<0?0:j;draw()}
+ i=ITEMS.length-1;const j=firstOpen();i=j<0?0:j;draw();
+ // The code is after # in the emailed link. This browser keeps it for the next visit.
+ if(API){const k='ovc-audit-code-'+v,h=v.toLowerCase()===linked?location.hash.slice(1):'';
+  try{if(h)localStorage.setItem(k,h);code=h||localStorage.getItem(k)||''}catch(e){code=h}
+  lock(!!code);code?(later(0),say('Loading your saved answers...')):say('Open the link from your email to save online. '+LOCAL,true)}}
 const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;
 const csv=()=>[HEAD,...ITEMS.map(x=>{const a=ans[x.item]||{};return[x.item,x.pmid,x.genes,x.sentence,...F.map(f=>a[f]),who,a.updated]})].map(r=>r.map(q).join(',')).join('\r\n')+'\r\n';
 function parse(t){const R=[[]];let c='',in_=false;t=t.replace(/^\ufeff/,'');
@@ -97,16 +119,16 @@ function parse(t){const R=[[]];let c='',in_=false;t=t.replace(/^\ufeff/,'');
 function load(t){const[h,...rows]=parse(t),at=n=>h.indexOf(n);if(HEAD.some(n=>at(n)<0))throw Error('This is not a file from this page.');
  if(rows.length!==ITEMS.length||rows.some((r,k)=>r[at('item')]!==String(ITEMS[k].item)||r[at('sentence')]!==ITEMS[k].sentence))throw Error('The items in the file do not match this page.');
  if(rows.some(r=>r[at('reviewer')]!==who))throw Error('This file belongs to a different reviewer.');
- const out={};for(const r of rows){const a={};for(const f of F)if(r[at(COL[f])])a[f]=r[at(COL[f])];if(r[at('updated')])a.updated=r[at('updated')];if(Object.keys(a).length)out[r[at('item')]]=a}
+ const out={};for(const r of rows){const a={};for(const f of F)if(r[at(COL[f])])a[f]=r[at(COL[f])].slice(0,2000);if(r[at('updated')])a.updated=r[at('updated')];if(Object.keys(a).length)out[r[at('item')]]=a}
  return out}
 ITEMS.forEach((x,j)=>{const b=document.createElement('button');b.type='button';b.textContent=x.item;b.onclick=()=>go(j);$('grid').append(b)});
 $('who').onchange=e=>{if(unsaved&&!confirm('Some answers are not saved. Discard them? Select Cancel to download them first.')){e.target.value=who;return}unsaved=false;pick(e.target.value)};$('note').oninput=e=>set('note',e.target.value);$('form').onsubmit=e=>e.preventDefault();
-$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);$('open').onclick=()=>{const j=firstOpen();j<0?$('msg').textContent='All items are complete. Download your answers.':go(j)};
+$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);$('open').onclick=()=>{const j=firstOpen();j<0?$('msg').textContent='All items are complete.'+(code?'':' Download your answers.'):go(j)};
 $('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv()],{type:'text/csv'}));a.download=`ovc_audit_${who.toLowerCase()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);
  const n=ITEMS.filter(x=>state(ans[x.item])==='done').length;$('io').textContent=`File made: ${n} of ${ITEMS.length} complete.`};
 $('up').onclick=()=>$('file').click();
-$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=load(await f.text());if(Object.keys(ans).length&&!confirm('Replace the answers in this browser with the file?'))return;ans=n;if(save())$('io').textContent='File loaded.';draw()}catch(x){$('io').textContent=x.message}};
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=load(await f.text());if(Object.keys(ans).length&&!confirm('Replace the answers in this browser with the file?'))return;ans=Object.fromEntries(ITEMS.map(x=>[x.item,{...n[x.item],updated:stamp(ans[x.item]?.updated)}]));edited=true;later();if(save())$('io').textContent='File loaded.';draw()}catch(x){$('io').textContent=x.message}};
 // A second tab of the same reviewer: take its answers, so that no tab saves an old copy.
 addEventListener('storage',e=>{if(who&&!unsaved&&e.key===key()){ans=JSON.parse(e.newValue||'{}');draw()}});
-const r=new URLSearchParams(location.search).get('r')?.toLowerCase();pick([...$('who').options].map(o=>o.value).find(v=>v&&v.toLowerCase()===r)||'');
+const linked=new URLSearchParams(location.search).get('r')?.toLowerCase();pick([...$('who').options].map(o=>o.value).find(v=>v&&v.toLowerCase()===linked)||'');
 </script></body></html>
